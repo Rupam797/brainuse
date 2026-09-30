@@ -1,0 +1,7 @@
+<resources>
+    <color name="primary">#7C3AED</color>
+    <color name="pill_bg">#EE1E1B4B</color>
+    <color name="pill_border">#7C3AED</color>
+    <color name="pill_text">#FFFFFF</color>
+    <color name="pill_accent">#14B8A6</color>
+</resources>

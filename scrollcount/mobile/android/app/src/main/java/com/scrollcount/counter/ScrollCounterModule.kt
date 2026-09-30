@@ -1,0 +1,274 @@
+package com.scrollcount.counter
+
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
+import com.facebook.react.bridge.*
+import com.facebook.react.modules.core.DeviceEventManagerModule
+import com.scrollcount.db.AppDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class ScrollCounterModule(private val reactContext: ReactApplicationContext) :
+    ReactContextBaseJavaModule(reactContext) {
+
+    private val moduleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val screenTimeTracker = ScreenTimeTracker(reactContext)
+
+    init {
+        instance = this
+    }
+
+    override fun getName(): String = "ScrollCounterModule"
+
+    // ─────────────────────────────────────────────────────────────────
+    // PERMISSION CHECKS
+    // ─────────────────────────────────────────────────────────────────
+
+    @ReactMethod
+    fun isAccessibilityEnabled(promise: Promise) {
+        try {
+            val am = reactContext.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+            val enabledServices = am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            val isEnabled = enabledServices.any {
+                it.resolveInfo.serviceInfo.packageName == reactContext.packageName &&
+                it.resolveInfo.serviceInfo.name.contains("ReelAccessibilityService")
+            }
+            promise.resolve(isEnabled)
+        } catch (e: Exception) {
+            promise.resolve(false)
+        }
+    }
+
+    @ReactMethod
+    fun isOverlayPermissionGranted(promise: Promise) {
+        val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Settings.canDrawOverlays(reactContext)
+        } else {
+            true
+        }
+        promise.resolve(granted)
+    }
+
+    @ReactMethod
+    fun isUsageAccessGranted(promise: Promise) {
+        promise.resolve(screenTimeTracker.isUsagePermissionGranted())
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // SETTINGS OPENERS
+    // ─────────────────────────────────────────────────────────────────
+
+    @ReactMethod
+    fun openAccessibilitySettings() {
+        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        reactContext.startActivity(intent)
+    }
+
+    @ReactMethod
+    fun openOverlaySettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:${reactContext.packageName}")
+            ).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            reactContext.startActivity(intent)
+        }
+    }
+
+    @ReactMethod
+    fun openUsageAccessSettings() {
+        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        reactContext.startActivity(intent)
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // COUNTER SERVICE CONTROL
+    // ─────────────────────────────────────────────────────────────────
+
+    @ReactMethod
+    fun startCounter(promise: Promise) {
+        try {
+            val intent = Intent(reactContext, FloatingCounterService::class.java).apply {
+                action = FloatingCounterService.ACTION_START
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                reactContext.startForegroundService(intent)
+            } else {
+                reactContext.startService(intent)
+            }
+            promise.resolve(null)
+        } catch (e: Exception) {
+            promise.reject("START_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun stopCounter(promise: Promise) {
+        try {
+            val intent = Intent(reactContext, FloatingCounterService::class.java).apply {
+                action = FloatingCounterService.ACTION_STOP
+            }
+            reactContext.startService(intent)
+            promise.resolve(null)
+        } catch (e: Exception) {
+            promise.reject("STOP_ERROR", e.message, e)
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // STATS QUERIES (ROOM DB)
+    // ─────────────────────────────────────────────────────────────────
+
+    @ReactMethod
+    fun getTodayStats(promise: Promise) {
+        moduleScope.launch {
+            try {
+                val db = AppDatabase.getDatabase(reactContext)
+                val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                val igStat = db.dailyStatsDao().getStat("instagram", todayStr)
+                val fbStat = db.dailyStatsDao().getStat("facebook", todayStr)
+
+                // Supplement with UsageStatsManager time
+                val usageTimes = screenTimeTracker.getTodayTrackedAppsScreenTime()
+                val igSeconds = Math.max(igStat?.secondsSpent ?: 0, usageTimes["instagram"] ?: 0)
+                val fbSeconds = Math.max(fbStat?.secondsSpent ?: 0, usageTimes["facebook"] ?: 0)
+
+                val igMap = Arguments.createMap().apply {
+                    putInt("reels", igStat?.reelsCount ?: 0)
+                    putInt("seconds", igSeconds)
+                }
+
+                val fbMap = Arguments.createMap().apply {
+                    putInt("reels", fbStat?.reelsCount ?: 0)
+                    putInt("seconds", fbSeconds)
+                }
+
+                val totalMap = Arguments.createMap().apply {
+                    putInt("reels", (igStat?.reelsCount ?: 0) + (fbStat?.reelsCount ?: 0))
+                    putInt("seconds", igSeconds + fbSeconds)
+                }
+
+                val result = Arguments.createMap().apply {
+                    putMap("instagram", igMap)
+                    putMap("facebook", fbMap)
+                    putMap("total", totalMap)
+                }
+
+                promise.resolve(result)
+            } catch (e: Exception) {
+                promise.reject("QUERY_ERROR", e.message, e)
+            }
+        }
+    }
+
+    @ReactMethod
+    fun getStatsRange(fromDate: String, toDate: String, promise: Promise) {
+        moduleScope.launch {
+            try {
+                val db = AppDatabase.getDatabase(reactContext)
+                val list = db.dailyStatsDao().getStatsRange(fromDate, toDate)
+                val array = Arguments.createArray()
+
+                for (stat in list) {
+                    val map = Arguments.createMap().apply {
+                        putString("appName", stat.appName)
+                        putString("date", stat.date)
+                        putInt("reelsCount", stat.reelsCount)
+                        putInt("secondsSpent", stat.secondsSpent)
+                        putBoolean("synced", stat.synced)
+                    }
+                    array.pushMap(map)
+                }
+
+                promise.resolve(array)
+            } catch (e: Exception) {
+                promise.reject("RANGE_ERROR", e.message, e)
+            }
+        }
+    }
+
+    @ReactMethod
+    fun getUnsyncedStats(promise: Promise) {
+        moduleScope.launch {
+            try {
+                val db = AppDatabase.getDatabase(reactContext)
+                val list = db.dailyStatsDao().getUnsyncedStats()
+                val array = Arguments.createArray()
+
+                for (stat in list) {
+                    val map = Arguments.createMap().apply {
+                        putString("appName", stat.appName)
+                        putString("date", stat.date)
+                        putInt("reelsCount", stat.reelsCount)
+                        putInt("secondsSpent", stat.secondsSpent)
+                        putBoolean("synced", stat.synced)
+                    }
+                    array.pushMap(map)
+                }
+
+                promise.resolve(array)
+            } catch (e: Exception) {
+                promise.reject("UNSYNCED_ERROR", e.message, e)
+            }
+        }
+    }
+
+    @ReactMethod
+    fun markStatsSynced(dates: ReadableArray, promise: Promise) {
+        moduleScope.launch {
+            try {
+                val db = AppDatabase.getDatabase(reactContext)
+                val dateList = mutableListOf<String>()
+                for (i in 0 until dates.size()) {
+                    dates.getString(i)?.let { dateList.add(it) }
+                }
+                db.dailyStatsDao().markStatsSynced(dateList)
+                promise.resolve(null)
+            } catch (e: Exception) {
+                promise.reject("SYNC_MARK_ERROR", e.message, e)
+            }
+        }
+    }
+
+    // Required for React Native Event Emitter
+    @ReactMethod
+    fun addListener(eventName: String) {}
+
+    @ReactMethod
+    fun removeListeners(count: Int) {}
+
+    companion object {
+        var instance: ScrollCounterModule? = null
+            private set
+
+        fun notifyReelCountChanged(reelCount: Int, appName: String, sessionSeconds: Int = 0) {
+            val context = instance?.reactContext ?: return
+            if (context.hasActiveReactInstance()) {
+                val params = Arguments.createMap().apply {
+                    putInt("reelCount", reelCount)
+                    putString("appName", appName)
+                    putInt("sessionSeconds", sessionSeconds)
+                }
+                context
+                    .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+                    .emit("onReelCountChanged", params)
+            }
+        }
+    }
+}

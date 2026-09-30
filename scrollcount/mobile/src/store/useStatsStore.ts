@@ -1,0 +1,137 @@
+import { create } from 'zustand';
+import ScrollCounterModule from '../native/ScrollCounterModule';
+import { statsApi } from '../api/stats';
+import type { TodayStats, DailyStat, SummaryResponse, StreakResponse } from '../types';
+
+interface StatsState {
+  todayStats: TodayStats;
+  summary: SummaryResponse | null;
+  streaks: StreakResponse | null;
+  rangeStats: DailyStat[];
+  isTracking: boolean;
+  isLoading: boolean;
+  error: string | null;
+
+  fetchTodayStats: () => Promise<void>;
+  fetchSummary: (range: 'day' | 'week' | 'month') => Promise<void>;
+  fetchStreaks: () => Promise<void>;
+  fetchRangeStats: (from: string, to: string) => Promise<void>;
+  startCounter: () => Promise<void>;
+  stopCounter: () => Promise<void>;
+  updateLiveReelCount: (appName: string, reelCount: number, sessionSeconds: number) => void;
+  syncWithBackend: () => Promise<void>;
+}
+
+const initialTodayStats: TodayStats = {
+  instagram: { reels: 0, seconds: 0 },
+  facebook: { reels: 0, seconds: 0 },
+  total: { reels: 0, seconds: 0 },
+};
+
+export const useStatsStore = create<StatsState>((set, get) => ({
+  todayStats: initialTodayStats,
+  summary: null,
+  streaks: null,
+  rangeStats: [],
+  isTracking: false,
+  isLoading: false,
+  error: null,
+
+  fetchTodayStats: async () => {
+    try {
+      const stats = await ScrollCounterModule.getTodayStats();
+      if (stats) {
+        set({ todayStats: stats });
+      }
+    } catch (e: any) {
+      console.warn('Failed to get today stats from native:', e);
+    }
+  },
+
+  fetchSummary: async (range: 'day' | 'week' | 'month') => {
+    set({ isLoading: true, error: null });
+    try {
+      const summary = await statsApi.getSummary(range);
+      set({ summary, isLoading: false });
+    } catch (e: any) {
+      set({ error: e.message || 'Failed to fetch summary', isLoading: false });
+    }
+  },
+
+  fetchStreaks: async () => {
+    try {
+      const streaks = await statsApi.getStreaks();
+      set({ streaks });
+    } catch (e: any) {
+      console.warn('Failed to fetch streaks:', e);
+    }
+  },
+
+  fetchRangeStats: async (from: string, to: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      // Local first: Room DB
+      const localStats = await ScrollCounterModule.getStatsRange(from, to);
+      set({ rangeStats: localStats || [], isLoading: false });
+    } catch (e: any) {
+      set({ error: e.message || 'Failed to fetch range stats', isLoading: false });
+    }
+  },
+
+  startCounter: async () => {
+    try {
+      await ScrollCounterModule.startCounter();
+      set({ isTracking: true });
+    } catch (e: any) {
+      set({ error: e.message || 'Failed to start counter' });
+    }
+  },
+
+  stopCounter: async () => {
+    try {
+      await ScrollCounterModule.stopCounter();
+      set({ isTracking: false });
+    } catch (e: any) {
+      set({ error: e.message || 'Failed to stop counter' });
+    }
+  },
+
+  updateLiveReelCount: (appName: string, reelCount: number, sessionSeconds: number) => {
+    set((state) => {
+      const isIg = appName.toLowerCase().includes('instagram');
+      const isFb = appName.toLowerCase().includes('facebook');
+
+      const instagram = isIg
+        ? { reels: reelCount, seconds: state.todayStats.instagram.seconds + sessionSeconds }
+        : state.todayStats.instagram;
+
+      const facebook = isFb
+        ? { reels: reelCount, seconds: state.todayStats.facebook.seconds + sessionSeconds }
+        : state.todayStats.facebook;
+
+      return {
+        todayStats: {
+          instagram,
+          facebook,
+          total: {
+            reels: instagram.reels + facebook.reels,
+            seconds: instagram.seconds + facebook.seconds,
+          },
+        },
+      };
+    });
+  },
+
+  syncWithBackend: async () => {
+    try {
+      const unsynced = await ScrollCounterModule.getUnsyncedStats();
+      if (unsynced && unsynced.length > 0) {
+        await statsApi.sync(unsynced);
+        const dates = unsynced.map((s) => s.date);
+        await ScrollCounterModule.markStatsSynced(dates);
+      }
+    } catch (e: any) {
+      console.warn('Backend sync failed (will retry offline-first):', e);
+    }
+  },
+}));

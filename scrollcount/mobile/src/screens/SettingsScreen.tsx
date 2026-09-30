@@ -1,0 +1,432 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  Switch,
+  TextInput,
+  SafeAreaView,
+  Alert,
+} from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../types';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { useAuthStore } from '../store/useAuthStore';
+import { statsApi } from '../api/stats';
+import ScrollCounterModule from '../native/ScrollCounterModule';
+import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+
+export const SettingsScreen: React.FC = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { settings, toggleAppTracking, toggleOverlay, setDailyLimit } = useSettingsStore();
+  const { user, isAuthenticated, logout } = useAuthStore();
+  const [goalInput, setGoalInput] = useState(settings.dailyLimitGoal.toString());
+
+  const handleSaveGoal = () => {
+    const parsed = parseInt(goalInput, 10);
+    if (isNaN(parsed) || parsed < 1) {
+      Alert.alert('Invalid Goal', 'Please enter a valid number of reels (at least 1).');
+      return;
+    }
+    setDailyLimit(parsed);
+    Alert.alert('Saved', `Daily limit set to ${parsed} reels.`);
+  };
+
+  const handleLogout = async () => {
+    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign Out',
+        style: 'destructive',
+        onPress: async () => {
+          await logout();
+          navigation.replace('Auth');
+        },
+      },
+    ]);
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete Account & Data',
+      'This will permanently delete your account and all synced stats from the server. Local data will remain on this device until you uninstall the app. This action CANNOT be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Permanently',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await statsApi.deleteAccount();
+              await logout();
+              Alert.alert('Account Deleted', 'All your data has been permanently erased.');
+              navigation.replace('Auth');
+            } catch (err: any) {
+              Alert.alert('Error', err.message || 'Failed to delete account.');
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView contentContainerStyle={styles.container}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>Settings</Text>
+          <Text style={styles.subtitle}>Customize your tracking preferences & goals</Text>
+        </View>
+
+        {/* User Card */}
+        {isAuthenticated && user && (
+          <View style={styles.userCard}>
+            <View style={styles.userAvatar}>
+              <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>
+            </View>
+            <View style={styles.userInfo}>
+              <Text style={styles.userName}>{user.name}</Text>
+              <Text style={styles.userEmail}>{user.email}</Text>
+            </View>
+          </View>
+        )}
+
+        {/* Section: Tracked Apps */}
+        <Text style={styles.sectionHeader}>TRACKED APPS</Text>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <View style={styles.rowLabelGroup}>
+              <Text style={styles.rowIcon}>📸</Text>
+              <View>
+                <Text style={styles.rowTitle}>Instagram Reels</Text>
+                <Text style={styles.rowSubtitle}>com.instagram.android</Text>
+              </View>
+            </View>
+            <Switch
+              value={settings.trackedApps.instagram}
+              onValueChange={() => toggleAppTracking('instagram')}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor={settings.trackedApps.instagram ? colors.accent : colors.textSecondary}
+            />
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.row}>
+            <View style={styles.rowLabelGroup}>
+              <Text style={styles.rowIcon}>👥</Text>
+              <View>
+                <Text style={styles.rowTitle}>Facebook Videos</Text>
+                <Text style={styles.rowSubtitle}>com.facebook.katana</Text>
+              </View>
+            </View>
+            <Switch
+              value={settings.trackedApps.facebook}
+              onValueChange={() => toggleAppTracking('facebook')}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor={settings.trackedApps.facebook ? colors.accent : colors.textSecondary}
+            />
+          </View>
+        </View>
+
+        {/* Section: Goal & Limits */}
+        <Text style={styles.sectionHeader}>GOALS & LIMITS</Text>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Daily Reel Limit</Text>
+              <Text style={styles.rowSubtitle}>Alert turns red when you exceed this goal</Text>
+            </View>
+            <View style={styles.goalInputRow}>
+              <TextInput
+                style={styles.goalInput}
+                value={goalInput}
+                onChangeText={setGoalInput}
+                keyboardType="numeric"
+                maxLength={4}
+              />
+              <TouchableOpacity style={styles.saveGoalBtn} onPress={handleSaveGoal}>
+                <Text style={styles.saveGoalBtnText}>Set</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
+        {/* Section: Overlay Display */}
+        <Text style={styles.sectionHeader}>FLOATING COUNTER</Text>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>Show Live Pill Overlay</Text>
+              <Text style={styles.rowSubtitle}>
+                Small draggable pill showing "Reels: N | mm:ss"
+              </Text>
+            </View>
+            <Switch
+              value={settings.overlayEnabled}
+              onValueChange={toggleOverlay}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor={settings.overlayEnabled ? colors.accent : colors.textSecondary}
+            />
+          </View>
+        </View>
+
+        {/* Section: Android Permissions Management */}
+        <Text style={styles.sectionHeader}>PERMISSIONS</Text>
+        <View style={styles.card}>
+          <TouchableOpacity
+            style={styles.permRow}
+            onPress={() => ScrollCounterModule.openAccessibilitySettings()}
+          >
+            <Text style={styles.permRowTitle}>Accessibility Settings</Text>
+            <Text style={styles.chevron}>→</Text>
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          <TouchableOpacity
+            style={styles.permRow}
+            onPress={() => ScrollCounterModule.openOverlaySettings()}
+          >
+            <Text style={styles.permRowTitle}>Overlay (Display over other apps)</Text>
+            <Text style={styles.chevron}>→</Text>
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          <TouchableOpacity
+            style={styles.permRow}
+            onPress={() => ScrollCounterModule.openUsageAccessSettings()}
+          >
+            <Text style={styles.permRowTitle}>Usage Access Settings</Text>
+            <Text style={styles.chevron}>→</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Section: Privacy & Compliance */}
+        <Text style={styles.sectionHeader}>PRIVACY & COMPLIANCE</Text>
+        <View style={styles.card}>
+          <TouchableOpacity
+            style={styles.permRow}
+            onPress={() => navigation.navigate('PrivacyPolicy')}
+          >
+            <Text style={styles.permRowTitle}>Privacy Policy</Text>
+            <Text style={styles.chevron}>→</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Account Actions */}
+        <View style={styles.accountSection}>
+          {isAuthenticated ? (
+            <>
+              <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+                <Text style={styles.logoutBtnText}>Sign Out</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteAccount}>
+                <Text style={styles.deleteBtnText}>Delete Account & Data</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <TouchableOpacity
+              style={styles.loginBtn}
+              onPress={() => navigation.replace('Auth')}
+            >
+              <Text style={styles.loginBtnText}>Sign In / Register</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.bgDark,
+  },
+  container: {
+    padding: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
+  header: {
+    marginVertical: spacing.sm,
+  },
+  title: {
+    color: colors.textPrimary,
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.bold,
+  },
+  subtitle: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    marginTop: 2,
+  },
+  userCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.bgCard,
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    marginVertical: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  userAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: spacing.md,
+  },
+  avatarText: {
+    color: colors.textPrimary,
+    fontSize: fontSize.lg,
+    fontWeight: fontWeight.bold,
+  },
+  userInfo: {
+    flex: 1,
+  },
+  userName: {
+    color: colors.textPrimary,
+    fontSize: fontSize.md,
+    fontWeight: fontWeight.semibold,
+  },
+  userEmail: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xs,
+  },
+  sectionHeader: {
+    color: colors.primaryLight,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+    letterSpacing: 1,
+    marginTop: spacing.lg,
+    marginBottom: spacing.xs,
+  },
+  card: {
+    backgroundColor: colors.bgCard,
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: spacing.xs,
+  },
+  rowLabelGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  rowIcon: {
+    fontSize: fontSize.lg,
+    marginRight: spacing.sm,
+  },
+  rowTitle: {
+    color: colors.textPrimary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.medium,
+  },
+  rowSubtitle: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xs,
+    marginTop: 2,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.sm,
+  },
+  goalInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  goalInput: {
+    backgroundColor: colors.bgDark,
+    borderRadius: borderRadius.sm,
+    color: colors.textPrimary,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    width: 60,
+    textAlign: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+  },
+  saveGoalBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs + 2,
+  },
+  saveGoalBtnText: {
+    color: colors.textPrimary,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.bold,
+  },
+  permRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: spacing.xs,
+  },
+  permRowTitle: {
+    color: colors.textPrimary,
+    fontSize: fontSize.sm,
+  },
+  chevron: {
+    color: colors.textSecondary,
+    fontSize: fontSize.md,
+  },
+  accountSection: {
+    marginTop: spacing.xl,
+    gap: spacing.sm,
+  },
+  loginBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.md,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  loginBtnText: {
+    color: colors.textPrimary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+  },
+  logoutBtn: {
+    backgroundColor: colors.bgCard,
+    borderRadius: borderRadius.md,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  logoutBtnText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+  },
+  deleteBtn: {
+    borderRadius: borderRadius.md,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+  },
+  deleteBtnText: {
+    color: colors.error,
+    fontSize: fontSize.xs,
+    fontWeight: fontWeight.medium,
+  },
+});
