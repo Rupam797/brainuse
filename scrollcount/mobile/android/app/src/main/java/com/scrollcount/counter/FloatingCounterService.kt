@@ -59,7 +59,7 @@ class FloatingCounterService : Service() {
 
             ACTION_STOP -> {
                 stopTimer()
-                floatingView?.hide()
+                floatingView?.destroy()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
@@ -166,7 +166,7 @@ class FloatingCounterService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         stopTimer()
-        floatingView?.hide()
+        floatingView?.destroy()
         instance = null
     }
 
@@ -189,12 +189,20 @@ class FloatingCounterService : Service() {
             private set
 
         fun updateCount(context: Context, count: Int, appName: String) {
-            val intent = Intent(context, FloatingCounterService::class.java).apply {
-                action = ACTION_UPDATE_COUNT
-                putExtra(EXTRA_COUNT, count)
-                putExtra(EXTRA_APP_NAME, appName)
+            try {
+                val intent = Intent(context, FloatingCounterService::class.java).apply {
+                    action = ACTION_UPDATE_COUNT
+                    putExtra(EXTRA_COUNT, count)
+                    putExtra(EXTRA_APP_NAME, appName)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    androidx.core.content.ContextCompat.startForegroundService(context, intent)
+                } else {
+                    context.startService(intent)
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("FloatingCounterService", "Error updating count", e)
             }
-            context.startService(intent)
         }
     }
 }

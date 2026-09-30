@@ -97,6 +97,24 @@ class ScrollCounterModule(private val reactContext: ReactApplicationContext) :
         reactContext.startActivity(intent)
     }
 
+    @ReactMethod
+    fun openBatteryOptimizationSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:${reactContext.packageName}")
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                reactContext.startActivity(intent)
+            } catch (e: Exception) {
+                val fallbackIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                reactContext.startActivity(fallbackIntent)
+            }
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────
     // COUNTER SERVICE CONTROL
     // ─────────────────────────────────────────────────────────────────

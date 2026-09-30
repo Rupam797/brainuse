@@ -3,6 +3,9 @@ package com.scrollcount.overlay
 import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -14,8 +17,11 @@ import com.scrollcount.R
 class FloatingCounterView(private val context: Context) {
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     private var overlayView: View? = null
     private var params: WindowManager.LayoutParams? = null
+    private var isAddedToWindow = false
 
     private var tvReelsCount: TextView? = null
     private var tvTimer: TextView? = null
@@ -26,50 +32,79 @@ class FloatingCounterView(private val context: Context) {
     private var initialTouchX = 0f
     private var initialTouchY = 0f
 
-    fun show() {
+    init {
+        mainHandler.post {
+            ensureViewInitialized()
+        }
+    }
+
+    private fun ensureViewInitialized() {
         if (overlayView != null) return
 
-        val inflater = LayoutInflater.from(context)
-        overlayView = inflater.inflate(R.layout.floating_counter, null)
+        try {
+            val inflater = LayoutInflater.from(context)
+            val view = inflater.inflate(R.layout.floating_counter, null)
+            overlayView = view
 
-        tvReelsCount = overlayView?.findViewById(R.id.tv_reels_count)
-        tvTimer = overlayView?.findViewById(R.id.tv_timer)
+            tvReelsCount = view.findViewById(R.id.tv_reels_count)
+            tvTimer = view.findViewById(R.id.tv_timer)
 
-        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            @Suppress("DEPRECATION")
-            WindowManager.LayoutParams.TYPE_PHONE
+            val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            } else {
+                @Suppress("DEPRECATION")
+                WindowManager.LayoutParams.TYPE_PHONE
+            }
+
+            params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                layoutType,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.TOP or Gravity.START
+                x = 40
+                y = 250
+            }
+
+            setupDragListener()
+
+            // Initially gone until show() is invoked
+            view.visibility = View.GONE
+            windowManager.addView(view, params)
+            isAddedToWindow = true
+        } catch (e: Exception) {
+            Log.e("FloatingCounterView", "Error initializing overlay view", e)
         }
+    }
 
-        params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            layoutType,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = 40
-            y = 200
+    fun show() {
+        mainHandler.post {
+            try {
+                if (!isAddedToWindow || overlayView == null) {
+                    ensureViewInitialized()
+                }
+                overlayView?.visibility = View.VISIBLE
+            } catch (e: Exception) {
+                Log.e("FloatingCounterView", "Error showing overlay", e)
+            }
         }
-
-        setupDragListener()
-        windowManager.addView(overlayView, params)
     }
 
     fun hide() {
-        if (overlayView != null) {
-            windowManager.removeView(overlayView)
-            overlayView = null
-            tvReelsCount = null
-            tvTimer = null
+        mainHandler.post {
+            try {
+                overlayView?.visibility = View.GONE
+            } catch (e: Exception) {
+                Log.e("FloatingCounterView", "Error hiding overlay", e)
+            }
         }
     }
 
     fun updateReelsCount(count: Int) {
-        tvReelsCount?.post {
+        mainHandler.post {
             tvReelsCount?.text = count.toString()
         }
     }
@@ -78,7 +113,7 @@ class FloatingCounterView(private val context: Context) {
         val mm = seconds / 60
         val ss = seconds % 60
         val timeFormatted = String.format("%02d:%02d", mm, ss)
-        tvTimer?.post {
+        mainHandler.post {
             tvTimer?.text = timeFormatted
         }
     }
@@ -97,7 +132,13 @@ class FloatingCounterView(private val context: Context) {
                 MotionEvent.ACTION_MOVE -> {
                     p.x = initialX + (event.rawX - initialTouchX).toInt()
                     p.y = initialY + (event.rawY - initialTouchY).toInt()
-                    windowManager.updateViewLayout(overlayView, p)
+                    try {
+                        if (isAddedToWindow && overlayView != null) {
+                            windowManager.updateViewLayout(overlayView, p)
+                        }
+                    } catch (e: Exception) {
+                        Log.e("FloatingCounterView", "Error updating layout on drag", e)
+                    }
                     true
                 }
                 else -> false
@@ -105,5 +146,22 @@ class FloatingCounterView(private val context: Context) {
         }
     }
 
-    fun isShowing(): Boolean = overlayView != null
+    fun destroy() {
+        mainHandler.post {
+            try {
+                if (isAddedToWindow && overlayView != null) {
+                    windowManager.removeView(overlayView)
+                }
+            } catch (e: Exception) {
+                Log.e("FloatingCounterView", "Error destroying overlay", e)
+            } finally {
+                isAddedToWindow = false
+                overlayView = null
+                tvReelsCount = null
+                tvTimer = null
+            }
+        }
+    }
+
+    fun isShowing(): Boolean = overlayView?.visibility == View.VISIBLE
 }

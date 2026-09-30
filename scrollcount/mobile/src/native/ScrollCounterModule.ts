@@ -39,6 +39,10 @@ const ScrollCounterModule = {
   openUsageAccessSettings: (): void =>
     NativeModule.openUsageAccessSettings(),
 
+  /** Open battery optimization settings so background service won't be killed */
+  openBatteryOptimizationSettings: (): void =>
+    NativeModule.openBatteryOptimizationSettings(),
+
   // ─── Counter Control ────────────────────────────────────────────
 
   /** Start the floating counter overlay + begin tracking */

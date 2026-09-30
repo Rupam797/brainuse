@@ -205,6 +205,19 @@ export const SettingsScreen: React.FC = () => {
             <Text style={styles.permRowTitle}>Usage Access Settings</Text>
             <Text style={styles.chevron}>→</Text>
           </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          <TouchableOpacity
+            style={styles.permRow}
+            onPress={() => ScrollCounterModule.openBatteryOptimizationSettings()}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={styles.permRowTitle}>Battery Saver Exemption</Text>
+              <Text style={styles.rowSubtitle}>Prevent Android from freezing counter overlay</Text>
+            </View>
+            <Text style={styles.chevron}>→</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Section: Privacy & Compliance */}
