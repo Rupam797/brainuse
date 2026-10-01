@@ -11,6 +11,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.TextView
 import com.scrollcount.R
 
@@ -23,6 +24,7 @@ class FloatingCounterView(private val context: Context) {
     private var params: WindowManager.LayoutParams? = null
     private var isAddedToWindow = false
 
+    private var ivBrainHealth: ImageView? = null
     private var tvReelsCount: TextView? = null
     private var tvTimer: TextView? = null
 
@@ -46,8 +48,11 @@ class FloatingCounterView(private val context: Context) {
             val view = inflater.inflate(R.layout.floating_counter, null)
             overlayView = view
 
+            ivBrainHealth = view.findViewById(R.id.iv_brain_health)
             tvReelsCount = view.findViewById(R.id.tv_reels_count)
             tvTimer = view.findViewById(R.id.tv_timer)
+
+            updateBrainHealth(0)
 
             val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -106,6 +111,36 @@ class FloatingCounterView(private val context: Context) {
     fun updateReelsCount(count: Int) {
         mainHandler.post {
             tvReelsCount?.text = count.toString()
+            updateBrainHealth(count)
+        }
+    }
+
+    private fun updateBrainHealth(count: Int) {
+        try {
+            val prefs = context.getSharedPreferences("scrollcount_prefs", Context.MODE_PRIVATE)
+            val dailyGoal = prefs.getInt("daily_limit_goal", 100)
+
+            // Health levels 1 to 6:
+            // As count increases, brain health level degrades:
+            // Level 1: < 20% of goal (Fresh, happy)
+            // Level 2: 20% - 39% of goal (Mild concern)
+            // Level 3: 40% - 59% of goal (Sitting / fatigued)
+            // Level 4: 60% - 79% of goal (Exhausted)
+            // Level 5: 80% - 99% of goal (Critical melting)
+            // Level 6: >= 100% of goal (Fully melted slime)
+            val ratio = if (dailyGoal > 0) count.toFloat() / dailyGoal.toFloat() else 0f
+            val drawableRes = when {
+                ratio < 0.20f -> R.drawable.brain_1
+                ratio < 0.40f -> R.drawable.brain_2
+                ratio < 0.60f -> R.drawable.brain_3
+                ratio < 0.80f -> R.drawable.brain_4
+                ratio < 1.00f -> R.drawable.brain_5
+                else -> R.drawable.brain_6
+            }
+
+            ivBrainHealth?.setImageResource(drawableRes)
+        } catch (e: Exception) {
+            Log.e("FloatingCounterView", "Error updating brain health image", e)
         }
     }
 
@@ -157,6 +192,7 @@ class FloatingCounterView(private val context: Context) {
             } finally {
                 isAddedToWindow = false
                 overlayView = null
+                ivBrainHealth = null
                 tvReelsCount = null
                 tvTimer = null
             }

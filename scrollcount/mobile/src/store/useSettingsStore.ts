@@ -39,7 +39,11 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     try {
       const stored = await AsyncStorage.getItem('appSettings');
       if (stored) {
-        set({ settings: { ...defaultSettings, ...JSON.parse(stored) } });
+        const parsed = JSON.parse(stored);
+        set({ settings: { ...defaultSettings, ...parsed } });
+        if (parsed.dailyLimitGoal) {
+          ScrollCounterModule.setDailyLimitGoal(parsed.dailyLimitGoal);
+        }
       }
     } catch {
       // Keep defaults
@@ -52,6 +56,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const updated = { ...get().settings, ...newSettings };
     set({ settings: updated });
     await AsyncStorage.setItem('appSettings', JSON.stringify(updated));
+    if (newSettings.dailyLimitGoal) {
+      ScrollCounterModule.setDailyLimitGoal(newSettings.dailyLimitGoal);
+    }
   },
 
   checkPermissions: async () => {

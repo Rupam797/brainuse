@@ -115,6 +115,12 @@ class ScrollCounterModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    @ReactMethod
+    fun setDailyLimitGoal(limit: Int) {
+        val prefs = reactContext.getSharedPreferences("scrollcount_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putInt("daily_limit_goal", limit).apply()
+    }
+
     // ─────────────────────────────────────────────────────────────────
     // COUNTER SERVICE CONTROL
     // ─────────────────────────────────────────────────────────────────

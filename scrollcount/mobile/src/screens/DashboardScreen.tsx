@@ -8,6 +8,7 @@ import {
   Switch,
   SafeAreaView,
   RefreshControl,
+  Image,
 } from 'react-native';
 import { useStatsStore } from '../store/useStatsStore';
 import { useSettingsStore } from '../store/useSettingsStore';

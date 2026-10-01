@@ -43,6 +43,10 @@ const ScrollCounterModule = {
   openBatteryOptimizationSettings: (): void =>
     NativeModule.openBatteryOptimizationSettings(),
 
+  /** Sync daily limit goal to native overlay prefs */
+  setDailyLimitGoal: (limit: number): void =>
+    NativeModule.setDailyLimitGoal(limit),
+
   // ─── Counter Control ────────────────────────────────────────────
 
   /** Start the floating counter overlay + begin tracking */
