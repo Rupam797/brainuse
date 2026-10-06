@@ -18,6 +18,17 @@ import ScrollCounterModule from '../native/ScrollCounterModule';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 import { formatDuration } from '../utils/format';
 
+const getBrainHealthAsset = (reels: number, limit: number) => {
+  const effectiveLimit = limit > 0 ? limit : 100;
+  const ratio = reels / effectiveLimit;
+  if (ratio < 0.20) return { img: require('../brain_health/brain_1.png'), label: 'Fresh 🧠' };
+  if (ratio < 0.40) return { img: require('../brain_health/brain_2.png'), label: 'Mild 😐' };
+  if (ratio < 0.60) return { img: require('../brain_health/brain_3.png'), label: 'Tired 😟' };
+  if (ratio < 0.80) return { img: require('../brain_health/brain_4.png'), label: 'Fatigue 😫' };
+  if (ratio < 1.00) return { img: require('../brain_health/brain_5.png'), label: 'Melting 🫠' };
+  return { img: require('../brain_health/brain_6.png'), label: 'Fried 💀' };
+};
+
 export const DashboardScreen: React.FC = () => {
   const { todayStats, fetchTodayStats, startCounter, stopCounter, isTracking, updateLiveReelCount, syncWithBackend } =
     useStatsStore();
@@ -56,6 +67,7 @@ export const DashboardScreen: React.FC = () => {
   const dailyLimit = settings.dailyLimitGoal;
   const progressPercent = Math.min(Math.round((totalReels / dailyLimit) * 100), 100);
   const isOverLimit = totalReels >= dailyLimit;
+  const brainHealth = getBrainHealthAsset(totalReels, dailyLimit);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -103,12 +115,20 @@ export const DashboardScreen: React.FC = () => {
           </View>
         )}
 
-        {/* Main Hero Card: Today's Reel Count */}
+        {/* Main Hero Card: Today's Reel Count + Brain Health */}
         <View style={styles.heroCard}>
-          <Text style={styles.heroPre}>TODAY'S TOTAL</Text>
-          <View style={styles.heroRow}>
-            <Text style={styles.heroCount}>{totalReels}</Text>
-            <Text style={styles.heroUnit}>reels</Text>
+          <View style={styles.heroHeaderRow}>
+            <View>
+              <Text style={styles.heroPre}>TODAY'S TOTAL</Text>
+              <View style={styles.heroRow}>
+                <Text style={styles.heroCount}>{totalReels}</Text>
+                <Text style={styles.heroUnit}>reels</Text>
+              </View>
+            </View>
+            <View style={styles.heroBrainBadge}>
+              <Image source={brainHealth.img} style={styles.heroBrainImg} resizeMode="contain" />
+              <Text style={styles.heroBrainLabel}>{brainHealth.label}</Text>
+            </View>
           </View>
 
           {/* Daily Limit Progress */}
@@ -302,10 +322,29 @@ const styles = StyleSheet.create({
     fontWeight: fontWeight.bold,
     letterSpacing: 1.5,
   },
+  heroHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   heroRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     marginVertical: spacing.xs,
+  },
+  heroBrainBadge: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBrainImg: {
+    width: 58,
+    height: 58,
+  },
+  heroBrainLabel: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xxs || 10,
+    fontWeight: fontWeight.medium,
+    marginTop: 4,
   },
   heroCount: {
     color: colors.textPrimary,
