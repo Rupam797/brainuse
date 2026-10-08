@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import { Icon, IconName } from './Icon';
 
 interface StatCardProps {
   title: string;
@@ -8,7 +9,7 @@ interface StatCardProps {
   subtitle?: string;
   badge?: string;
   accentColor?: string;
-  icon?: string;
+  icon?: IconName | React.ReactNode;
 }
 
 export const StatCard: React.FC<StatCardProps> = ({
@@ -23,7 +24,15 @@ export const StatCard: React.FC<StatCardProps> = ({
     <View style={[styles.card, { borderLeftColor: accentColor }]}>
       <View style={styles.topRow}>
         <Text style={styles.title}>{title}</Text>
-        {icon && <Text style={styles.icon}>{icon}</Text>}
+        {icon && (
+          <View style={[styles.iconContainer, { backgroundColor: accentColor + '18' }]}>
+            {typeof icon === 'string' ? (
+              <Icon name={icon as IconName} size={15} color={accentColor} strokeWidth={2.2} />
+            ) : (
+              icon
+            )}
+          </View>
+        )}
       </View>
       <Text style={styles.value}>{value}</Text>
       <View style={styles.bottomRow}>
@@ -62,8 +71,12 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  icon: {
-    fontSize: fontSize.md,
+  iconContainer: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   value: {
     color: colors.textPrimary,

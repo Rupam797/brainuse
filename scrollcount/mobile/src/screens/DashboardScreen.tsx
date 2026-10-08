@@ -21,12 +21,12 @@ import { formatDuration } from '../utils/format';
 const getBrainHealthAsset = (reels: number, limit: number) => {
   const effectiveLimit = limit > 0 ? limit : 100;
   const ratio = reels / effectiveLimit;
-  if (ratio < 0.20) return { img: require('../brain_health/brain_1.png'), label: 'Fresh 🧠' };
-  if (ratio < 0.40) return { img: require('../brain_health/brain_2.png'), label: 'Mild 😐' };
-  if (ratio < 0.60) return { img: require('../brain_health/brain_3.png'), label: 'Tired 😟' };
-  if (ratio < 0.80) return { img: require('../brain_health/brain_4.png'), label: 'Fatigue 😫' };
-  if (ratio < 1.00) return { img: require('../brain_health/brain_5.png'), label: 'Melting 🫠' };
-  return { img: require('../brain_health/brain_6.png'), label: 'Fried 💀' };
+  if (ratio < 0.20) return { img: require('../brain_health/brain_1.png'), label: 'Optimal' };
+  if (ratio < 0.40) return { img: require('../brain_health/brain_2.png'), label: 'Mild Strain' };
+  if (ratio < 0.60) return { img: require('../brain_health/brain_3.png'), label: 'Fatigued' };
+  if (ratio < 0.80) return { img: require('../brain_health/brain_4.png'), label: 'Exhausted' };
+  if (ratio < 1.00) return { img: require('../brain_health/brain_5.png'), label: 'Critical' };
+  return { img: require('../brain_health/brain_6.png'), label: 'Overloaded' };
 };
 
 export const DashboardScreen: React.FC = () => {
@@ -164,7 +164,7 @@ export const DashboardScreen: React.FC = () => {
             title="Time Scrolling"
             value={formatDuration(totalSeconds)}
             subtitle="Today's total"
-            icon="⏱️"
+            icon="clock"
             accentColor={colors.accent}
           />
           <View style={{ width: spacing.md }} />
@@ -172,7 +172,7 @@ export const DashboardScreen: React.FC = () => {
             title="Avg per Reel"
             value={totalReels > 0 ? `${Math.round(totalSeconds / totalReels)}s` : '0s'}
             subtitle="Pace"
-            icon="⚡"
+            icon="bolt"
             accentColor={colors.primaryLight}
           />
         </View>

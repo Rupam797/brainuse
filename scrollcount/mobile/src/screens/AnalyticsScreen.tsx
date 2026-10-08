@@ -118,7 +118,7 @@ export const AnalyticsScreen: React.FC = () => {
                   value={`${streaks?.currentStreak || 0}d`}
                   subtitle="Active tracking"
                   accentColor={colors.accent}
-                  icon="🔥"
+                  icon="flame"
                 />
                 <View style={{ width: spacing.md }} />
                 <StatCard
@@ -126,7 +126,7 @@ export const AnalyticsScreen: React.FC = () => {
                   value={`${streaks?.longestStreak || 0}d`}
                   subtitle="Best record"
                   accentColor={colors.warning}
-                  icon="🏆"
+                  icon="trophy"
                 />
               </View>
 
@@ -136,7 +136,7 @@ export const AnalyticsScreen: React.FC = () => {
                   value={avgReelsPerDay}
                   subtitle="Daily average"
                   accentColor={colors.primaryLight}
-                  icon="📊"
+                  icon="chart"
                 />
                 <View style={{ width: spacing.md }} />
                 <StatCard
@@ -144,7 +144,7 @@ export const AnalyticsScreen: React.FC = () => {
                   value={mostUsedApp}
                   subtitle={`${mostUsedCount} reels`}
                   accentColor={mostUsedColor}
-                  icon="📱"
+                  icon="phone"
                 />
               </View>
             </View>

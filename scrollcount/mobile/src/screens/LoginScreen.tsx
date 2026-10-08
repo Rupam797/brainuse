@@ -48,7 +48,7 @@ export const LoginScreen: React.FC = () => {
         style={styles.container}
       >
         <View style={styles.header}>
-          <Text style={styles.logoBadge}>⚡ SCROLLCOUNT</Text>
+          <Text style={styles.logoBadge}>SCROLLCOUNT</Text>
           <Text style={styles.title}>Welcome Back</Text>
           <Text style={styles.subtitle}>Sign in to sync your scrolling stats & streaks</Text>
         </View>
@@ -134,7 +134,7 @@ export const LoginScreen: React.FC = () => {
             style={styles.skipBtn}
             onPress={() => navigation.replace('MainTabs')}
           >
-            <Text style={styles.skipText}>Use Offline Without Account →</Text>
+            <Text style={styles.skipText}>Use Offline Without Account</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>

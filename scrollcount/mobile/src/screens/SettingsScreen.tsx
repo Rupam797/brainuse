@@ -18,6 +18,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { statsApi } from '../api/stats';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import { Icon } from '../components/Icon';
 
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -100,7 +101,9 @@ export const SettingsScreen: React.FC = () => {
         <View style={styles.card}>
           <View style={styles.row}>
             <View style={styles.rowLabelGroup}>
-              <Text style={styles.rowIcon}>📸</Text>
+              <View style={[styles.rowIconBox, { backgroundColor: colors.igPink + '1A' }]}>
+                <Icon name="instagram" size={17} color={colors.igPink} strokeWidth={2} />
+              </View>
               <View>
                 <Text style={styles.rowTitle}>Instagram Reels</Text>
                 <Text style={styles.rowSubtitle}>com.instagram.android</Text>
@@ -118,7 +121,9 @@ export const SettingsScreen: React.FC = () => {
 
           <View style={styles.row}>
             <View style={styles.rowLabelGroup}>
-              <Text style={styles.rowIcon}>👥</Text>
+              <View style={[styles.rowIconBox, { backgroundColor: colors.fbBlue + '1A' }]}>
+                <Icon name="facebook" size={17} color={colors.fbBlue} strokeWidth={2} />
+              </View>
               <View>
                 <Text style={styles.rowTitle}>Facebook Videos</Text>
                 <Text style={styles.rowSubtitle}>com.facebook.katana</Text>
@@ -136,7 +141,9 @@ export const SettingsScreen: React.FC = () => {
 
           <View style={styles.row}>
             <View style={styles.rowLabelGroup}>
-              <Text style={styles.rowIcon}>▶️</Text>
+              <View style={[styles.rowIconBox, { backgroundColor: colors.ytRed + '1A' }]}>
+                <Icon name="youtube" size={17} color={colors.ytRed} strokeWidth={2} />
+              </View>
               <View>
                 <Text style={styles.rowTitle}>YouTube Shorts</Text>
                 <Text style={styles.rowSubtitle}>com.google.android.youtube</Text>
@@ -201,7 +208,7 @@ export const SettingsScreen: React.FC = () => {
             onPress={() => ScrollCounterModule.openAccessibilitySettings()}
           >
             <Text style={styles.permRowTitle}>Accessibility Settings</Text>
-            <Text style={styles.chevron}>→</Text>
+            <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -211,7 +218,7 @@ export const SettingsScreen: React.FC = () => {
             onPress={() => ScrollCounterModule.openOverlaySettings()}
           >
             <Text style={styles.permRowTitle}>Overlay (Display over other apps)</Text>
-            <Text style={styles.chevron}>→</Text>
+            <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -221,7 +228,7 @@ export const SettingsScreen: React.FC = () => {
             onPress={() => ScrollCounterModule.openUsageAccessSettings()}
           >
             <Text style={styles.permRowTitle}>Usage Access Settings</Text>
-            <Text style={styles.chevron}>→</Text>
+            <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
           </TouchableOpacity>
 
           <View style={styles.divider} />
@@ -234,7 +241,7 @@ export const SettingsScreen: React.FC = () => {
               <Text style={styles.permRowTitle}>Battery Saver Exemption</Text>
               <Text style={styles.rowSubtitle}>Prevent Android from freezing counter overlay</Text>
             </View>
-            <Text style={styles.chevron}>→</Text>
+            <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
           </TouchableOpacity>
         </View>
 
@@ -246,7 +253,7 @@ export const SettingsScreen: React.FC = () => {
             onPress={() => navigation.navigate('PrivacyPolicy')}
           >
             <Text style={styles.permRowTitle}>Privacy Policy</Text>
-            <Text style={styles.chevron}>→</Text>
+            <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
           </TouchableOpacity>
         </View>
 
@@ -359,6 +366,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+  },
+  rowIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm + 4,
   },
   rowIcon: {
     fontSize: fontSize.lg,

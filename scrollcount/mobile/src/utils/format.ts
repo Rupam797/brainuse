@@ -70,5 +70,5 @@ export function appDisplayName(appName: string): string {
  */
 export function generateShareText(reels: number, seconds: number): string {
   const duration = formatDuration(seconds);
-  return `📱 I watched ${reels} reels today and spent ${duration} scrolling. Tracked with ScrollCount!`;
+  return `I watched ${reels} reels/shorts today and spent ${duration} scrolling. Tracked with ScrollCount!`;
 }

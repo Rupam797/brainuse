@@ -16,6 +16,7 @@ import { useAuthStore } from '../store/useAuthStore';
 import { ShareCard } from '../components/ShareCard';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 import { generateShareText } from '../utils/format';
+import { Icon } from '../components/Icon';
 
 export const ShareScreen: React.FC = () => {
   const { todayStats } = useStatsStore();
@@ -107,7 +108,10 @@ export const ShareScreen: React.FC = () => {
             {isSharing ? (
               <ActivityIndicator color={colors.textPrimary} />
             ) : (
-              <Text style={styles.shareButtonText}>📸 Share Image Card</Text>
+              <View style={styles.btnContent}>
+                <Icon name="image" size={18} color={colors.textPrimary} strokeWidth={2} />
+                <Text style={styles.shareButtonText}>Share Image Card</Text>
+              </View>
             )}
           </TouchableOpacity>
 
@@ -116,7 +120,10 @@ export const ShareScreen: React.FC = () => {
             onPress={handleShareTextOnly}
             activeOpacity={0.8}
           >
-            <Text style={styles.textOnlyButtonText}>💬 Share as Text Message</Text>
+            <View style={styles.btnContent}>
+              <Icon name="message" size={17} color={colors.textSecondary} strokeWidth={2} />
+              <Text style={styles.textOnlyButtonText}>Share as Text Message</Text>
+            </View>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -152,6 +159,11 @@ const styles = StyleSheet.create({
   },
   actions: {
     marginTop: spacing.sm,
+    gap: spacing.sm,
+  },
+  btnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
   },
   shareButton: {

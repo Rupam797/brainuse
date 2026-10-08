@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import { Icon } from './Icon';
 
 interface PermissionStepProps {
   stepNumber: number;
@@ -23,7 +24,11 @@ export const PermissionStep: React.FC<PermissionStepProps> = ({
     <View style={[styles.card, isGranted && styles.cardGranted]}>
       <View style={styles.headerRow}>
         <View style={[styles.iconBadge, isGranted && styles.iconBadgeGranted]}>
-          <Text style={styles.iconText}>{isGranted ? '✓' : iconText}</Text>
+          {isGranted ? (
+            <Icon name="check" size={16} color="#FFFFFF" strokeWidth={2.5} />
+          ) : (
+            <Text style={styles.iconText}>{iconText}</Text>
+          )}
         </View>
         <View style={styles.titleContainer}>
           <Text style={styles.stepLabel}>STEP {stepNumber}</Text>

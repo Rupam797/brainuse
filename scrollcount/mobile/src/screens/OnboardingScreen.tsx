@@ -17,6 +17,7 @@ import { PermissionStep } from '../components/PermissionStep';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import { Icon } from '../components/Icon';
 
 export const OnboardingScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -115,14 +116,21 @@ export const OnboardingScreen: React.FC = () => {
 
         {/* Privacy Note */}
         <View style={styles.privacyBox}>
-          <Text style={styles.privacyTitle}>🔒 Our Privacy Promise</Text>
+          <View style={styles.privacyHeader}>
+            <Icon name="lock" size={16} color={colors.accent} strokeWidth={2.2} />
+            <Text style={styles.privacyTitle}>Our Privacy Promise</Text>
+          </View>
           <Text style={styles.privacyBody}>
             • No screen content is ever read, captured, or transmitted.{'\n'}
             • Only anonymous scroll counts & session durations are recorded.{'\n'}
             • Full local data control: data lives on your device first.
           </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('PrivacyPolicy')}>
-            <Text style={styles.privacyLink}>Read Full Privacy Policy →</Text>
+          <TouchableOpacity
+            style={styles.privacyLinkRow}
+            onPress={() => navigation.navigate('PrivacyPolicy')}
+          >
+            <Text style={styles.privacyLink}>Read Full Privacy Policy</Text>
+            <Icon name="chevronRight" size={13} color={colors.primaryLight} strokeWidth={2.2} />
           </TouchableOpacity>
         </View>
 
@@ -133,7 +141,7 @@ export const OnboardingScreen: React.FC = () => {
           activeOpacity={0.8}
         >
           <Text style={styles.continueText}>
-            {allGranted ? 'Get Started 🚀' : 'Continue'}
+            {allGranted ? 'Get Started' : 'Continue'}
           </Text>
         </TouchableOpacity>
       </ScrollView>
@@ -211,22 +219,32 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  privacyHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    marginBottom: spacing.xs,
+  },
   privacyTitle: {
     color: colors.accent,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    marginBottom: spacing.xs,
   },
   privacyBody: {
     color: colors.textSecondary,
     fontSize: fontSize.xs,
     lineHeight: 18,
   },
+  privacyLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+  },
   privacyLink: {
     color: colors.primaryLight,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.semibold,
-    marginTop: spacing.sm,
   },
   continueButton: {
     backgroundColor: colors.primary,

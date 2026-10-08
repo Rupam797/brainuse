@@ -29,15 +29,23 @@ const AuthNavigator = () => {
   );
 };
 
-const TabIcon = ({ label, focused, emoji }: { label: string; focused: boolean; emoji: string }) => (
+import { Icon, IconName } from '../components/Icon';
+
+const TabIcon = ({ label, focused, icon }: { label: string; focused: boolean; icon: IconName }) => (
   <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={{ fontSize: 18 }}>{emoji}</Text>
+    <Icon
+      name={icon}
+      size={21}
+      color={focused ? colors.primaryLight : colors.textMuted}
+      strokeWidth={focused ? 2.4 : 1.8}
+    />
     <Text
       style={{
         fontSize: 10,
         color: focused ? colors.primaryLight : colors.textSecondary,
-        fontWeight: focused ? '700' : '400',
-        marginTop: 2,
+        fontWeight: focused ? '700' : '500',
+        marginTop: 4,
+        letterSpacing: 0.2,
       }}
     >
       {label}
@@ -65,7 +73,7 @@ const MainTabsNavigator = () => {
         component={DashboardScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon label="Today" focused={focused} emoji="⚡" />
+            <TabIcon label="Today" focused={focused} icon="home" />
           ),
         }}
       />
@@ -74,7 +82,7 @@ const MainTabsNavigator = () => {
         component={AnalyticsScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon label="Insights" focused={focused} emoji="📊" />
+            <TabIcon label="Insights" focused={focused} icon="chart" />
           ),
         }}
       />
@@ -83,7 +91,7 @@ const MainTabsNavigator = () => {
         component={ShareScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon label="Share" focused={focused} emoji="📸" />
+            <TabIcon label="Share" focused={focused} icon="share" />
           ),
         }}
       />
@@ -92,7 +100,7 @@ const MainTabsNavigator = () => {
         component={SettingsScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon label="Settings" focused={focused} emoji="⚙️" />
+            <TabIcon label="Settings" focused={focused} icon="settings" />
           ),
         }}
       />

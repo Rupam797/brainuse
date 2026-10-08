@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 import { formatDuration } from '../utils/format';
+import { Icon } from './Icon';
 
 interface ShareCardProps {
   reelsCount: number;
@@ -27,7 +28,8 @@ export const ShareCard = forwardRef<View, ShareCardProps>(
           {/* Top Bar */}
           <View style={styles.topBar}>
             <View style={styles.logoPill}>
-              <Text style={styles.logoText}>⚡ SCROLLCOUNT</Text>
+              <Icon name="bolt" size={12} color="#F3E8FF" strokeWidth={2.4} />
+              <Text style={styles.logoText}>SCROLLCOUNT</Text>
             </View>
             <Text style={styles.dateText}>{dateStr}</Text>
           </View>
@@ -48,7 +50,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(
           {/* Breakdown */}
           <View style={styles.breakdownRow}>
             <View style={styles.appStat}>
-              <View style={[styles.appDot, { backgroundColor: colors.igPink }]} />
+              <Icon name="instagram" size={14} color={colors.igPink} strokeWidth={2} style={{ marginBottom: 4 }} />
               <Text style={styles.appLabel}>Instagram</Text>
               <Text style={styles.appValue}>{instagramCount}</Text>
             </View>
@@ -56,7 +58,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(
             <View style={styles.divider} />
 
             <View style={styles.appStat}>
-              <View style={[styles.appDot, { backgroundColor: colors.fbBlue }]} />
+              <Icon name="facebook" size={14} color={colors.fbBlue} strokeWidth={2} style={{ marginBottom: 4 }} />
               <Text style={styles.appLabel}>Facebook</Text>
               <Text style={styles.appValue}>{facebookCount}</Text>
             </View>
@@ -64,7 +66,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(
             <View style={styles.divider} />
 
             <View style={styles.appStat}>
-              <View style={[styles.appDot, { backgroundColor: colors.ytRed }]} />
+              <Icon name="youtube" size={14} color={colors.ytRed} strokeWidth={2} style={{ marginBottom: 4 }} />
               <Text style={styles.appLabel}>YouTube</Text>
               <Text style={styles.appValue}>{youtubeCount}</Text>
             </View>
@@ -74,10 +76,10 @@ export const ShareCard = forwardRef<View, ShareCardProps>(
           <View style={styles.footer}>
             <Text style={styles.footerQuote}>
               {reelsCount > 200
-                ? "“That's a lot of brain rot today! Time for a digital detox?”"
+                ? "“High screen time detected today. Consider a digital break.”"
                 : reelsCount > 50
-                ? '“Scrolling under control, but keep an eye on the clock.”'
-                : '“Mindful scrolling champion today! 🏆”'}
+                ? "“Usage under moderate control, keep an eye on the clock.”"
+                : "“Mindful scrolling champion today — well balanced!”"}
             </Text>
             <Text style={styles.footerBrand}>Tracked with ScrollCount for Android</Text>
           </View>
@@ -112,6 +114,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm + 4,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.full,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   logoText: {
     color: '#F3E8FF',
