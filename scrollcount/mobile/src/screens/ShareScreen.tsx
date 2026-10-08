@@ -92,6 +92,7 @@ export const ShareScreen: React.FC = () => {
             dateStr={dateFormatted}
             instagramCount={todayStats.instagram.reels}
             facebookCount={todayStats.facebook.reels}
+            youtubeCount={todayStats.youtube.reels}
           />
         </View>
 

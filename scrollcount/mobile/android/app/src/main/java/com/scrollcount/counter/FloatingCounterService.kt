@@ -106,7 +106,7 @@ class FloatingCounterService : Service() {
 
     private fun loadTodayCount(appName: String?) {
         if (appName == null) return
-        val appKey = if (appName.contains("instagram")) "instagram" else "facebook"
+        val appKey = ReelDetectionRules.getAppKey(appName)
         val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 
         serviceScope.launch {
@@ -118,7 +118,7 @@ class FloatingCounterService : Service() {
     }
 
     private fun persistTimeSpent(appName: String, secondsToAdd: Int) {
-        val appKey = if (appName.contains("instagram")) "instagram" else "facebook"
+        val appKey = ReelDetectionRules.getAppKey(appName)
         val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 
         serviceScope.launch {

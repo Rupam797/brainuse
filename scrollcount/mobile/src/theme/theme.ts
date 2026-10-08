@@ -34,6 +34,10 @@ export const colors = {
   // Facebook
   fbBlue: '#1877F2',
 
+  // YouTube
+  ytRed: '#FF0000',
+  ytDarkRed: '#CC0000',
+
   // Overlay / Utility
   overlay: 'rgba(0, 0, 0, 0.5)',
   border: '#2D2D4A',

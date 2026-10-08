@@ -26,6 +26,7 @@ class ReelAccessibilityService : AccessibilityService() {
     private var lastScrollTimestamp = 0L
     private var activePackageName: String? = null
     private var isCurrentlyInReelScreen = false
+    private var lastReelDetectedTimestamp = 0L
 
     // Debounced hide mechanism to prevent transient UI/keyboards from making overlay vanish
     private val hideOverlayRunnable = Runnable {
@@ -39,6 +40,7 @@ class ReelAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        Log.i("ReelAccessibility", "ReelAccessibilityService connected and ready")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -70,15 +72,27 @@ class ReelAccessibilityService : AccessibilityService() {
             notifyForegroundAppChanged(pkgName)
         }
 
+        val now = SystemClock.uptimeMillis()
+
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
                 // Verify screen hierarchy context
                 try {
-                    rootInActiveWindow?.let { root ->
-                        isCurrentlyInReelScreen = ReelDetectionRules.isAppReelScreen(pkgName, root)
-                        root.recycle()
+                    val root = rootInActiveWindow
+                    val source = event.source
+                    val isReel = ReelDetectionRules.isAppReelScreen(pkgName, root, source)
+                    if (isReel) {
+                        isCurrentlyInReelScreen = true
+                        lastReelDetectedTimestamp = now
+                    } else if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                        // Only reset state immediately if a major new window state opened that is clearly not a reel
+                        if (now - lastReelDetectedTimestamp > REEL_GRACE_PERIOD_MS) {
+                            isCurrentlyInReelScreen = false
+                        }
                     }
+                    root?.recycle()
+                    source?.recycle()
                 } catch (e: Exception) {
                     Log.w("ReelAccessibility", "Error checking window content", e)
                 }
@@ -86,23 +100,31 @@ class ReelAccessibilityService : AccessibilityService() {
 
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
                 // Process scroll event if inside a verified reel interface
-                val now = SystemClock.uptimeMillis()
                 if (now - lastScrollTimestamp >= ReelDetectionRules.SWIPE_DEBOUNCE_MS) {
-                    var isReel = isCurrentlyInReelScreen
-                    try {
-                        rootInActiveWindow?.let { root ->
-                            if (!isReel) {
-                                isReel = ReelDetectionRules.isAppReelScreen(pkgName, root)
-                            }
-                            root.recycle()
+                    var isReel = isCurrentlyInReelScreen || (now - lastReelDetectedTimestamp <= REEL_GRACE_PERIOD_MS)
+
+                    // Secondary check: examine the scrolling view or active window directly
+                    if (!isReel) {
+                        try {
+                            val source = event.source
+                            val root = rootInActiveWindow
+                            isReel = ReelDetectionRules.isAppReelScreen(pkgName, root, source)
+                            source?.recycle()
+                            root?.recycle()
+                        } catch (e: Exception) {
+                            Log.w("ReelAccessibility", "Error checking scroll root", e)
                         }
-                    } catch (e: Exception) {
-                        Log.w("ReelAccessibility", "Error checking scroll root", e)
                     }
 
                     if (isReel) {
-                        lastScrollTimestamp = now
-                        handleReelSwipe(pkgName)
+                        // Check if it's purely horizontal scrolling (e.g. story swiping)
+                        val isPureHorizontal = event.scrollDeltaX != 0 && event.scrollDeltaY == 0
+                        if (!isPureHorizontal) {
+                            lastScrollTimestamp = now
+                            lastReelDetectedTimestamp = now
+                            isCurrentlyInReelScreen = true
+                            handleReelSwipe(pkgName)
+                        }
                     }
                 }
             }
@@ -110,10 +132,7 @@ class ReelAccessibilityService : AccessibilityService() {
     }
 
     private fun isTargetApp(packageName: String): Boolean {
-        return packageName == ReelDetectionRules.PACKAGE_INSTAGRAM ||
-               packageName == ReelDetectionRules.PACKAGE_FACEBOOK ||
-               packageName == "com.instagram.lite" ||
-               packageName == "com.facebook.lite"
+        return ReelDetectionRules.isTargetPackage(packageName)
     }
 
     private fun isTransientOrSystemPackage(packageName: String): Boolean {
@@ -145,7 +164,7 @@ class ReelAccessibilityService : AccessibilityService() {
     }
 
     private fun handleReelSwipe(packageName: String) {
-        val appKey = if (packageName.contains("instagram")) "instagram" else "facebook"
+        val appKey = ReelDetectionRules.getAppKey(packageName)
         val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 
         serviceScope.launch {
@@ -171,6 +190,8 @@ class ReelAccessibilityService : AccessibilityService() {
                     updatedCount = 1
                 }
 
+                Log.d("ReelAccessibility", "Reel swipe counted: $appKey -> $updatedCount")
+
                 // Update floating overlay service
                 FloatingCounterService.updateCount(applicationContext, updatedCount, appKey)
 
@@ -184,13 +205,14 @@ class ReelAccessibilityService : AccessibilityService() {
 
     private fun notifyForegroundAppChanged(packageName: String?) {
         try {
+            val appKey = if (packageName != null) ReelDetectionRules.getAppKey(packageName) else null
             val intent = Intent(this, FloatingCounterService::class.java).apply {
                 action = if (packageName != null) {
                     FloatingCounterService.ACTION_SHOW_OVERLAY
                 } else {
                     FloatingCounterService.ACTION_HIDE_OVERLAY
                 }
-                putExtra(FloatingCounterService.EXTRA_APP_NAME, packageName)
+                putExtra(FloatingCounterService.EXTRA_APP_NAME, appKey ?: packageName)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 ContextCompat.startForegroundService(this, intent)
@@ -204,6 +226,7 @@ class ReelAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val HIDE_DEBOUNCE_MS = 1500L
+        private const val REEL_GRACE_PERIOD_MS = 3000L
 
         var instance: ReelAccessibilityService? = null
             private set

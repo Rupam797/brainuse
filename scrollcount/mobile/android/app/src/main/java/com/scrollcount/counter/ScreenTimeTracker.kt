@@ -65,14 +65,16 @@ class ScreenTimeTracker(private val context: Context) {
     }
 
     /**
-     * Gets combined screen time for both Instagram and Facebook for today in seconds.
+     * Gets combined screen time for Instagram, Facebook, and YouTube for today in seconds.
      */
     fun getTodayTrackedAppsScreenTime(): Map<String, Int> {
         val igTime = getDailyScreenTimeSeconds(ReelDetectionRules.PACKAGE_INSTAGRAM)
         val fbTime = getDailyScreenTimeSeconds(ReelDetectionRules.PACKAGE_FACEBOOK)
+        val ytTime = getDailyScreenTimeSeconds(ReelDetectionRules.PACKAGE_YOUTUBE)
         return mapOf(
             "instagram" to igTime,
-            "facebook" to fbTime
+            "facebook" to fbTime,
+            "youtube" to ytTime
         )
     }
 }

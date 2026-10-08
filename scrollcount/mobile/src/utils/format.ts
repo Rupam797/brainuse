@@ -57,8 +57,10 @@ export function appDisplayName(appName: string): string {
   const names: Record<string, string> = {
     instagram: 'Instagram',
     facebook: 'Facebook',
+    youtube: 'YouTube Shorts',
     'com.instagram.android': 'Instagram',
     'com.facebook.katana': 'Facebook',
+    'com.google.android.youtube': 'YouTube Shorts',
   };
   return names[appName] || appName;
 }

@@ -167,11 +167,13 @@ class ScrollCounterModule(private val reactContext: ReactApplicationContext) :
                 val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
                 val igStat = db.dailyStatsDao().getStat("instagram", todayStr)
                 val fbStat = db.dailyStatsDao().getStat("facebook", todayStr)
+                val ytStat = db.dailyStatsDao().getStat("youtube", todayStr)
 
                 // Supplement with UsageStatsManager time
                 val usageTimes = screenTimeTracker.getTodayTrackedAppsScreenTime()
                 val igSeconds = Math.max(igStat?.secondsSpent ?: 0, usageTimes["instagram"] ?: 0)
                 val fbSeconds = Math.max(fbStat?.secondsSpent ?: 0, usageTimes["facebook"] ?: 0)
+                val ytSeconds = Math.max(ytStat?.secondsSpent ?: 0, usageTimes["youtube"] ?: 0)
 
                 val igMap = Arguments.createMap().apply {
                     putInt("reels", igStat?.reelsCount ?: 0)
@@ -183,14 +185,20 @@ class ScrollCounterModule(private val reactContext: ReactApplicationContext) :
                     putInt("seconds", fbSeconds)
                 }
 
+                val ytMap = Arguments.createMap().apply {
+                    putInt("reels", ytStat?.reelsCount ?: 0)
+                    putInt("seconds", ytSeconds)
+                }
+
                 val totalMap = Arguments.createMap().apply {
-                    putInt("reels", (igStat?.reelsCount ?: 0) + (fbStat?.reelsCount ?: 0))
-                    putInt("seconds", igSeconds + fbSeconds)
+                    putInt("reels", (igStat?.reelsCount ?: 0) + (fbStat?.reelsCount ?: 0) + (ytStat?.reelsCount ?: 0))
+                    putInt("seconds", igSeconds + fbSeconds + ytSeconds)
                 }
 
                 val result = Arguments.createMap().apply {
                     putMap("instagram", igMap)
                     putMap("facebook", fbMap)
+                    putMap("youtube", ytMap)
                     putMap("total", totalMap)
                 }
 

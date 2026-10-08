@@ -12,7 +12,7 @@ interface SettingsState {
   updateSettings: (newSettings: Partial<AppSettings>) => Promise<void>;
   checkPermissions: () => Promise<PermissionStatus>;
   setDailyLimit: (limit: number) => Promise<void>;
-  toggleAppTracking: (app: 'instagram' | 'facebook') => Promise<void>;
+  toggleAppTracking: (app: 'instagram' | 'facebook' | 'youtube') => Promise<void>;
   toggleOverlay: () => Promise<void>;
 }
 
@@ -20,6 +20,7 @@ const defaultSettings: AppSettings = {
   trackedApps: {
     instagram: true,
     facebook: true,
+    youtube: true,
   },
   dailyLimitGoal: 100,
   overlayEnabled: true,
@@ -82,7 +83,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     await get().updateSettings({ dailyLimitGoal });
   },
 
-  toggleAppTracking: async (app: 'instagram' | 'facebook') => {
+  toggleAppTracking: async (app: 'instagram' | 'facebook' | 'youtube') => {
     const current = get().settings.trackedApps;
     await get().updateSettings({
       trackedApps: {

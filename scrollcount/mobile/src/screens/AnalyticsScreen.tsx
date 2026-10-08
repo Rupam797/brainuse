@@ -53,12 +53,27 @@ export const AnalyticsScreen: React.FC = () => {
   // Determine most-used app
   let igTotal = 0;
   let fbTotal = 0;
+  let ytTotal = 0;
   rangeStats.forEach((s) => {
     if (s.appName.toLowerCase().includes('instagram')) igTotal += s.reelsCount;
-    if (s.appName.toLowerCase().includes('facebook')) fbTotal += s.reelsCount;
+    else if (s.appName.toLowerCase().includes('facebook')) fbTotal += s.reelsCount;
+    else if (s.appName.toLowerCase().includes('youtube')) ytTotal += s.reelsCount;
   });
-  const mostUsedApp = igTotal >= fbTotal ? 'Instagram' : 'Facebook';
-  const mostUsedCount = Math.max(igTotal, fbTotal);
+
+  let mostUsedApp = 'Instagram';
+  let mostUsedCount = igTotal;
+  let mostUsedColor = colors.igPink;
+
+  if (fbTotal > mostUsedCount) {
+    mostUsedApp = 'Facebook';
+    mostUsedCount = fbTotal;
+    mostUsedColor = colors.fbBlue;
+  }
+  if (ytTotal > mostUsedCount) {
+    mostUsedApp = 'YouTube';
+    mostUsedCount = ytTotal;
+    mostUsedColor = colors.ytRed;
+  }
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -128,7 +143,7 @@ export const AnalyticsScreen: React.FC = () => {
                   title="Most Used"
                   value={mostUsedApp}
                   subtitle={`${mostUsedCount} reels`}
-                  accentColor={mostUsedApp === 'Instagram' ? colors.igPink : colors.fbBlue}
+                  accentColor={mostUsedColor}
                   icon="📱"
                 />
               </View>

@@ -222,12 +222,33 @@ export const DashboardScreen: React.FC = () => {
           </View>
         </View>
 
+        {/* YouTube Shorts Card */}
+        <View style={[styles.appCard, { borderLeftColor: colors.ytRed }]}>
+          <View style={styles.appCardHeader}>
+            <View style={styles.appTitleGroup}>
+              <View style={[styles.appDot, { backgroundColor: colors.ytRed }]} />
+              <Text style={styles.appName}>YouTube Shorts</Text>
+            </View>
+            <Text style={styles.appReelsCount}>{todayStats.youtube.reels} shorts</Text>
+          </View>
+          <View style={styles.appCardFooter}>
+            <Text style={styles.appTime}>
+              Time: {formatDuration(todayStats.youtube.seconds)}
+            </Text>
+            <Text style={styles.appShare}>
+              {totalReels > 0
+                ? `${Math.round((todayStats.youtube.reels / totalReels) * 100)}% of total`
+                : '0%'}
+            </Text>
+          </View>
+        </View>
+
         {/* Live Overlay Toggle Card */}
         <View style={styles.actionCard}>
           <View style={styles.actionCardInfo}>
             <Text style={styles.actionCardTitle}>Floating Counter Overlay</Text>
             <Text style={styles.actionCardSubtitle}>
-              Shows real-time pill over Instagram & Facebook
+              Shows real-time pill over Instagram, Facebook & YouTube Shorts
             </Text>
           </View>
           <Switch
@@ -342,7 +363,7 @@ const styles = StyleSheet.create({
   },
   heroBrainLabel: {
     color: colors.textSecondary,
-    fontSize: fontSize.xxs || 10,
+    fontSize: 10,
     fontWeight: fontWeight.medium,
     marginTop: 4,
   },

@@ -11,10 +11,11 @@ interface ShareCardProps {
   dateStr?: string;
   instagramCount?: number;
   facebookCount?: number;
+  youtubeCount?: number;
 }
 
 export const ShareCard = forwardRef<View, ShareCardProps>(
-  ({ reelsCount, secondsSpent, userName = 'You', dateStr = 'Today', instagramCount = 0, facebookCount = 0 }, ref) => {
+  ({ reelsCount, secondsSpent, userName = 'You', dateStr = 'Today', instagramCount = 0, facebookCount = 0, youtubeCount = 0 }, ref) => {
     return (
       <View ref={ref} collapsable={false} style={styles.cardContainer}>
         <LinearGradient
@@ -58,6 +59,14 @@ export const ShareCard = forwardRef<View, ShareCardProps>(
               <View style={[styles.appDot, { backgroundColor: colors.fbBlue }]} />
               <Text style={styles.appLabel}>Facebook</Text>
               <Text style={styles.appValue}>{facebookCount}</Text>
+            </View>
+
+            <View style={styles.divider} />
+
+            <View style={styles.appStat}>
+              <View style={[styles.appDot, { backgroundColor: colors.ytRed }]} />
+              <Text style={styles.appLabel}>YouTube</Text>
+              <Text style={styles.appValue}>{youtubeCount}</Text>
             </View>
           </View>
 

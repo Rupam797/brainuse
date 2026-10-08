@@ -131,6 +131,24 @@ export const SettingsScreen: React.FC = () => {
               thumbColor={settings.trackedApps.facebook ? colors.accent : colors.textSecondary}
             />
           </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.row}>
+            <View style={styles.rowLabelGroup}>
+              <Text style={styles.rowIcon}>▶️</Text>
+              <View>
+                <Text style={styles.rowTitle}>YouTube Shorts</Text>
+                <Text style={styles.rowSubtitle}>com.google.android.youtube</Text>
+              </View>
+            </View>
+            <Switch
+              value={settings.trackedApps.youtube}
+              onValueChange={() => toggleAppTracking('youtube')}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor={settings.trackedApps.youtube ? colors.accent : colors.textSecondary}
+            />
+          </View>
         </View>
 
         {/* Section: Goal & Limits */}

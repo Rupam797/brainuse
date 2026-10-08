@@ -11,6 +11,7 @@ export interface DailyStat {
 export interface TodayStats {
   instagram: { reels: number; seconds: number };
   facebook: { reels: number; seconds: number };
+  youtube: { reels: number; seconds: number };
   total: { reels: number; seconds: number };
 }
 
@@ -76,6 +77,7 @@ export interface AppSettings {
   trackedApps: {
     instagram: boolean;
     facebook: boolean;
+    youtube: boolean;
   };
   dailyLimitGoal: number; // in reels
   overlayEnabled: boolean;

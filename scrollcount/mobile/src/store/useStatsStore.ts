@@ -25,6 +25,7 @@ interface StatsState {
 const initialTodayStats: TodayStats = {
   instagram: { reels: 0, seconds: 0 },
   facebook: { reels: 0, seconds: 0 },
+  youtube: { reels: 0, seconds: 0 },
   total: { reels: 0, seconds: 0 },
 };
 
@@ -100,6 +101,7 @@ export const useStatsStore = create<StatsState>((set, get) => ({
     set((state) => {
       const isIg = appName.toLowerCase().includes('instagram');
       const isFb = appName.toLowerCase().includes('facebook');
+      const isYt = appName.toLowerCase().includes('youtube');
 
       const instagram = isIg
         ? { reels: reelCount, seconds: state.todayStats.instagram.seconds + sessionSeconds }
@@ -109,13 +111,18 @@ export const useStatsStore = create<StatsState>((set, get) => ({
         ? { reels: reelCount, seconds: state.todayStats.facebook.seconds + sessionSeconds }
         : state.todayStats.facebook;
 
+      const youtube = isYt
+        ? { reels: reelCount, seconds: state.todayStats.youtube.seconds + sessionSeconds }
+        : state.todayStats.youtube;
+
       return {
         todayStats: {
           instagram,
           facebook,
+          youtube,
           total: {
-            reels: instagram.reels + facebook.reels,
-            seconds: instagram.seconds + facebook.seconds,
+            reels: instagram.reels + facebook.reels + youtube.reels,
+            seconds: instagram.seconds + facebook.seconds + youtube.seconds,
           },
         },
       };
