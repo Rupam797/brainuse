@@ -23,7 +23,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
         String errors = ex.getBindingResult().getFieldErrors().stream()
-                .map(FieldError::getDefaultMessage)
+                .map(err -> err.getDefaultMessage() != null ? err.getDefaultMessage() : "Invalid input")
                 .collect(Collectors.joining("; "));
         return buildResponse(HttpStatus.BAD_REQUEST, errors);
     }

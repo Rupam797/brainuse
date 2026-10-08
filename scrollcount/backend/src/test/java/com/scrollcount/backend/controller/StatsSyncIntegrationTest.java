@@ -2,7 +2,6 @@ package com.scrollcount.backend.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.scrollcount.backend.dto.*;
-import com.scrollcount.backend.entity.User;
 import com.scrollcount.backend.repository.DailyStatRepository;
 import com.scrollcount.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,7 +17,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.time.LocalDate;
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 

@@ -23,20 +23,23 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private final UserRepository userRepository;
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(
+            @org.springframework.lang.NonNull HttpServletRequest request,
+            @org.springframework.lang.NonNull HttpServletResponse response,
+            @org.springframework.lang.NonNull FilterChain filterChain) throws ServletException, IOException {
         String token = extractToken(request);
 
         if (token != null && tokenProvider.validateToken(token)
                 && "access".equals(tokenProvider.getTokenType(token))) {
             Long userId = tokenProvider.getUserIdFromToken(token);
-            // Verify user still exists
-            userRepository.findById(userId).ifPresent(user -> {
-                UsernamePasswordAuthenticationToken auth =
-                        new UsernamePasswordAuthenticationToken(userId, null, Collections.emptyList());
-                SecurityContextHolder.getContext().setAuthentication(auth);
-            });
+            if (userId != null) {
+                // Verify user still exists
+                userRepository.findById(userId).ifPresent(user -> {
+                    UsernamePasswordAuthenticationToken auth =
+                            new UsernamePasswordAuthenticationToken(userId, null, Collections.emptyList());
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                });
+            }
         }
 
         filterChain.doFilter(request, response);
