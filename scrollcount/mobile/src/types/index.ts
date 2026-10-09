@@ -89,6 +89,7 @@ export interface AppSettings {
 export type RootStackParamList = {
   Welcome: undefined;
   Onboarding: undefined;
+  WidgetPrompt: undefined;
   Auth: undefined;
   Login: undefined;
   Register: undefined;

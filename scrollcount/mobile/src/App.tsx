@@ -20,10 +20,8 @@ export default function App() {
       // If permissions not yet granted, route to Welcome starter screen first
       if (!perms.accessibility || !perms.overlay || !perms.usageAccess) {
         setInitialRoute('Welcome');
-      } else if (isAuthenticated) {
-        setInitialRoute('MainTabs');
       } else {
-        setInitialRoute('Welcome');
+        setInitialRoute('MainTabs');
       }
     };
 

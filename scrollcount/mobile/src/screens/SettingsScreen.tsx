@@ -247,6 +247,21 @@ export const SettingsScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
+          {/* Section: Home Screen Widget */}
+          <Text style={styles.sectionHeader}>HOME SCREEN WIDGET</Text>
+          <View style={styles.card}>
+            <TouchableOpacity
+              style={styles.permRow}
+              onPress={() => navigation.navigate('WidgetPrompt')}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={styles.permRowTitle}>Add Home Screen Widget</Text>
+                <Text style={styles.rowSubtitle}>View live reels & streak directly on your phone</Text>
+              </View>
+              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
+            </TouchableOpacity>
+          </View>
+
           {/* Section: Privacy & Compliance */}
           <Text style={styles.sectionHeader}>PRIVACY & COMPLIANCE</Text>
           <View style={styles.card}>

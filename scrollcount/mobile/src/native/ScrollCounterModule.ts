@@ -47,6 +47,21 @@ const ScrollCounterModule = {
   setDailyLimitGoal: (limit: number): void =>
     NativeModule.setDailyLimitGoal(limit),
 
+  // ─── Home Screen Widget ──────────────────────────────────────────
+
+  /** Request Android system to pin BRAINUSE widget directly to Home Screen */
+  requestPinWidget: (): Promise<{ supported: boolean; success: boolean }> =>
+    Platform.OS === 'android' && NativeModule.requestPinWidget
+      ? NativeModule.requestPinWidget()
+      : Promise.resolve({ supported: false, success: false }),
+
+  /** Trigger an immediate update of all active widgets */
+  updateWidget: (): void => {
+    if (Platform.OS === 'android' && NativeModule.updateWidget) {
+      NativeModule.updateWidget();
+    }
+  },
+
   // ─── Counter Control ────────────────────────────────────────────
 
   /** Start the floating counter overlay + begin tracking */

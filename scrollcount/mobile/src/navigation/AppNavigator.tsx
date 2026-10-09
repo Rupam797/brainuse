@@ -14,6 +14,7 @@ import { AnalyticsScreen } from '../screens/AnalyticsScreen';
 import { ShareScreen } from '../screens/ShareScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { PrivacyPolicyScreen } from '../screens/PrivacyPolicyScreen';
+import { WidgetPromptScreen } from '../screens/WidgetPromptScreen';
 
 import { colors, fontSize } from '../theme/theme';
 
@@ -30,29 +31,100 @@ const AuthNavigator = () => {
   );
 };
 
+import { Animated } from 'react-native';
 import { Icon, IconName } from '../components/Icon';
 
-const TabIcon = ({ label, focused, icon }: { label: string; focused: boolean; icon: IconName }) => (
-  <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-    <Icon
-      name={icon}
-      size={21}
-      color={focused ? colors.c1 : colors.textMuted}
-      strokeWidth={focused ? 2.4 : 1.8}
-    />
-    <Text
+const TabIcon = ({
+  label,
+  focused,
+  icon,
+  hasBadge,
+}: {
+  label: string;
+  focused: boolean;
+  icon: IconName;
+  hasBadge?: boolean;
+}) => {
+  const scaleAnim = React.useRef(new Animated.Value(focused ? 1.08 : 1)).current;
+  const badgePulse = React.useRef(new Animated.Value(1)).current;
+
+  React.useEffect(() => {
+    Animated.spring(scaleAnim, {
+      toValue: focused ? 1.08 : 1,
+      useNativeDriver: true,
+      friction: 6,
+      tension: 100,
+    }).start();
+  }, [focused, scaleAnim]);
+
+  React.useEffect(() => {
+    if (hasBadge) {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(badgePulse, {
+            toValue: 1.35,
+            duration: 800,
+            useNativeDriver: true,
+          }),
+          Animated.timing(badgePulse, {
+            toValue: 1,
+            duration: 800,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+    }
+  }, [badgePulse, hasBadge]);
+
+  return (
+    <Animated.View
       style={{
-        fontSize: 10,
-        color: focused ? colors.c1 : colors.textSecondary,
-        fontWeight: focused ? '700' : '500',
-        marginTop: 4,
-        letterSpacing: 0.2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        transform: [{ scale: scaleAnim }],
       }}
     >
-      {label}
-    </Text>
-  </View>
-);
+      <View style={{ position: 'relative' }}>
+        <Icon
+          name={icon}
+          size={24}
+          color={focused ? '#FFB45F' : 'rgba(255, 255, 255, 0.45)'}
+          strokeWidth={focused ? 2.4 : 1.8}
+        />
+        {hasBadge && (
+          <Animated.View
+            style={{
+              position: 'absolute',
+              top: -2,
+              right: -5,
+              width: 8,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: '#FF3B30',
+              transform: [{ scale: badgePulse }],
+              shadowColor: '#FF3B30',
+              shadowOffset: { width: 0, height: 0 },
+              shadowOpacity: 0.9,
+              shadowRadius: 4,
+              elevation: 4,
+            }}
+          />
+        )}
+      </View>
+      <Text
+        style={{
+          fontSize: 11,
+          color: focused ? '#FFB45F' : 'rgba(255, 255, 255, 0.45)',
+          fontWeight: focused ? '700' : '500',
+          marginTop: 4,
+          letterSpacing: 0.3,
+        }}
+      >
+        {label}
+      </Text>
+    </Animated.View>
+  );
+};
 
 const MainTabsNavigator = () => {
   return (
@@ -60,16 +132,16 @@ const MainTabsNavigator = () => {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: 'rgba(0, 0, 0, 0.06)',
+          backgroundColor: '#09080C',
+          borderTopColor: 'rgba(255, 255, 255, 0.06)',
           height: 64,
           paddingBottom: 8,
           paddingTop: 8,
-          elevation: 12,
+          elevation: 16,
           shadowColor: '#000',
-          shadowOffset: { width: 0, height: -3 },
-          shadowOpacity: 0.05,
-          shadowRadius: 8,
+          shadowOffset: { width: 0, height: -4 },
+          shadowOpacity: 0.35,
+          shadowRadius: 10,
         },
         tabBarShowLabel: false,
       }}
@@ -79,16 +151,7 @@ const MainTabsNavigator = () => {
         component={DashboardScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon label="Today" focused={focused} icon="home" />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Analytics"
-        component={AnalyticsScreen}
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabIcon label="Insights" focused={focused} icon="chart" />
+            <TabIcon label="You" focused={focused} icon="brain" />
           ),
         }}
       />
@@ -97,7 +160,16 @@ const MainTabsNavigator = () => {
         component={ShareScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon label="Share" focused={focused} icon="share" />
+            <TabIcon label="Battle" focused={focused} icon="swords" hasBadge />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Analytics"
+        component={AnalyticsScreen}
+        options={{
+          tabBarIcon: ({ focused }) => (
+            <TabIcon label="Progress" focused={focused} icon="chart" />
           ),
         }}
       />
@@ -105,9 +177,7 @@ const MainTabsNavigator = () => {
         name="Settings"
         component={SettingsScreen}
         options={{
-          tabBarIcon: ({ focused }) => (
-            <TabIcon label="Settings" focused={focused} icon="settings" />
-          ),
+          tabBarButton: () => null, // Hidden from tab bar but accessible programmatically
         }}
       />
     </Tab.Navigator>
@@ -127,6 +197,7 @@ export const AppNavigator: React.FC<AppNavigatorProps> = ({ initialRouteName }) 
       >
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+        <Stack.Screen name="WidgetPrompt" component={WidgetPromptScreen} />
         <Stack.Screen name="Auth" component={AuthNavigator} />
         <Stack.Screen name="MainTabs" component={MainTabsNavigator} />
         <Stack.Screen

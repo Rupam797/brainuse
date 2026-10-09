@@ -1,5 +1,13 @@
 import React from 'react';
-import Svg, { Path, Circle, Rect, Line } from 'react-native-svg';
+import Svg, {
+  Path,
+  Circle,
+  Rect,
+  Line,
+  Defs,
+  LinearGradient as SvgLinearGradient,
+  Stop,
+} from 'react-native-svg';
 import { StyleProp, ViewStyle } from 'react-native';
 
 export type IconName =
@@ -13,8 +21,11 @@ export type IconName =
   | 'trophy'
   | 'phone'
   | 'instagram'
+  | 'instagramFavicon'
   | 'facebook'
+  | 'facebookFavicon'
   | 'youtube'
+  | 'youtubeFavicon'
   | 'chevronRight'
   | 'chevronDown'
   | 'heart'
@@ -22,6 +33,10 @@ export type IconName =
   | 'image'
   | 'message'
   | 'arrowRight'
+  | 'swords'
+  | 'brain'
+  | 'mascotFavicon'
+  | 'brandEmblem'
   | 'check';
 
 interface IconProps {
@@ -132,12 +147,48 @@ export const Icon: React.FC<IconProps> = ({
           </>
         );
 
+      case 'chart':
+        return (
+          <>
+            <Rect x="4.5" y="11" width="3.2" height="9" rx="1.6" fill={color} stroke="none" />
+            <Rect x="10.4" y="5" width="3.2" height="15" rx="1.6" fill={color} stroke="none" />
+            <Rect x="16.3" y="9" width="3.2" height="11" rx="1.6" fill={color} stroke="none" />
+          </>
+        );
+
       case 'instagram':
         return (
           <>
             <Rect x="2" y="2" width="20" height="20" rx="5.5" {...commonProps} />
             <Circle cx="12" cy="12" r="4.5" {...commonProps} />
             <Circle cx="17.5" cy="6.5" r="1" fill={color} stroke="none" />
+          </>
+        );
+
+      case 'instagramFavicon':
+        return (
+          <>
+            <Defs>
+              <SvgLinearGradient id="igGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                <Stop offset="0%" stopColor="#FCAF45" />
+                <Stop offset="25%" stopColor="#FD1D1D" />
+                <Stop offset="60%" stopColor="#E1306C" />
+                <Stop offset="100%" stopColor="#833AB4" />
+              </SvgLinearGradient>
+            </Defs>
+            <Rect x="1" y="1" width="22" height="22" rx="6.5" fill="url(#igGradient)" />
+            <Rect
+              x="5"
+              y="5"
+              width="14"
+              height="14"
+              rx="4"
+              stroke="#FFFFFF"
+              strokeWidth="1.8"
+              fill="none"
+            />
+            <Circle cx="12" cy="12" r="3.4" stroke="#FFFFFF" strokeWidth="1.8" fill="none" />
+            <Circle cx="15.8" cy="8.2" r="0.9" fill="#FFFFFF" stroke="none" />
           </>
         );
 
@@ -148,6 +199,17 @@ export const Icon: React.FC<IconProps> = ({
             <Path d="M2.5 19a6.5 6.5 0 0113 0" {...commonProps} />
             <Path d="M16 11a3 3 0 000-6" {...commonProps} />
             <Path d="M18.5 18a5 5 0 00-3.5-4" {...commonProps} />
+          </>
+        );
+
+      case 'facebookFavicon':
+        return (
+          <>
+            <Circle cx="12" cy="12" r="11" fill="#1877F2" />
+            <Path
+              d="M13.5 21V13.5H16L16.4 10.5H13.5V8.6C13.5 7.8 13.8 7.2 15 7.2H16.5V4.6C16.2 4.6 15.2 4.5 14 4.5C11.5 4.5 9.8 6 9.8 8.8V10.5H7.5V13.5H9.8V21H13.5Z"
+              fill="#FFFFFF"
+            />
           </>
         );
 
@@ -162,6 +224,14 @@ export const Icon: React.FC<IconProps> = ({
               strokeWidth={1}
               strokeLinejoin="round"
             />
+          </>
+        );
+
+      case 'youtubeFavicon':
+        return (
+          <>
+            <Rect x="1" y="3.5" width="22" height="17" rx="5" fill="#FF0000" />
+            <Path d="M9.5 8L16 12L9.5 16Z" fill="#FFFFFF" />
           </>
         );
 
@@ -203,7 +273,8 @@ export const Icon: React.FC<IconProps> = ({
         return (
           <Path
             d="M21 11.5a8.4 8.4 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.4 8.4 0 01-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.4 8.4 0 013.8-.9h.5a8.5 8.5 0 018 8.5z"
-            {...commonProps}
+            fill={color}
+            stroke="none"
           />
         );
 
@@ -217,6 +288,70 @@ export const Icon: React.FC<IconProps> = ({
 
       case 'check':
         return <Path d="M20 6L9 17l-5-5" {...commonProps} />;
+
+      case 'swords':
+        return (
+          <>
+            <Line x1="14.5" y1="4.5" x2="4" y2="15" {...commonProps} />
+            <Path d="M2.5 16.5l2 2 3-3-2-2-3 3z" {...commonProps} />
+            <Line x1="9.5" y1="4.5" x2="20" y2="15" {...commonProps} />
+            <Path d="M21.5 16.5l-2 2-3-3 2-2 3 3z" {...commonProps} />
+            <Line x1="12" y1="7" x2="15" y2="10" {...commonProps} />
+            <Line x1="12" y1="7" x2="9" y2="10" {...commonProps} />
+          </>
+        );
+
+      case 'brain':
+      case 'mascotFavicon':
+        return (
+          <>
+            <Path
+              d="M12 4C8.2 4 5.2 6.3 5 9.8C3.8 11.2 3.8 13.5 5 15C5 17.5 7.2 19.5 10 19.8V20H14V19.8C16.8 19.5 19 17.5 19 15C20.2 13.5 20.2 11.2 19 9.8C18.8 6.3 15.8 4 12 4Z"
+              fill={color === '#FFB45F' ? '#FFB45F' : 'none'}
+              stroke={color}
+              strokeWidth={strokeWidth}
+              strokeLinejoin="round"
+            />
+            <Circle
+              cx="9"
+              cy="11.8"
+              r="1.6"
+              fill={color === '#FFB45F' ? '#121018' : color}
+              stroke="none"
+            />
+            <Circle
+              cx="15"
+              cy="11.8"
+              r="1.6"
+              fill={color === '#FFB45F' ? '#121018' : color}
+              stroke="none"
+            />
+            <Path
+              d="M10 14.5C10.6 15.5 13.4 15.5 14 14.5"
+              stroke={color === '#FFB45F' ? '#121018' : color}
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </>
+        );
+
+      case 'brandEmblem':
+        return (
+          <>
+            <Defs>
+              <SvgLinearGradient id="emblemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <Stop offset="0%" stopColor="#FFC837" />
+                <Stop offset="100%" stopColor="#FF8008" />
+              </SvgLinearGradient>
+            </Defs>
+            <Circle cx="12" cy="12" r="10" stroke="url(#emblemGrad)" strokeWidth="1.8" fill="#1A1820" />
+            <Path
+              d="M12 5.5L14 9.5L18.5 10L15 13.5L16 18L12 15.8L8 18L9 13.5L5.5 10L10 9.5L12 5.5Z"
+              fill="url(#emblemGrad)"
+            />
+          </>
+        );
 
       default:
         return null;

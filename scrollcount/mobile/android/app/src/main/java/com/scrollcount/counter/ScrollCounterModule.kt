@@ -1,6 +1,9 @@
 package com.scrollcount.counter
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -278,6 +281,52 @@ class ScrollCounterModule(private val reactContext: ReactApplicationContext) :
         }
     }
 
+    // ─────────────────────────────────────────────────────────────────
+    // HOME SCREEN WIDGET
+    // ─────────────────────────────────────────────────────────────────
+
+    @ReactMethod
+    fun requestPinWidget(promise: Promise) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val appWidgetManager = AppWidgetManager.getInstance(reactContext)
+                val provider = ComponentName(reactContext, BrainuseWidgetProvider::class.java)
+                if (appWidgetManager.isRequestPinAppWidgetSupported) {
+                    val pinnedWidgetCallbackIntent = Intent(reactContext, BrainuseWidgetProvider::class.java)
+                    val successCallback = PendingIntent.getBroadcast(
+                        reactContext,
+                        0,
+                        pinnedWidgetCallbackIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    val success = appWidgetManager.requestPinAppWidget(provider, null, successCallback)
+                    val map = Arguments.createMap().apply {
+                        putBoolean("supported", true)
+                        putBoolean("success", success)
+                    }
+                    promise.resolve(map)
+                    return
+                }
+            }
+            val map = Arguments.createMap().apply {
+                putBoolean("supported", false)
+                putBoolean("success", false)
+            }
+            promise.resolve(map)
+        } catch (e: Exception) {
+            promise.reject("PIN_WIDGET_ERROR", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun updateWidget() {
+        try {
+            BrainuseWidgetProvider.updateAllWidgets(reactContext)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     // Required for React Native Event Emitter
     @ReactMethod
     fun addListener(eventName: String) {}
@@ -300,6 +349,13 @@ class ScrollCounterModule(private val reactContext: ReactApplicationContext) :
                 context
                     .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
                     .emit("onReelCountChanged", params)
+            }
+
+            // Also update home screen widgets in real-time
+            try {
+                BrainuseWidgetProvider.updateAllWidgets(context)
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
         }
     }
