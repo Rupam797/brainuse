@@ -1,8 +1,9 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Default to emulator loopback; for physical device, use your PC's LAN IP
-const BASE_URL = 'http://10.0.2.2:8080/api';
+// For physical device on local Wi-Fi, use PC LAN IP (192.168.0.7:8080).
+// For Android Emulator, you can use 10.0.2.2:8080.
+const BASE_URL = 'http://192.168.0.7:8080/api';
 
 const client = axios.create({
   baseURL: BASE_URL,
@@ -19,13 +20,16 @@ client.interceptors.request.use(async (config) => {
   return config;
 });
 
-// Response interceptor: handle 401 by attempting token refresh
+// Response interceptor: handle 401 by attempting token refresh (exclude auth endpoints)
 client.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const isAuthRequest =
+      originalRequest?.url?.includes('/auth/login') ||
+      originalRequest?.url?.includes('/auth/register');
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && !originalRequest?._retry && !isAuthRequest) {
       originalRequest._retry = true;
 
       try {

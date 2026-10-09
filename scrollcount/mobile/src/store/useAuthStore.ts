@@ -65,8 +65,11 @@ export const useAuthStore = create<AuthState>((set) => ({
         isLoading: false,
       });
     } catch (err: any) {
-      const message =
+      let message =
         err.response?.data?.message || err.message || 'Login failed. Please check your credentials.';
+      if (err.message === 'Network Error' || !err.response) {
+        message = 'Cannot reach backend server. Ensure backend is running and phone is on the same network.';
+      }
       set({ error: message, isLoading: false });
       throw new Error(message);
     }
@@ -89,8 +92,11 @@ export const useAuthStore = create<AuthState>((set) => ({
         isLoading: false,
       });
     } catch (err: any) {
-      const message =
+      let message =
         err.response?.data?.message || err.message || 'Registration failed. Please try again.';
+      if (err.message === 'Network Error' || !err.response) {
+        message = 'Cannot reach backend server. Ensure backend is running and phone is on the same network.';
+      }
       set({ error: message, isLoading: false });
       throw new Error(message);
     }
