@@ -8,13 +8,15 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { AppBackground } from '../components/AppBackground';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 
 export const PrivacyPolicyScreen: React.FC = () => {
   const navigation = useNavigation();
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <AppBackground>
+      <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.container}>
         {/* Top Header */}
         <View style={styles.header}>
@@ -76,14 +78,15 @@ export const PrivacyPolicyScreen: React.FC = () => {
           </Text>
         </View>
       </ScrollView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </AppBackground>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.bgDark,
+    backgroundColor: 'transparent',
   },
   container: {
     padding: spacing.md,
@@ -98,30 +101,38 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   backBtnText: {
-    color: colors.primaryLight,
+    color: colors.white,
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-  },
-  title: {
-    color: colors.textPrimary,
-    fontSize: fontSize.xxl,
     fontWeight: fontWeight.bold,
   },
+  title: {
+    color: colors.white,
+    fontSize: fontSize.xxl,
+    fontWeight: fontWeight.bold,
+    textShadowColor: 'rgba(0, 0, 0, 0.15)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
   updatedDate: {
-    color: colors.textSecondary,
+    color: 'rgba(255, 255, 255, 0.9)',
     fontSize: fontSize.xs,
     marginTop: 2,
   },
   card: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
     marginBottom: spacing.md,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   sectionHeading: {
-    color: colors.accent,
+    color: colors.c1,
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
     marginBottom: spacing.xs,

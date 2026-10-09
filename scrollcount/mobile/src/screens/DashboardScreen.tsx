@@ -14,6 +14,7 @@ import { useStatsStore } from '../store/useStatsStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { StatCard } from '../components/StatCard';
+import { AppBackground } from '../components/AppBackground';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 import { formatDuration } from '../utils/format';
@@ -70,203 +71,204 @@ export const DashboardScreen: React.FC = () => {
   const brainHealth = getBrainHealthAsset(totalReels, dailyLimit);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView
-        contentContainerStyle={styles.container}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-        }
-      >
-        {/* Top Header */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Hello, {user?.name || 'Scroller'} 👋</Text>
-            <Text style={styles.dateText}>
-              {new Date().toLocaleDateString('en-US', {
-                weekday: 'long',
-                month: 'short',
-                day: 'numeric',
-              })}
-            </Text>
-          </View>
-
-          {/* Quick Start/Stop pill */}
-          <TouchableOpacity
-            style={[styles.togglePill, isTracking ? styles.togglePillActive : styles.togglePillInactive]}
-            onPress={toggleTracking}
-            activeOpacity={0.8}
-          >
-            <View
-              style={[
-                styles.statusIndicator,
-                { backgroundColor: isTracking ? colors.success : colors.textMuted },
-              ]}
-            />
-            <Text style={styles.togglePillText}>{isTracking ? 'Active' : 'Paused'}</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Warning if permissions not fully granted */}
-        {(!permissions.accessibility || !permissions.overlay) && (
-          <View style={styles.permWarning}>
-            <Text style={styles.permWarningText}>
-              ⚠️ Tracking requires Accessibility & Overlay permissions. Tap to fix.
-            </Text>
-          </View>
-        )}
-
-        {/* Main Hero Card: Today's Reel Count + Brain Health */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroHeaderRow}>
+    <AppBackground>
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView
+          contentContainerStyle={styles.container}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.white} />
+          }
+        >
+          {/* Top Header */}
+          <View style={styles.header}>
             <View>
-              <Text style={styles.heroPre}>TODAY'S TOTAL</Text>
-              <View style={styles.heroRow}>
-                <Text style={styles.heroCount}>{totalReels}</Text>
-                <Text style={styles.heroUnit}>reels</Text>
-              </View>
-            </View>
-            <View style={styles.heroBrainBadge}>
-              <Image source={brainHealth.img} style={styles.heroBrainImg} resizeMode="contain" />
-              <Text style={styles.heroBrainLabel}>{brainHealth.label}</Text>
-            </View>
-          </View>
-
-          {/* Daily Limit Progress */}
-          <View style={styles.progressContainer}>
-            <View style={styles.progressLabels}>
-              <Text style={styles.progressLabelText}>Daily Goal ({dailyLimit} max)</Text>
-              <Text
-                style={[
-                  styles.progressPercentText,
-                  isOverLimit && { color: colors.error },
-                ]}
-              >
-                {progressPercent}%
+              <Text style={styles.greeting}>Welcome, {user?.name || 'Scroller'}</Text>
+              <Text style={styles.dateText}>
+                {new Date().toLocaleDateString('en-US', {
+                  weekday: 'long',
+                  month: 'short',
+                  day: 'numeric',
+                })}
               </Text>
             </View>
-            <View style={styles.progressBarTrack}>
+
+            {/* Quick Start/Stop pill */}
+            <TouchableOpacity
+              style={[styles.togglePill, isTracking ? styles.togglePillActive : styles.togglePillInactive]}
+              onPress={toggleTracking}
+              activeOpacity={0.8}
+            >
               <View
                 style={[
-                  styles.progressBarFill,
-                  {
-                    width: `${progressPercent}%`,
-                    backgroundColor: isOverLimit ? colors.error : colors.accent,
-                  },
+                  styles.statusIndicator,
+                  { backgroundColor: isTracking ? '#22C55E' : 'rgba(255, 255, 255, 0.5)' },
                 ]}
               />
+              <Text style={styles.togglePillText}>{isTracking ? 'Active' : 'Paused'}</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Warning if permissions not fully granted */}
+          {(!permissions.accessibility || !permissions.overlay) && (
+            <View style={styles.permWarning}>
+              <Text style={styles.permWarningText}>
+                Notice: Tracking requires Accessibility & Overlay permissions. Tap to configure.
+              </Text>
+            </View>
+          )}
+
+          {/* Main Hero Card: Today's Reel Count + Brain Health */}
+          <View style={styles.heroCard}>
+            <View style={styles.heroHeaderRow}>
+              <View>
+                <Text style={styles.heroPre}>TODAY'S TOTAL</Text>
+                <View style={styles.heroRow}>
+                  <Text style={styles.heroCount}>{totalReels}</Text>
+                  <Text style={styles.heroUnit}>reels</Text>
+                </View>
+              </View>
+              <View style={styles.heroBrainBadge}>
+                <Image source={brainHealth.img} style={styles.heroBrainImg} resizeMode="contain" />
+                <Text style={styles.heroBrainLabel}>{brainHealth.label}</Text>
+              </View>
+            </View>
+
+            {/* Daily Limit Progress */}
+            <View style={styles.progressContainer}>
+              <View style={styles.progressLabels}>
+                <Text style={styles.progressLabelText}>Daily Goal ({dailyLimit} max)</Text>
+                <Text
+                  style={[
+                    styles.progressPercentText,
+                    isOverLimit && { color: colors.error },
+                  ]}
+                >
+                  {progressPercent}%
+                </Text>
+              </View>
+              <View style={styles.progressBarTrack}>
+                <View
+                  style={[
+                    styles.progressBarFill,
+                    {
+                      width: `${progressPercent}%`,
+                      backgroundColor: isOverLimit ? colors.error : colors.c2,
+                    },
+                  ]}
+                />
+              </View>
             </View>
           </View>
-        </View>
 
-        {/* Metric Cards Row */}
-        <View style={styles.statsRow}>
-          <StatCard
-            title="Time Scrolling"
-            value={formatDuration(totalSeconds)}
-            subtitle="Today's total"
-            icon="clock"
-            accentColor={colors.accent}
-          />
-          <View style={{ width: spacing.md }} />
-          <StatCard
-            title="Avg per Reel"
-            value={totalReels > 0 ? `${Math.round(totalSeconds / totalReels)}s` : '0s'}
-            subtitle="Pace"
-            icon="bolt"
-            accentColor={colors.primaryLight}
-          />
-        </View>
+          {/* Metric Cards Row */}
+          <View style={styles.statsRow}>
+            <StatCard
+              title="Time Scrolling"
+              value={formatDuration(totalSeconds)}
+              subtitle="Today's total"
+              icon="clock"
+              accentColor={colors.c2}
+            />
+            <View style={{ width: spacing.md }} />
+            <StatCard
+              title="Avg per Reel"
+              value={totalReels > 0 ? `${Math.round(totalSeconds / totalReels)}s` : '0s'}
+              subtitle="Pace"
+              icon="bolt"
+              accentColor={colors.c3}
+            />
+          </View>
 
-        {/* Per-App Breakdown */}
-        <Text style={styles.sectionTitle}>App Breakdown</Text>
+          {/* Per-App Breakdown */}
+          <Text style={styles.sectionTitle}>App Breakdown</Text>
 
-        {/* Instagram Card */}
-        <View style={[styles.appCard, { borderLeftColor: colors.igPink }]}>
-          <View style={styles.appCardHeader}>
-            <View style={styles.appTitleGroup}>
-              <View style={[styles.appDot, { backgroundColor: colors.igPink }]} />
-              <Text style={styles.appName}>Instagram</Text>
+          {/* Instagram Card */}
+          <View style={[styles.appCard, { borderLeftColor: colors.igPink }]}>
+            <View style={styles.appCardHeader}>
+              <View style={styles.appTitleGroup}>
+                <View style={[styles.appDot, { backgroundColor: colors.igPink }]} />
+                <Text style={styles.appName}>Instagram</Text>
+              </View>
+              <Text style={styles.appReelsCount}>{todayStats.instagram.reels} reels</Text>
             </View>
-            <Text style={styles.appReelsCount}>{todayStats.instagram.reels} reels</Text>
-          </View>
-          <View style={styles.appCardFooter}>
-            <Text style={styles.appTime}>
-              Time: {formatDuration(todayStats.instagram.seconds)}
-            </Text>
-            <Text style={styles.appShare}>
-              {totalReels > 0
-                ? `${Math.round((todayStats.instagram.reels / totalReels) * 100)}% of total`
-                : '0%'}
-            </Text>
-          </View>
-        </View>
-
-        {/* Facebook Card */}
-        <View style={[styles.appCard, { borderLeftColor: colors.fbBlue }]}>
-          <View style={styles.appCardHeader}>
-            <View style={styles.appTitleGroup}>
-              <View style={[styles.appDot, { backgroundColor: colors.fbBlue }]} />
-              <Text style={styles.appName}>Facebook</Text>
+            <View style={styles.appCardFooter}>
+              <Text style={styles.appTime}>
+                Time: {formatDuration(todayStats.instagram.seconds)}
+              </Text>
+              <Text style={styles.appShare}>
+                {totalReels > 0
+                  ? `${Math.round((todayStats.instagram.reels / totalReels) * 100)}% of total`
+                  : '0%'}
+              </Text>
             </View>
-            <Text style={styles.appReelsCount}>{todayStats.facebook.reels} reels</Text>
           </View>
-          <View style={styles.appCardFooter}>
-            <Text style={styles.appTime}>
-              Time: {formatDuration(todayStats.facebook.seconds)}
-            </Text>
-            <Text style={styles.appShare}>
-              {totalReels > 0
-                ? `${Math.round((todayStats.facebook.reels / totalReels) * 100)}% of total`
-                : '0%'}
-            </Text>
-          </View>
-        </View>
 
-        {/* YouTube Shorts Card */}
-        <View style={[styles.appCard, { borderLeftColor: colors.ytRed }]}>
-          <View style={styles.appCardHeader}>
-            <View style={styles.appTitleGroup}>
-              <View style={[styles.appDot, { backgroundColor: colors.ytRed }]} />
-              <Text style={styles.appName}>YouTube Shorts</Text>
+          {/* Facebook Card */}
+          <View style={[styles.appCard, { borderLeftColor: colors.fbBlue }]}>
+            <View style={styles.appCardHeader}>
+              <View style={styles.appTitleGroup}>
+                <View style={[styles.appDot, { backgroundColor: colors.fbBlue }]} />
+                <Text style={styles.appName}>Facebook</Text>
+              </View>
+              <Text style={styles.appReelsCount}>{todayStats.facebook.reels} reels</Text>
             </View>
-            <Text style={styles.appReelsCount}>{todayStats.youtube.reels} shorts</Text>
+            <View style={styles.appCardFooter}>
+              <Text style={styles.appTime}>
+                Time: {formatDuration(todayStats.facebook.seconds)}
+              </Text>
+              <Text style={styles.appShare}>
+                {totalReels > 0
+                  ? `${Math.round((todayStats.facebook.reels / totalReels) * 100)}% of total`
+                  : '0%'}
+              </Text>
+            </View>
           </View>
-          <View style={styles.appCardFooter}>
-            <Text style={styles.appTime}>
-              Time: {formatDuration(todayStats.youtube.seconds)}
-            </Text>
-            <Text style={styles.appShare}>
-              {totalReels > 0
-                ? `${Math.round((todayStats.youtube.reels / totalReels) * 100)}% of total`
-                : '0%'}
-            </Text>
-          </View>
-        </View>
 
-        {/* Live Overlay Toggle Card */}
-        <View style={styles.actionCard}>
-          <View style={styles.actionCardInfo}>
-            <Text style={styles.actionCardTitle}>Floating Counter Overlay</Text>
-            <Text style={styles.actionCardSubtitle}>
-              Shows real-time pill over Instagram, Facebook & YouTube Shorts
-            </Text>
+          {/* YouTube Shorts Card */}
+          <View style={[styles.appCard, { borderLeftColor: colors.ytRed }]}>
+            <View style={styles.appCardHeader}>
+              <View style={styles.appTitleGroup}>
+                <View style={[styles.appDot, { backgroundColor: colors.ytRed }]} />
+                <Text style={styles.appName}>YouTube Shorts</Text>
+              </View>
+              <Text style={styles.appReelsCount}>{todayStats.youtube.reels} shorts</Text>
+            </View>
+            <View style={styles.appCardFooter}>
+              <Text style={styles.appTime}>
+                Time: {formatDuration(todayStats.youtube.seconds)}
+              </Text>
+              <Text style={styles.appShare}>
+                {totalReels > 0
+                  ? `${Math.round((todayStats.youtube.reels / totalReels) * 100)}% of total`
+                  : '0%'}
+              </Text>
+            </View>
           </View>
-          <Switch
-            value={isTracking}
-            onValueChange={toggleTracking}
-            trackColor={{ false: colors.border, true: colors.primary }}
-            thumbColor={isTracking ? colors.accent : colors.textSecondary}
-          />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+
+          {/* Live Overlay Toggle Card */}
+          <View style={styles.actionCard}>
+            <View style={styles.actionCardInfo}>
+              <Text style={styles.actionCardTitle}>Floating Counter Overlay</Text>
+              <Text style={styles.actionCardSubtitle}>
+                Displays real-time pill over Instagram, Facebook & YouTube Shorts
+              </Text>
+            </View>
+            <Switch
+              value={isTracking}
+              onValueChange={toggleTracking}
+              trackColor={{ false: 'rgba(0,0,0,0.12)', true: colors.c1 }}
+              thumbColor={isTracking ? colors.white : '#E2E8F0'}
+            />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </AppBackground>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.bgDark,
   },
   container: {
     padding: spacing.md,
@@ -280,14 +282,18 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   greeting: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
+    textShadowColor: 'rgba(0, 0, 0, 0.15)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   dateText: {
-    color: colors.textSecondary,
+    color: 'rgba(255, 255, 255, 0.88)',
     fontSize: fontSize.xs,
     marginTop: 2,
+    fontWeight: fontWeight.medium,
   },
   togglePill: {
     flexDirection: 'row',
@@ -298,12 +304,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   togglePillActive: {
-    backgroundColor: 'rgba(34, 197, 94, 0.1)',
-    borderColor: colors.success,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
+    borderColor: 'rgba(255, 255, 255, 0.65)',
   },
   togglePillInactive: {
-    backgroundColor: colors.bgCard,
-    borderColor: colors.border,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    borderColor: 'rgba(255, 255, 255, 0.35)',
   },
   statusIndicator: {
     width: 8,
@@ -312,12 +318,12 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   togglePillText: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
   },
   permWarning: {
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     borderRadius: borderRadius.md,
     padding: spacing.sm + 2,
     marginBottom: spacing.md,
@@ -325,20 +331,25 @@ const styles = StyleSheet.create({
     borderColor: colors.warning,
   },
   permWarningText: {
-    color: colors.warning,
+    color: '#B45309',
     fontSize: fontSize.xs,
     fontWeight: fontWeight.medium,
   },
   heroCard: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.xl,
     padding: spacing.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
     marginBottom: spacing.md,
+    shadowColor: '#F43F6F',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+    elevation: 4,
   },
   heroPre: {
-    color: colors.primaryLight,
+    color: colors.c1,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
     letterSpacing: 1.5,
@@ -356,15 +367,21 @@ const styles = StyleSheet.create({
   heroBrainBadge: {
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: 'rgba(244, 63, 111, 0.08)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(244, 63, 111, 0.15)',
   },
   heroBrainImg: {
     width: 58,
     height: 58,
   },
   heroBrainLabel: {
-    color: colors.textSecondary,
-    fontSize: 10,
-    fontWeight: fontWeight.medium,
+    color: colors.c1,
+    fontSize: 11,
+    fontWeight: fontWeight.bold,
     marginTop: 4,
   },
   heroCount: {
@@ -392,13 +409,13 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
   },
   progressPercentText: {
-    color: colors.accent,
+    color: colors.c2,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
   },
   progressBarTrack: {
     height: 8,
-    backgroundColor: colors.bgCardLight,
+    backgroundColor: 'rgba(0, 0, 0, 0.06)',
     borderRadius: borderRadius.full,
     overflow: 'hidden',
   },
@@ -418,13 +435,18 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   appCard: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
     borderLeftWidth: 4,
     marginBottom: spacing.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   appCardHeader: {
     flexDirection: 'row',
@@ -462,20 +484,25 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
   },
   appShare: {
-    color: colors.accent,
+    color: colors.c2,
     fontSize: fontSize.xs,
-    fontWeight: fontWeight.medium,
+    fontWeight: fontWeight.bold,
   },
   actionCard: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.bgCard,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     marginTop: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   actionCardInfo: {
     flex: 1,

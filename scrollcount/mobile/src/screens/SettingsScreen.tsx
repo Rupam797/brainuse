@@ -16,6 +16,7 @@ import type { RootStackParamList } from '../types';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { statsApi } from '../api/stats';
+import { AppBackground } from '../components/AppBackground';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 import { Icon } from '../components/Icon';
@@ -75,218 +76,220 @@ export const SettingsScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>Settings</Text>
-          <Text style={styles.subtitle}>Customize your tracking preferences & goals</Text>
-        </View>
-
-        {/* User Card */}
-        {isAuthenticated && user && (
-          <View style={styles.userCard}>
-            <View style={styles.userAvatar}>
-              <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>
-            </View>
-            <View style={styles.userInfo}>
-              <Text style={styles.userName}>{user.name}</Text>
-              <Text style={styles.userEmail}>{user.email}</Text>
-            </View>
-          </View>
-        )}
-
-        {/* Section: Tracked Apps */}
-        <Text style={styles.sectionHeader}>TRACKED APPS</Text>
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <View style={styles.rowLabelGroup}>
-              <View style={[styles.rowIconBox, { backgroundColor: colors.igPink + '1A' }]}>
-                <Icon name="instagram" size={17} color={colors.igPink} strokeWidth={2} />
-              </View>
-              <View>
-                <Text style={styles.rowTitle}>Instagram Reels</Text>
-                <Text style={styles.rowSubtitle}>com.instagram.android</Text>
-              </View>
-            </View>
-            <Switch
-              value={settings.trackedApps.instagram}
-              onValueChange={() => toggleAppTracking('instagram')}
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor={settings.trackedApps.instagram ? colors.accent : colors.textSecondary}
-            />
+    <AppBackground>
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView contentContainerStyle={styles.container}>
+          {/* Header */}
+          <View style={styles.header}>
+            <Text style={styles.title}>Settings</Text>
+            <Text style={styles.subtitle}>Customize your tracking preferences & goals</Text>
           </View>
 
-          <View style={styles.divider} />
-
-          <View style={styles.row}>
-            <View style={styles.rowLabelGroup}>
-              <View style={[styles.rowIconBox, { backgroundColor: colors.fbBlue + '1A' }]}>
-                <Icon name="facebook" size={17} color={colors.fbBlue} strokeWidth={2} />
+          {/* User Card */}
+          {isAuthenticated && user && (
+            <View style={styles.userCard}>
+              <View style={styles.userAvatar}>
+                <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>
               </View>
-              <View>
-                <Text style={styles.rowTitle}>Facebook Videos</Text>
-                <Text style={styles.rowSubtitle}>com.facebook.katana</Text>
-              </View>
-            </View>
-            <Switch
-              value={settings.trackedApps.facebook}
-              onValueChange={() => toggleAppTracking('facebook')}
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor={settings.trackedApps.facebook ? colors.accent : colors.textSecondary}
-            />
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.row}>
-            <View style={styles.rowLabelGroup}>
-              <View style={[styles.rowIconBox, { backgroundColor: colors.ytRed + '1A' }]}>
-                <Icon name="youtube" size={17} color={colors.ytRed} strokeWidth={2} />
-              </View>
-              <View>
-                <Text style={styles.rowTitle}>YouTube Shorts</Text>
-                <Text style={styles.rowSubtitle}>com.google.android.youtube</Text>
+              <View style={styles.userInfo}>
+                <Text style={styles.userName}>{user.name}</Text>
+                <Text style={styles.userEmail}>{user.email}</Text>
               </View>
             </View>
-            <Switch
-              value={settings.trackedApps.youtube}
-              onValueChange={() => toggleAppTracking('youtube')}
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor={settings.trackedApps.youtube ? colors.accent : colors.textSecondary}
-            />
-          </View>
-        </View>
-
-        {/* Section: Goal & Limits */}
-        <Text style={styles.sectionHeader}>GOALS & LIMITS</Text>
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Daily Reel Limit</Text>
-              <Text style={styles.rowSubtitle}>Alert turns red when you exceed this goal</Text>
-            </View>
-            <View style={styles.goalInputRow}>
-              <TextInput
-                style={styles.goalInput}
-                value={goalInput}
-                onChangeText={setGoalInput}
-                keyboardType="numeric"
-                maxLength={4}
-              />
-              <TouchableOpacity style={styles.saveGoalBtn} onPress={handleSaveGoal}>
-                <Text style={styles.saveGoalBtnText}>Set</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-
-        {/* Section: Overlay Display */}
-        <Text style={styles.sectionHeader}>FLOATING COUNTER</Text>
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>Show Live Pill Overlay</Text>
-              <Text style={styles.rowSubtitle}>
-                Small draggable pill showing "Reels: N | mm:ss"
-              </Text>
-            </View>
-            <Switch
-              value={settings.overlayEnabled}
-              onValueChange={toggleOverlay}
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor={settings.overlayEnabled ? colors.accent : colors.textSecondary}
-            />
-          </View>
-        </View>
-
-        {/* Section: Android Permissions Management */}
-        <Text style={styles.sectionHeader}>PERMISSIONS</Text>
-        <View style={styles.card}>
-          <TouchableOpacity
-            style={styles.permRow}
-            onPress={() => ScrollCounterModule.openAccessibilitySettings()}
-          >
-            <Text style={styles.permRowTitle}>Accessibility Settings</Text>
-            <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
-          </TouchableOpacity>
-
-          <View style={styles.divider} />
-
-          <TouchableOpacity
-            style={styles.permRow}
-            onPress={() => ScrollCounterModule.openOverlaySettings()}
-          >
-            <Text style={styles.permRowTitle}>Overlay (Display over other apps)</Text>
-            <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
-          </TouchableOpacity>
-
-          <View style={styles.divider} />
-
-          <TouchableOpacity
-            style={styles.permRow}
-            onPress={() => ScrollCounterModule.openUsageAccessSettings()}
-          >
-            <Text style={styles.permRowTitle}>Usage Access Settings</Text>
-            <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
-          </TouchableOpacity>
-
-          <View style={styles.divider} />
-
-          <TouchableOpacity
-            style={styles.permRow}
-            onPress={() => ScrollCounterModule.openBatteryOptimizationSettings()}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.permRowTitle}>Battery Saver Exemption</Text>
-              <Text style={styles.rowSubtitle}>Prevent Android from freezing counter overlay</Text>
-            </View>
-            <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Section: Privacy & Compliance */}
-        <Text style={styles.sectionHeader}>PRIVACY & COMPLIANCE</Text>
-        <View style={styles.card}>
-          <TouchableOpacity
-            style={styles.permRow}
-            onPress={() => navigation.navigate('PrivacyPolicy')}
-          >
-            <Text style={styles.permRowTitle}>Privacy Policy</Text>
-            <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Account Actions */}
-        <View style={styles.accountSection}>
-          {isAuthenticated ? (
-            <>
-              <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-                <Text style={styles.logoutBtnText}>Sign Out</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteAccount}>
-                <Text style={styles.deleteBtnText}>Delete Account & Data</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <TouchableOpacity
-              style={styles.loginBtn}
-              onPress={() => navigation.replace('Auth')}
-            >
-              <Text style={styles.loginBtnText}>Sign In / Register</Text>
-            </TouchableOpacity>
           )}
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+
+          {/* Section: Tracked Apps */}
+          <Text style={styles.sectionHeader}>TRACKED APPS</Text>
+          <View style={styles.card}>
+            <View style={styles.row}>
+              <View style={styles.rowLabelGroup}>
+                <View style={[styles.rowIconBox, { backgroundColor: colors.igPink + '1A' }]}>
+                  <Icon name="instagram" size={17} color={colors.igPink} strokeWidth={2} />
+                </View>
+                <View>
+                  <Text style={styles.rowTitle}>Instagram Reels</Text>
+                  <Text style={styles.rowSubtitle}>com.instagram.android</Text>
+                </View>
+              </View>
+              <Switch
+                value={settings.trackedApps.instagram}
+                onValueChange={() => toggleAppTracking('instagram')}
+                trackColor={{ false: 'rgba(0,0,0,0.12)', true: colors.c1 }}
+                thumbColor={settings.trackedApps.instagram ? colors.white : '#E2E8F0'}
+              />
+            </View>
+
+            <View style={styles.divider} />
+
+            <View style={styles.row}>
+              <View style={styles.rowLabelGroup}>
+                <View style={[styles.rowIconBox, { backgroundColor: colors.fbBlue + '1A' }]}>
+                  <Icon name="facebook" size={17} color={colors.fbBlue} strokeWidth={2} />
+                </View>
+                <View>
+                  <Text style={styles.rowTitle}>Facebook Videos</Text>
+                  <Text style={styles.rowSubtitle}>com.facebook.katana</Text>
+                </View>
+              </View>
+              <Switch
+                value={settings.trackedApps.facebook}
+                onValueChange={() => toggleAppTracking('facebook')}
+                trackColor={{ false: 'rgba(0,0,0,0.12)', true: colors.c1 }}
+                thumbColor={settings.trackedApps.facebook ? colors.white : '#E2E8F0'}
+              />
+            </View>
+
+            <View style={styles.divider} />
+
+            <View style={styles.row}>
+              <View style={styles.rowLabelGroup}>
+                <View style={[styles.rowIconBox, { backgroundColor: colors.ytRed + '1A' }]}>
+                  <Icon name="youtube" size={17} color={colors.ytRed} strokeWidth={2} />
+                </View>
+                <View>
+                  <Text style={styles.rowTitle}>YouTube Shorts</Text>
+                  <Text style={styles.rowSubtitle}>com.google.android.youtube</Text>
+                </View>
+              </View>
+              <Switch
+                value={settings.trackedApps.youtube}
+                onValueChange={() => toggleAppTracking('youtube')}
+                trackColor={{ false: 'rgba(0,0,0,0.12)', true: colors.c1 }}
+                thumbColor={settings.trackedApps.youtube ? colors.white : '#E2E8F0'}
+              />
+            </View>
+          </View>
+
+          {/* Section: Goal & Limits */}
+          <Text style={styles.sectionHeader}>GOALS & LIMITS</Text>
+          <View style={styles.card}>
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>Daily Reel Limit</Text>
+                <Text style={styles.rowSubtitle}>Alert triggers when you exceed this goal</Text>
+              </View>
+              <View style={styles.goalInputRow}>
+                <TextInput
+                  style={styles.goalInput}
+                  value={goalInput}
+                  onChangeText={setGoalInput}
+                  keyboardType="numeric"
+                  maxLength={4}
+                />
+                <TouchableOpacity style={styles.saveGoalBtn} onPress={handleSaveGoal} activeOpacity={0.8}>
+                  <Text style={styles.saveGoalBtnText}>Set</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+
+          {/* Section: Overlay Display */}
+          <Text style={styles.sectionHeader}>FLOATING COUNTER</Text>
+          <View style={styles.card}>
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>Show Live Pill Overlay</Text>
+                <Text style={styles.rowSubtitle}>
+                  Real-time counter pill with dynamic brain status
+                </Text>
+              </View>
+              <Switch
+                value={settings.overlayEnabled}
+                onValueChange={toggleOverlay}
+                trackColor={{ false: 'rgba(0,0,0,0.12)', true: colors.c1 }}
+                thumbColor={settings.overlayEnabled ? colors.white : '#E2E8F0'}
+              />
+            </View>
+          </View>
+
+          {/* Section: Android Permissions Management */}
+          <Text style={styles.sectionHeader}>PERMISSIONS</Text>
+          <View style={styles.card}>
+            <TouchableOpacity
+              style={styles.permRow}
+              onPress={() => ScrollCounterModule.openAccessibilitySettings()}
+            >
+              <Text style={styles.permRowTitle}>Accessibility Settings</Text>
+              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
+            </TouchableOpacity>
+
+            <View style={styles.divider} />
+
+            <TouchableOpacity
+              style={styles.permRow}
+              onPress={() => ScrollCounterModule.openOverlaySettings()}
+            >
+              <Text style={styles.permRowTitle}>Overlay (Display over other apps)</Text>
+              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
+            </TouchableOpacity>
+
+            <View style={styles.divider} />
+
+            <TouchableOpacity
+              style={styles.permRow}
+              onPress={() => ScrollCounterModule.openUsageAccessSettings()}
+            >
+              <Text style={styles.permRowTitle}>Usage Access Settings</Text>
+              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
+            </TouchableOpacity>
+
+            <View style={styles.divider} />
+
+            <TouchableOpacity
+              style={styles.permRow}
+              onPress={() => ScrollCounterModule.openBatteryOptimizationSettings()}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={styles.permRowTitle}>Battery Saver Exemption</Text>
+                <Text style={styles.rowSubtitle}>Prevent Android from freezing counter overlay</Text>
+              </View>
+              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Section: Privacy & Compliance */}
+          <Text style={styles.sectionHeader}>PRIVACY & COMPLIANCE</Text>
+          <View style={styles.card}>
+            <TouchableOpacity
+              style={styles.permRow}
+              onPress={() => navigation.navigate('PrivacyPolicy')}
+            >
+              <Text style={styles.permRowTitle}>Privacy Policy</Text>
+              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Account Actions */}
+          <View style={styles.accountSection}>
+            {isAuthenticated ? (
+              <>
+                <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
+                  <Text style={styles.logoutBtnText}>Sign Out</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteAccount} activeOpacity={0.8}>
+                  <Text style={styles.deleteBtnText}>Delete Account & Data</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <TouchableOpacity
+                style={styles.loginBtn}
+                onPress={() => navigation.replace('Auth')}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.loginBtnText}>Sign In / Register</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </AppBackground>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.bgDark,
   },
   container: {
     padding: spacing.md,
@@ -296,36 +299,45 @@ const styles = StyleSheet.create({
     marginVertical: spacing.sm,
   },
   title: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.xxl,
     fontWeight: fontWeight.bold,
+    textShadowColor: 'rgba(0, 0, 0, 0.12)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   subtitle: {
-    color: colors.textSecondary,
+    color: 'rgba(255, 255, 255, 0.88)',
     fontSize: fontSize.sm,
     marginTop: 2,
+    fontWeight: fontWeight.medium,
   },
   userCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.bgCard,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     marginVertical: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   userAvatar: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.c1,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: spacing.md,
   },
   avatarText: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
   },
@@ -342,7 +354,7 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
   },
   sectionHeader: {
-    color: colors.primaryLight,
+    color: colors.textPrimary,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
     letterSpacing: 1,
@@ -350,11 +362,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   card: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   row: {
     flexDirection: 'row',
@@ -375,10 +392,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: spacing.sm + 4,
   },
-  rowIcon: {
-    fontSize: fontSize.lg,
-    marginRight: spacing.sm,
-  },
   rowTitle: {
     color: colors.textPrimary,
     fontSize: fontSize.sm,
@@ -391,7 +404,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: colors.border,
+    backgroundColor: 'rgba(0, 0, 0, 0.06)',
     marginVertical: spacing.sm,
   },
   goalInputRow: {
@@ -400,7 +413,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   goalInput: {
-    backgroundColor: colors.bgDark,
+    backgroundColor: '#F8FAFC',
     borderRadius: borderRadius.sm,
     color: colors.textPrimary,
     paddingHorizontal: spacing.sm,
@@ -408,18 +421,18 @@ const styles = StyleSheet.create({
     width: 60,
     textAlign: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(0, 0, 0, 0.12)',
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
   },
   saveGoalBtn: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.c1,
     borderRadius: borderRadius.sm,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs + 2,
   },
   saveGoalBtnText: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
   },
@@ -433,32 +446,33 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontSize: fontSize.sm,
   },
-  chevron: {
-    color: colors.textSecondary,
-    fontSize: fontSize.md,
-  },
   accountSection: {
     marginTop: spacing.xl,
     gap: spacing.sm,
   },
   loginBtn: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.c1,
     borderRadius: borderRadius.md,
     paddingVertical: spacing.md,
     alignItems: 'center',
+    shadowColor: colors.c1,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 3,
   },
   loginBtnText: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
   },
   logoutBtn: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     borderRadius: borderRadius.md,
     paddingVertical: spacing.md,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
   },
   logoutBtnText: {
     color: colors.textSecondary,

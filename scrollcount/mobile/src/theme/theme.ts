@@ -1,47 +1,73 @@
 export const colors = {
-  // Primary palette – deep purple to electric violet
-  primary: '#7C3AED',
-  primaryLight: '#A78BFA',
-  primaryDark: '#5B21B6',
+  // User's custom sunset palette (deep to light)
+  c1: '#F43F6F',
+  c2: '#FF5A4F',
+  c3: '#FF7A45',
+  c4: '#FF9A55',
+  c5: '#FFB45F',
+  white: '#FFFFFF',
 
-  // Accent – vibrant teal
-  accent: '#14B8A6',
-  accentLight: '#5EEAD4',
+  // Primary semantic roles
+  primary: '#F43F6F',
+  primaryLight: '#FF7A45',
+  primaryDark: '#D82658',
 
-  // Backgrounds
-  bgDark: '#0F0F1A',
-  bgCard: '#1A1A2E',
-  bgCardLight: '#25253D',
-  bgLight: '#F8FAFC',
+  // Accent – warm sunset amber & peach
+  accent: '#FFB45F',
+  accentLight: '#FFCA85',
+  accentWarm: '#FF5A4F',
+
+  // Background gradient array (from up to down: deep to light)
+  bgGradient: [
+    '#F43F6F',
+    '#FF5A4F',
+    '#FF7A45',
+    '#FF9A55',
+    '#FFB45F',
+    '#FFFFFF',
+  ] as const,
+
+  // Fallback / solid backgrounds
+  bgDark: '#17141D',
+  bgCard: 'rgba(255, 255, 255, 0.90)',
+  bgCardSolid: '#FFFFFF',
+  bgCardLight: 'rgba(255, 255, 255, 0.75)',
+  bgLight: '#FFFBF8',
   bgCardDay: '#FFFFFF',
 
-  // Text
-  textPrimary: '#F1F5F9',
-  textSecondary: '#94A3B8',
+  // Frosted Glass & Surface cards
+  glassCard: 'rgba(255, 255, 255, 0.88)',
+  glassHeader: 'rgba(244, 63, 111, 0.95)',
+  glassPill: 'rgba(255, 255, 255, 0.25)',
+
+  // Text colors
+  textPrimary: '#1E1B26',
+  textSecondary: '#6B6275',
+  textLight: '#FFFFFF',
+  textLightSecondary: 'rgba(255, 255, 255, 0.85)',
   textDark: '#1E293B',
-  textMuted: '#64748B',
+  textMuted: '#9E94A8',
 
   // Status
-  success: '#22C55E',
+  success: '#10B981',
   warning: '#F59E0B',
   error: '#EF4444',
 
-  // Instagram gradient
+  // Social / platform brand accents
   igPink: '#E1306C',
   igPurple: '#833AB4',
   igOrange: '#F77737',
-
-  // Facebook
   fbBlue: '#1877F2',
-
-  // YouTube
   ytRed: '#FF0000',
   ytDarkRed: '#CC0000',
 
+  // Borders & Dividers
+  border: 'rgba(255, 255, 255, 0.55)',
+  borderLight: 'rgba(0, 0, 0, 0.08)',
+  borderCard: 'rgba(255, 255, 255, 0.85)',
+
   // Overlay / Utility
-  overlay: 'rgba(0, 0, 0, 0.5)',
-  border: '#2D2D4A',
-  borderLight: '#E2E8F0',
+  overlay: 'rgba(0, 0, 0, 0.40)',
 };
 
 export const spacing = {

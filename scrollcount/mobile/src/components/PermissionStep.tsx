@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(34, 197, 94, 0.15)',
   },
   buttonText: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.semibold,
   },

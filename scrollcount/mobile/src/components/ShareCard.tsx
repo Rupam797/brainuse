@@ -20,7 +20,7 @@ export const ShareCard = forwardRef<View, ShareCardProps>(
     return (
       <View ref={ref} collapsable={false} style={styles.cardContainer}>
         <LinearGradient
-          colors={['#1E1B4B', '#312E81', '#4C1D95']}
+          colors={[colors.c1, colors.c2, colors.c3]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.gradient}
@@ -119,13 +119,13 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   logoText: {
-    color: '#F3E8FF',
+    color: '#FFFFFF',
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
     letterSpacing: 1,
   },
   dateText: {
-    color: '#C4B5FD',
+    color: 'rgba(255, 255, 255, 0.9)',
     fontSize: fontSize.xs,
     fontWeight: fontWeight.medium,
   },
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     marginVertical: spacing.md,
   },
   preTitle: {
-    color: '#DDD6FE',
+    color: 'rgba(255, 255, 255, 0.95)',
     fontSize: fontSize.sm,
     fontWeight: fontWeight.medium,
     marginBottom: spacing.xs,
@@ -146,21 +146,23 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
   },
   heroLabel: {
-    color: '#E9D5FF',
+    color: 'rgba(255, 255, 255, 0.95)',
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
   timeSection: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     alignItems: 'center',
     marginVertical: spacing.md,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
   },
   timeLabel: {
-    color: '#C4B5FD',
+    color: 'rgba(255, 255, 255, 0.9)',
     fontSize: fontSize.xs,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -173,7 +175,7 @@ const styles = StyleSheet.create({
   },
   breakdownRow: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    backgroundColor: 'rgba(0, 0, 0, 0.14)',
     borderRadius: borderRadius.md,
     padding: spacing.md,
     marginVertical: spacing.sm,
@@ -190,7 +192,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   appLabel: {
-    color: '#DDD6FE',
+    color: 'rgba(255, 255, 255, 0.9)',
     fontSize: fontSize.xs,
   },
   appValue: {
@@ -202,21 +204,21 @@ const styles = StyleSheet.create({
   divider: {
     width: 1,
     height: 30,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
   footer: {
     marginTop: spacing.md,
     alignItems: 'center',
   },
   footerQuote: {
-    color: '#F5D0FE',
+    color: 'rgba(255, 255, 255, 0.95)',
     fontSize: fontSize.xs,
     fontStyle: 'italic',
     textAlign: 'center',
     marginBottom: spacing.xs,
   },
   footerBrand: {
-    color: 'rgba(255, 255, 255, 0.5)',
+    color: 'rgba(255, 255, 255, 0.6)',
     fontSize: 10,
     letterSpacing: 0.5,
   },

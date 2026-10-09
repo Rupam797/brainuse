@@ -87,6 +87,7 @@ export interface AppSettings {
 // ─── Navigation Types ────────────────────────────────────────────────
 
 export type RootStackParamList = {
+  Welcome: undefined;
   Onboarding: undefined;
   Auth: undefined;
   Login: undefined;

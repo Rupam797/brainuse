@@ -14,6 +14,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
 import { PermissionStep } from '../components/PermissionStep';
+import { AppBackground } from '../components/AppBackground';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
@@ -73,7 +74,8 @@ export const OnboardingScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <AppBackground>
+      <SafeAreaView style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.container}>
         {/* Header */}
         <View style={styles.header}>
@@ -177,14 +179,15 @@ export const OnboardingScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+      </SafeAreaView>
+    </AppBackground>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.bgDark,
+    backgroundColor: 'transparent',
   },
   container: {
     padding: spacing.md,
@@ -194,30 +197,34 @@ const styles = StyleSheet.create({
     marginVertical: spacing.lg,
   },
   badge: {
-    color: colors.primaryLight,
+    color: colors.white,
+    opacity: 0.9,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.bold,
     letterSpacing: 1.5,
     marginBottom: spacing.xs,
   },
   title: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.xxl,
     fontWeight: fontWeight.bold,
     marginBottom: spacing.xs,
+    textShadowColor: 'rgba(0, 0, 0, 0.15)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   subtitle: {
-    color: colors.textSecondary,
+    color: 'rgba(255, 255, 255, 0.92)',
     fontSize: fontSize.sm,
     lineHeight: 20,
   },
   privacyBox: {
-    backgroundColor: colors.bgCardLight,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     marginVertical: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
   },
   privacyHeader: {
     flexDirection: 'row',
@@ -226,12 +233,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   privacyTitle: {
-    color: colors.accent,
+    color: colors.c1,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
   },
   privacyBody: {
-    color: colors.textSecondary,
+    color: colors.textPrimary,
     fontSize: fontSize.xs,
     lineHeight: 18,
   },
@@ -242,22 +249,27 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   privacyLink: {
-    color: colors.primaryLight,
+    color: colors.c1,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.semibold,
   },
   continueButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.c1,
     borderRadius: borderRadius.md,
     paddingVertical: spacing.md,
     alignItems: 'center',
     marginTop: spacing.md,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
   },
   continueButtonDimmed: {
-    opacity: 0.7,
+    opacity: 0.75,
   },
   continueText: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
   },

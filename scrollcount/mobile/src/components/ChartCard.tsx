@@ -45,13 +45,13 @@ export const ChartCard: React.FC<ChartCardProps> = ({
               roundedTop
               roundedBottom
               hideRules={false}
-              rulesColor={colors.border}
-              xAxisColor={colors.border}
-              yAxisColor={colors.border}
+              rulesColor="rgba(0, 0, 0, 0.06)"
+              xAxisColor="rgba(0, 0, 0, 0.10)"
+              yAxisColor="rgba(0, 0, 0, 0.10)"
               yAxisTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
               xAxisLabelTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
-              frontColor={colors.primary}
-              gradientColor={colors.accent}
+              frontColor={colors.c1}
+              gradientColor={colors.c4}
               showGradient
               noOfSections={4}
             />
@@ -61,19 +61,19 @@ export const ChartCard: React.FC<ChartCardProps> = ({
               width={screenWidth - 80}
               height={180}
               spacing={28}
-              color={colors.accent}
+              color={colors.c1}
               thickness={3}
-              startFillColor="rgba(20, 184, 166, 0.3)"
-              endFillColor="rgba(20, 184, 166, 0.01)"
+              startFillColor="rgba(244, 63, 111, 0.35)"
+              endFillColor="rgba(255, 180, 95, 0.02)"
               startOpacity={0.9}
-              endOpacity={0.2}
+              endOpacity={0.1}
               areaChart
-              rulesColor={colors.border}
-              xAxisColor={colors.border}
-              yAxisColor={colors.border}
+              rulesColor="rgba(0, 0, 0, 0.06)"
+              xAxisColor="rgba(0, 0, 0, 0.10)"
+              yAxisColor="rgba(0, 0, 0, 0.10)"
               yAxisTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
               xAxisLabelTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
-              dataPointsColor={colors.primaryLight}
+              dataPointsColor={colors.c1}
               dataPointsRadius={4}
             />
           )}
@@ -85,12 +85,17 @@ export const ChartCard: React.FC<ChartCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
     marginBottom: spacing.md,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   header: {
     marginBottom: spacing.md,

@@ -17,13 +17,13 @@ export default function App() {
       await Promise.all([initAuth(), loadSettings()]);
       const perms = await checkPermissions();
 
-      // If permissions not yet granted, route to Onboarding first
+      // If permissions not yet granted, route to Welcome starter screen first
       if (!perms.accessibility || !perms.overlay || !perms.usageAccess) {
-        setInitialRoute('Onboarding');
+        setInitialRoute('Welcome');
       } else if (isAuthenticated) {
         setInitialRoute('MainTabs');
       } else {
-        setInitialRoute('Auth');
+        setInitialRoute('Welcome');
       }
     };
 
@@ -35,19 +35,19 @@ export default function App() {
       <View
         style={{
           flex: 1,
-          backgroundColor: colors.bgDark,
+          backgroundColor: colors.c1,
           justifyContent: 'center',
           alignItems: 'center',
         }}
       >
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={colors.white} />
       </View>
     );
   }
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" backgroundColor={colors.bgDark} />
+      <StatusBar barStyle="light-content" backgroundColor={colors.c1} />
       <AppNavigator initialRouteName={initialRoute} />
     </SafeAreaProvider>
   );

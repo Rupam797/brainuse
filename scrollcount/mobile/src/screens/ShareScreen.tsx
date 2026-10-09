@@ -14,6 +14,7 @@ import Share from 'react-native-share';
 import { useStatsStore } from '../store/useStatsStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { ShareCard } from '../components/ShareCard';
+import { AppBackground } from '../components/AppBackground';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 import { generateShareText } from '../utils/format';
 import { Icon } from '../components/Icon';
@@ -73,68 +74,70 @@ export const ShareScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>Share Your Stats</Text>
-          <Text style={styles.subtitle}>
-            Export a high-res summary card to share on Instagram Stories, WhatsApp, or Twitter
-          </Text>
-        </View>
+    <AppBackground>
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView contentContainerStyle={styles.container}>
+          {/* Header */}
+          <View style={styles.header}>
+            <Text style={styles.title}>Share Your Stats</Text>
+            <Text style={styles.subtitle}>
+              Export a high-res summary card to share on Instagram Stories, WhatsApp, or Twitter
+            </Text>
+          </View>
 
-        {/* Live Preview of the Share Card */}
-        <View style={styles.previewContainer}>
-          <ShareCard
-            ref={cardRef}
-            reelsCount={totalReels}
-            secondsSpent={totalSeconds}
-            userName={user?.name || 'Alex'}
-            dateStr={dateFormatted}
-            instagramCount={todayStats.instagram.reels}
-            facebookCount={todayStats.facebook.reels}
-            youtubeCount={todayStats.youtube.reels}
-          />
-        </View>
+          {/* Live Preview of the Share Card */}
+          <View style={styles.previewContainer}>
+            <ShareCard
+              ref={cardRef}
+              reelsCount={totalReels}
+              secondsSpent={totalSeconds}
+              userName={user?.name || 'Alex'}
+              dateStr={dateFormatted}
+              instagramCount={todayStats.instagram.reels}
+              facebookCount={todayStats.facebook.reels}
+              youtubeCount={todayStats.youtube.reels}
+            />
+          </View>
 
-        {/* Action Buttons */}
-        <View style={styles.actions}>
-          <TouchableOpacity
-            style={styles.shareButton}
-            onPress={handleShareImage}
-            disabled={isSharing}
-            activeOpacity={0.8}
-          >
-            {isSharing ? (
-              <ActivityIndicator color={colors.textPrimary} />
-            ) : (
+          {/* Action Buttons */}
+          <View style={styles.actions}>
+            <TouchableOpacity
+              style={styles.shareButton}
+              onPress={handleShareImage}
+              disabled={isSharing}
+              activeOpacity={0.8}
+            >
+              {isSharing ? (
+                <ActivityIndicator color={colors.white} />
+              ) : (
+                <View style={styles.btnContent}>
+                  <Icon name="image" size={18} color={colors.white} strokeWidth={2} />
+                  <Text style={styles.shareButtonText}>Share Image Card</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.textOnlyButton}
+              onPress={handleShareTextOnly}
+              activeOpacity={0.8}
+            >
               <View style={styles.btnContent}>
-                <Icon name="image" size={18} color={colors.textPrimary} strokeWidth={2} />
-                <Text style={styles.shareButtonText}>Share Image Card</Text>
+                <Icon name="message" size={17} color={colors.textPrimary} strokeWidth={2} />
+                <Text style={styles.textOnlyButtonText}>Share as Text Message</Text>
               </View>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.textOnlyButton}
-            onPress={handleShareTextOnly}
-            activeOpacity={0.8}
-          >
-            <View style={styles.btnContent}>
-              <Icon name="message" size={17} color={colors.textSecondary} strokeWidth={2} />
-              <Text style={styles.textOnlyButtonText}>Share as Text Message</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </AppBackground>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.bgDark,
+    backgroundColor: 'transparent',
   },
   container: {
     padding: spacing.md,
@@ -144,12 +147,15 @@ const styles = StyleSheet.create({
     marginVertical: spacing.sm,
   },
   title: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.xxl,
     fontWeight: fontWeight.bold,
+    textShadowColor: 'rgba(0, 0, 0, 0.15)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   subtitle: {
-    color: colors.textSecondary,
+    color: 'rgba(255, 255, 255, 0.92)',
     fontSize: fontSize.sm,
     marginTop: 2,
     lineHeight: 20,
@@ -167,27 +173,37 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   shareButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.c1,
     borderRadius: borderRadius.md,
     paddingVertical: spacing.md,
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 3,
   },
   shareButtonText: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
   },
   textOnlyButton: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.md,
     paddingVertical: spacing.md,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
   },
   textOnlyButtonText: {
-    color: colors.textSecondary,
+    color: colors.textPrimary,
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
+    fontWeight: fontWeight.bold,
   },
 });

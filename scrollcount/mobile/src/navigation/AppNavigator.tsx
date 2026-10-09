@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import type { RootStackParamList, TabParamList } from '../types';
+import { WelcomeScreen } from '../screens/WelcomeScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
@@ -36,13 +37,13 @@ const TabIcon = ({ label, focused, icon }: { label: string; focused: boolean; ic
     <Icon
       name={icon}
       size={21}
-      color={focused ? colors.primaryLight : colors.textMuted}
+      color={focused ? colors.c1 : colors.textMuted}
       strokeWidth={focused ? 2.4 : 1.8}
     />
     <Text
       style={{
         fontSize: 10,
-        color: focused ? colors.primaryLight : colors.textSecondary,
+        color: focused ? colors.c1 : colors.textSecondary,
         fontWeight: focused ? '700' : '500',
         marginTop: 4,
         letterSpacing: 0.2,
@@ -59,11 +60,16 @@ const MainTabsNavigator = () => {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.bgCard,
-          borderTopColor: colors.border,
+          backgroundColor: '#FFFFFF',
+          borderTopColor: 'rgba(0, 0, 0, 0.06)',
           height: 64,
           paddingBottom: 8,
           paddingTop: 8,
+          elevation: 12,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -3 },
+          shadowOpacity: 0.05,
+          shadowRadius: 8,
         },
         tabBarShowLabel: false,
       }}
@@ -119,6 +125,7 @@ export const AppNavigator: React.FC<AppNavigatorProps> = ({ initialRouteName }) 
         initialRouteName={initialRouteName}
         screenOptions={{ headerShown: false }}
       >
+        <Stack.Screen name="Welcome" component={WelcomeScreen} />
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         <Stack.Screen name="Auth" component={AuthNavigator} />
         <Stack.Screen name="MainTabs" component={MainTabsNavigator} />

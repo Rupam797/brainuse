@@ -11,13 +11,15 @@ import {
 import { useStatsStore } from '../store/useStatsStore';
 import { ChartCard } from '../components/ChartCard';
 import { StatCard } from '../components/StatCard';
+import { AppBackground } from '../components/AppBackground';
+import { Icon } from '../components/Icon';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 import { formatDuration, formatDateShort, daysAgo, getTodayStr } from '../utils/format';
 
 type RangeOption = 'day' | 'week' | 'month';
 
 export const AnalyticsScreen: React.FC = () => {
-  const { summary, streaks, rangeStats, fetchSummary, fetchStreaks, fetchRangeStats, isLoading } =
+  const { streaks, rangeStats, fetchSummary, fetchStreaks, fetchRangeStats, isLoading } =
     useStatsStore();
   const [selectedRange, setSelectedRange] = useState<RangeOption>('week');
 
@@ -76,123 +78,127 @@ export const AnalyticsScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>Usage Analytics</Text>
-          <Text style={styles.subtitle}>Detailed view of your scrolling habits</Text>
-        </View>
-
-        {/* Range Selector */}
-        <View style={styles.rangeSelector}>
-          {(['day', 'week', 'month'] as RangeOption[]).map((r) => (
-            <TouchableOpacity
-              key={r}
-              style={[styles.rangeTab, selectedRange === r && styles.rangeTabActive]}
-              onPress={() => setSelectedRange(r)}
-            >
-              <Text
-                style={[
-                  styles.rangeTabText,
-                  selectedRange === r && styles.rangeTabTextActive,
-                ]}
-              >
-                {r === 'day' ? 'Today' : r === 'week' ? 'Past 7 Days' : 'Past 30 Days'}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {isLoading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={colors.primary} />
+    <AppBackground>
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView contentContainerStyle={styles.container}>
+          {/* Header */}
+          <View style={styles.header}>
+            <Text style={styles.title}>Usage Analytics</Text>
+            <Text style={styles.subtitle}>Detailed view of your scrolling habits</Text>
           </View>
-        ) : (
-          <>
-            {/* Streak & Highlights Cards */}
-            <View style={styles.statsGrid}>
-              <View style={styles.statRow}>
-                <StatCard
-                  title="Current Streak"
-                  value={`${streaks?.currentStreak || 0}d`}
-                  subtitle="Active tracking"
-                  accentColor={colors.accent}
-                  icon="flame"
-                />
-                <View style={{ width: spacing.md }} />
-                <StatCard
-                  title="Longest Streak"
-                  value={`${streaks?.longestStreak || 0}d`}
-                  subtitle="Best record"
-                  accentColor={colors.warning}
-                  icon="trophy"
-                />
+
+          {/* Range Selector */}
+          <View style={styles.rangeSelector}>
+            {(['day', 'week', 'month'] as RangeOption[]).map((r) => (
+              <TouchableOpacity
+                key={r}
+                style={[styles.rangeTab, selectedRange === r && styles.rangeTabActive]}
+                onPress={() => setSelectedRange(r)}
+              >
+                <Text
+                  style={[
+                    styles.rangeTabText,
+                    selectedRange === r && styles.rangeTabTextActive,
+                  ]}
+                >
+                  {r === 'day' ? 'Today' : r === 'week' ? 'Past 7 Days' : 'Past 30 Days'}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {isLoading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={colors.white} />
+            </View>
+          ) : (
+            <>
+              {/* Streak & Highlights Cards */}
+              <View style={styles.statsGrid}>
+                <View style={styles.statRow}>
+                  <StatCard
+                    title="Current Streak"
+                    value={`${streaks?.currentStreak || 0}d`}
+                    subtitle="Active tracking"
+                    accentColor={colors.c2}
+                    icon="flame"
+                  />
+                  <View style={{ width: spacing.md }} />
+                  <StatCard
+                    title="Longest Streak"
+                    value={`${streaks?.longestStreak || 0}d`}
+                    subtitle="Best record"
+                    accentColor={colors.c4}
+                    icon="trophy"
+                  />
+                </View>
+
+                <View style={styles.statRow}>
+                  <StatCard
+                    title="Avg Reels / Day"
+                    value={avgReelsPerDay}
+                    subtitle="Daily average"
+                    accentColor={colors.c3}
+                    icon="chart"
+                  />
+                  <View style={{ width: spacing.md }} />
+                  <StatCard
+                    title="Most Used"
+                    value={mostUsedApp}
+                    subtitle={`${mostUsedCount} reels`}
+                    accentColor={mostUsedColor}
+                    icon="phone"
+                  />
+                </View>
               </View>
 
-              <View style={styles.statRow}>
-                <StatCard
-                  title="Avg Reels / Day"
-                  value={avgReelsPerDay}
-                  subtitle="Daily average"
-                  accentColor={colors.primaryLight}
-                  icon="chart"
-                />
-                <View style={{ width: spacing.md }} />
-                <StatCard
-                  title="Most Used"
-                  value={mostUsedApp}
-                  subtitle={`${mostUsedCount} reels`}
-                  accentColor={mostUsedColor}
-                  icon="phone"
-                />
+              {/* Reels Watched Bar Chart */}
+              <ChartCard
+                title="Reels Watched"
+                subtitle={`Total: ${totalReelsInRange} reels in this period`}
+                type="bar"
+                data={barChartData}
+              />
+
+              {/* Time Spent Line Chart */}
+              <ChartCard
+                title="Time Spent (Minutes)"
+                subtitle={`Total: ${formatDuration(totalSecondsInRange)}`}
+                type="line"
+                data={lineChartData}
+                isSeconds
+              />
+
+              {/* Summary Insights */}
+              <View style={styles.insightsCard}>
+                <View style={styles.insightsHeader}>
+                  <Icon name="bolt" size={16} color={colors.c1} strokeWidth={2.4} />
+                  <Text style={styles.insightsTitle}>Performance Insights</Text>
+                </View>
+                <Text style={styles.insightsBody}>
+                  • You average <Text style={styles.bold}>{avgReelsPerDay} reels</Text> every day in
+                  this timeframe.{'\n'}
+                  • <Text style={styles.bold}>{mostUsedApp}</Text> accounts for{' '}
+                  {totalReelsInRange > 0
+                    ? Math.round((mostUsedCount / totalReelsInRange) * 100)
+                    : 0}
+                  % of your total video consumption.{'\n'}
+                  • Active tracking across{' '}
+                  <Text style={styles.bold}>{streaks?.totalActiveDays || 0} days</Text> recorded on
+                  this device.
+                </Text>
               </View>
-            </View>
-
-            {/* Reels Watched Bar Chart */}
-            <ChartCard
-              title="Reels Watched"
-              subtitle={`Total: ${totalReelsInRange} reels in this period`}
-              type="bar"
-              data={barChartData}
-            />
-
-            {/* Time Spent Line Chart */}
-            <ChartCard
-              title="Time Spent (Minutes)"
-              subtitle={`Total: ${formatDuration(totalSecondsInRange)}`}
-              type="line"
-              data={lineChartData}
-              isSeconds
-            />
-
-            {/* Summary Insights */}
-            <View style={styles.insightsCard}>
-              <Text style={styles.insightsTitle}>💡 Quick Insights</Text>
-              <Text style={styles.insightsBody}>
-                • You average <Text style={styles.bold}>{avgReelsPerDay} reels</Text> every day in
-                this timeframe.{'\n'}
-                • <Text style={styles.bold}>{mostUsedApp}</Text> accounts for{' '}
-                {totalReelsInRange > 0
-                  ? Math.round((mostUsedCount / totalReelsInRange) * 100)
-                  : 0}
-                % of your total video consumption.{'\n'}
-                • Active tracking across{' '}
-                <Text style={styles.bold}>{streaks?.totalActiveDays || 0} days</Text> recorded on
-                this device.
-              </Text>
-            </View>
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+            </>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </AppBackground>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.bgDark,
   },
   container: {
     padding: spacing.md,
@@ -202,23 +208,27 @@ const styles = StyleSheet.create({
     marginVertical: spacing.sm,
   },
   title: {
-    color: colors.textPrimary,
+    color: colors.white,
     fontSize: fontSize.xxl,
     fontWeight: fontWeight.bold,
+    textShadowColor: 'rgba(0, 0, 0, 0.12)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
   subtitle: {
-    color: colors.textSecondary,
+    color: 'rgba(255, 255, 255, 0.88)',
     fontSize: fontSize.sm,
     marginTop: 2,
+    fontWeight: fontWeight.medium,
   },
   rangeSelector: {
     flexDirection: 'row',
-    backgroundColor: colors.bgCard,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
     borderRadius: borderRadius.md,
     padding: 4,
     marginVertical: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.45)',
   },
   rangeTab: {
     flex: 1,
@@ -227,15 +237,20 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
   },
   rangeTabActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.white,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
   },
   rangeTabText: {
-    color: colors.textSecondary,
+    color: colors.white,
     fontSize: fontSize.xs,
-    fontWeight: fontWeight.medium,
+    fontWeight: fontWeight.bold,
   },
   rangeTabTextActive: {
-    color: colors.textPrimary,
+    color: colors.c1,
     fontWeight: fontWeight.bold,
   },
   loadingContainer: {
@@ -250,18 +265,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   insightsCard: {
-    backgroundColor: colors.bgCard,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
     marginVertical: spacing.xs,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  insightsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
   },
   insightsTitle: {
-    color: colors.accent,
+    color: colors.c1,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
-    marginBottom: spacing.xs,
+    marginLeft: 6,
   },
   insightsBody: {
     color: colors.textSecondary,
