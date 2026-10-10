@@ -1,18 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_card"
-    android:padding="14dp">
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="10dp">
 
-    <!-- Top Left Progress Circle with Reels Count -->
+    <!-- Top Row: App Identity (centered) -->
+    <TextView
+        android:id="@+id/tv_widget_sparkle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="✦ BRAINUSE"
+        android:textColor="#86EFAC"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:layout_gravity="center_horizontal" />
+
+    <!-- Middle: Progress Circle (centered) -->
     <LinearLayout
         android:id="@+id/layout_progress_circle"
-        android:layout_width="68dp"
-        android:layout_height="68dp"
-        android:layout_alignParentStart="true"
-        android:layout_alignParentTop="true"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="6dp"
         android:background="@drawable/bg_widget_circle"
         android:gravity="center"
         android:orientation="vertical"
@@ -37,57 +50,53 @@
             android:textSize="7sp" />
     </LinearLayout>
 
-    <!-- Top Right Sparkle / App Identity -->
-    <TextView
-        android:id="@+id/tv_widget_sparkle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_alignParentEnd="true"
-        android:layout_alignParentTop="true"
-        android:text="✦ BRAINUSE"
-        android:textColor="#86EFAC"
-        android:textSize="10sp"
-        android:textStyle="bold" />
+    <!-- Bottom Row: Streak Info (left) + Brain Mascot (right) -->
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="4dp">
 
-    <!-- Bottom Left Streak Info -->
-    <LinearLayout
-        android:id="@+id/layout_streak"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
-        android:layout_alignParentStart="true"
-        android:layout_toStartOf="@+id/iv_widget_brain"
-        android:orientation="vertical">
-
-        <TextView
-            android:id="@+id/tv_widget_headline"
+        <!-- Streak text, aligned bottom-start -->
+        <LinearLayout
+            android:id="@+id/layout_streak"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Keep the\nstreak! ✨"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:layout_alignParentBottom="true"
+            android:layout_alignParentStart="true"
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tv_widget_streak"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="🔥 1 day"
-            android:textColor="#FDE047"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+            <TextView
+                android:id="@+id/tv_widget_headline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Keep the\nstreak! ✨"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:lineSpacingExtra="-1dp" />
 
-    <!-- Bottom Right Brain Mascot -->
-    <ImageView
-        android:id="@+id/iv_widget_brain"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_alignParentBottom="true"
-        android:layout_alignParentEnd="true"
-        android:contentDescription="Brain mascot"
-        android:scaleType="fitCenter"
-        android:src="@drawable/brain_1" />
+            <TextView
+                android:id="@+id/tv_widget_streak"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="🔥 1 day"
+                android:textColor="#FDE047"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
-</RelativeLayout>
+        <!-- Brain Mascot, aligned bottom-end -->
+        <ImageView
+            android:id="@+id/iv_widget_brain"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_alignParentBottom="true"
+            android:layout_alignParentEnd="true"
+            android:contentDescription="Brain mascot"
+            android:scaleType="fitCenter"
+            android:src="@drawable/brain_1" />
+    </RelativeLayout>
+
+</LinearLayout>

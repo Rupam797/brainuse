@@ -17,10 +17,14 @@ export default function App() {
       await Promise.all([initAuth(), loadSettings()]);
       const perms = await checkPermissions();
 
-      // If permissions not yet granted, route to Welcome starter screen first
-      if (!perms.accessibility || !perms.overlay || !perms.usageAccess) {
+      if (!isAuthenticated) {
+        // Not logged in — go to Welcome (which leads to Register/Login)
         setInitialRoute('Welcome');
+      } else if (!perms.accessibility || !perms.overlay || !perms.usageAccess) {
+        // Logged in but permissions not granted
+        setInitialRoute('Onboarding');
       } else {
+        // Logged in + all permissions granted
         setInitialRoute('MainTabs');
       }
     };

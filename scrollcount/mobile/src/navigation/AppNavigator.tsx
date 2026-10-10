@@ -196,6 +196,8 @@ export const AppNavigator: React.FC<AppNavigatorProps> = ({ initialRouteName }) 
         screenOptions={{ headerShown: false }}
       >
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
+        <Stack.Screen name="Register" component={RegisterScreen} />
+        <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         <Stack.Screen name="WidgetPrompt" component={WidgetPromptScreen} />
         <Stack.Screen name="Auth" component={AuthNavigator} />

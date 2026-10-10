@@ -33,7 +33,7 @@ export const WelcomeScreen: React.FC = () => {
   const [langModalVisible, setLangModalVisible] = useState(false);
 
   const handleGetStarted = () => {
-    navigation.navigate('Onboarding');
+    navigation.navigate('Register');
   };
 
   return (
@@ -50,7 +50,7 @@ export const WelcomeScreen: React.FC = () => {
                   resizeMode="contain"
                 />
               </View>
-              <Text style={styles.brandText}>BRAINUSE</Text>
+              <Text style={styles.brandText}>Brainuse</Text>
             </View>
 
             <TouchableOpacity
@@ -124,14 +124,14 @@ export const WelcomeScreen: React.FC = () => {
 
             {/* Social Platform Badges */}
             <View style={styles.platformsRow}>
-              <View style={[styles.platformBadge, { backgroundColor: 'rgba(225, 48, 108, 0.22)' }]}>
-                <Icon name="instagram" size={20} color={colors.c1} strokeWidth={2.2} />
+              <View style={styles.platformBadge}>
+                <Icon name="instagramFavicon" size={28} />
               </View>
-              <View style={[styles.platformBadge, { backgroundColor: 'rgba(255, 0, 0, 0.20)' }]}>
-                <Icon name="youtube" size={19} color={colors.c2} strokeWidth={2.4} />
+              <View style={styles.platformBadge}>
+                <Icon name="youtubeFavicon" size={28} />
               </View>
-              <View style={[styles.platformBadge, { backgroundColor: 'rgba(24, 119, 242, 0.22)' }]}>
-                <Icon name="facebook" size={20} color="#1877F2" strokeWidth={2.2} />
+              <View style={styles.platformBadge}>
+                <Icon name="facebookFavicon" size={28} />
               </View>
             </View>
           </View>
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontSize: fontSize.lg,
     fontWeight: fontWeight.bold,
-    letterSpacing: 1.2,
+    letterSpacing: 0.5,
   },
   langPill: {
     flexDirection: 'row',
@@ -262,11 +262,12 @@ const styles = StyleSheet.create({
   mockupWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
+    flex: 1,
     marginVertical: spacing.xs,
   },
   phoneFrame: {
-    width: width * 0.65,
-    height: height * 0.44,
+    width: width * 0.58,
+    height: height * 0.48,
     backgroundColor: '#1A1822',
     borderRadius: 36,
     borderWidth: 4,
@@ -374,7 +375,8 @@ const styles = StyleSheet.create({
   },
   headlineSection: {
     alignItems: 'center',
-    marginTop: spacing.xs,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
   },
   mainTitle: {
     color: colors.white,
@@ -397,22 +399,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.md,
-    marginTop: spacing.sm + 2,
+    gap: spacing.lg,
+    marginTop: spacing.sm + 4,
   },
   platformBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    overflow: 'hidden',
   },
   bottomSection: {
     paddingHorizontal: spacing.xs,

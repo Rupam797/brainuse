@@ -37,7 +37,7 @@ export const RegisterScreen: React.FC = () => {
     clearError();
     try {
       await register(data);
-      navigation.replace('MainTabs');
+      navigation.replace('Onboarding');
     } catch (err: any) {
       setAuthError(err.message || 'Registration failed');
     }
@@ -156,6 +156,14 @@ export const RegisterScreen: React.FC = () => {
                   <Text style={styles.linkText}>Sign In</Text>
                 </TouchableOpacity>
               </View>
+
+              {/* Skip option */}
+              <TouchableOpacity
+                style={styles.skipBtn}
+                onPress={() => navigation.replace('Onboarding')}
+              >
+                <Text style={styles.skipText}>Skip for now</Text>
+              </TouchableOpacity>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -278,5 +286,14 @@ const styles = StyleSheet.create({
     color: colors.c1,
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
+  },
+  skipBtn: {
+    alignItems: 'center',
+    marginTop: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  skipText: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
   },
 });

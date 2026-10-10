@@ -15,12 +15,14 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList, LoginForm } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { AppBackground } from '../components/AppBackground';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 
 export const LoginScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { login, isLoading, error, clearError } = useAuthStore();
+  const { checkPermissions } = useSettingsStore();
   const [authError, setAuthError] = useState<string | null>(null);
 
   const {
@@ -36,7 +38,13 @@ export const LoginScreen: React.FC = () => {
     clearError();
     try {
       await login(data);
-      navigation.replace('MainTabs');
+      // Check if permissions are already granted
+      const perms = await checkPermissions();
+      if (!perms.accessibility || !perms.overlay || !perms.usageAccess) {
+        navigation.replace('Onboarding');
+      } else {
+        navigation.replace('MainTabs');
+      }
     } catch (err: any) {
       setAuthError(err.message || 'Login failed');
     }
@@ -134,9 +142,9 @@ export const LoginScreen: React.FC = () => {
             {/* Skip option */}
             <TouchableOpacity
               style={styles.skipBtn}
-              onPress={() => navigation.replace('MainTabs')}
+              onPress={() => navigation.replace('Onboarding')}
             >
-              <Text style={styles.skipText}>Use Offline Without Account</Text>
+              <Text style={styles.skipText}>Skip for now</Text>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
