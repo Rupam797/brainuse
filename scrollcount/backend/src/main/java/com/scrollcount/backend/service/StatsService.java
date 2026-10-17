@@ -16,12 +16,16 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 @SuppressWarnings("null")
 public class StatsService {
 
     private final DailyStatRepository dailyStatRepository;
     private final UserRepository userRepository;
+
+    public StatsService(DailyStatRepository dailyStatRepository, UserRepository userRepository) {
+        this.dailyStatRepository = dailyStatRepository;
+        this.userRepository = userRepository;
+    }
 
     /**
      * Idempotent bulk upsert: for each stat, if a row with (user, app, date) exists,

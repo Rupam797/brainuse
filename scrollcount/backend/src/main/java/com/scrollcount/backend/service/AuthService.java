@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@RequiredArgsConstructor
 @SuppressWarnings("null")
 public class AuthService {
 
@@ -21,6 +20,17 @@ public class AuthService {
     private final DailyStatRepository dailyStatRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
+
+    public AuthService(
+            UserRepository userRepository,
+            DailyStatRepository dailyStatRepository,
+            PasswordEncoder passwordEncoder,
+            JwtTokenProvider tokenProvider) {
+        this.userRepository = userRepository;
+        this.dailyStatRepository = dailyStatRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenProvider = tokenProvider;
+    }
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {

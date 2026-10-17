@@ -20,6 +20,7 @@ import { AppBackground } from '../components/AppBackground';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 import { Icon } from '../components/Icon';
+import { SocialLinks, type SocialLinkItem } from '../components/SocialLinks';
 
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -272,6 +273,25 @@ export const SettingsScreen: React.FC = () => {
               <Text style={styles.permRowTitle}>Privacy Policy</Text>
               <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
             </TouchableOpacity>
+          </View>
+
+          {/* Section: Community & Social Links */}
+          <Text style={styles.sectionHeader}>COMMUNITY & CONNECT</Text>
+          <View style={styles.card}>
+            <Text style={[styles.rowSubtitle, { marginBottom: 12 }]}>
+              Join the Brainuse community and follow our latest updates
+            </Text>
+            <SocialLinks
+              links={[
+                { name: 'youtube', href: 'https://youtube.com', label: 'YouTube' },
+                { name: 'instagram', href: 'https://instagram.com', label: 'Instagram' },
+                { name: 'twitter', href: 'https://x.com', label: 'X' },
+                { name: 'github', href: 'https://github.com', label: 'GitHub' },
+                { name: 'discord', href: 'https://discord.com', label: 'Discord' },
+              ]}
+              variant="pills"
+              showLabels
+            />
           </View>
 
           {/* Account Actions */}

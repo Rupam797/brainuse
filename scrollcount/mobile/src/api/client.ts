@@ -1,9 +1,9 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// For physical device on local Wi-Fi, use PC LAN IP (192.168.0.7:8080).
+// For physical device on local Wi-Fi, use PC LAN IP (192.168.0.16:8080).
 // For Android Emulator, you can use 10.0.2.2:8080.
-const BASE_URL = 'http://192.168.0.7:8080/api';
+const BASE_URL = 'http://192.168.0.16:8080/api';
 
 const client = axios.create({
   baseURL: BASE_URL,

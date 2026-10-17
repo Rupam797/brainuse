@@ -16,11 +16,14 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/stats")
-@RequiredArgsConstructor
 @Tag(name = "Stats", description = "Sync and query daily usage statistics")
 public class StatsController {
 
     private final StatsService statsService;
+
+    public StatsController(StatsService statsService) {
+        this.statsService = statsService;
+    }
 
     @PostMapping("/sync")
     @Operation(summary = "Bulk upsert daily stats (idempotent)")

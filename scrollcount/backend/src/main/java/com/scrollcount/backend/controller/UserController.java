@@ -12,11 +12,14 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
-@RequiredArgsConstructor
 @Tag(name = "Users", description = "User account management")
 public class UserController {
 
     private final AuthService authService;
+
+    public UserController(AuthService authService) {
+        this.authService = authService;
+    }
 
     @DeleteMapping("/me")
     @Operation(summary = "Delete current user account and all data")
