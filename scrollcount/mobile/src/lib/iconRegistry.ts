@@ -1,24 +1,10 @@
 /**
- * Unified Icon Registry
- *
- * Maps logical icon names to either:
- *   1. A react-native-vector-icons glyph (library + glyph name)
- *   2. A custom SVG icon rendered inline (type: 'custom')
- *
- * Usage:
- *   import { ICON_REGISTRY, type IconName } from '../lib/iconRegistry';
- *   const entry = ICON_REGISTRY['home']; // { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'home' }
+ * Unified Icon Registry powered exclusively by FontAwesome
+ * (react-native-vector-icons/FontAwesome)
  */
-
-export type VectorLibrary =
-  | 'MaterialCommunityIcons'
-  | 'Ionicons'
-  | 'Feather'
-  | 'FontAwesome5';
 
 export interface VectorIconEntry {
   type: 'vector';
-  library: VectorLibrary;
   glyph: string;
 }
 
@@ -77,7 +63,10 @@ export type IconName =
   | 'copy'
   | 'logout'
   | 'swords'
-  // Social / Brand (outline style for settings rows)
+  | 'moon'
+  | 'sun'
+  | 'palette'
+  // Social / Brand (outline / standard FontAwesome glyphs)
   | 'instagram'
   | 'facebook'
   | 'youtube'
@@ -92,81 +81,84 @@ export type IconName =
   | 'instagramFavicon'
   | 'facebookFavicon'
   | 'youtubeFavicon'
-  // Custom SVG (unique to Brainuse)
+  // Unique Brainuse brand icons
   | 'brain'
   | 'mascotFavicon'
   | 'brandEmblem';
 
 // ──────────────────────────────────────────────
-// The registry
+// The FontAwesome registry
 // ──────────────────────────────────────────────
 export const ICON_REGISTRY: Record<IconName, IconRegistryEntry> = {
   // ── Navigation / UI ────────────────────────
-  home:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'home-outline' },
-  chart:        { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'chart-bar' },
-  share:        { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'share-outline' },
-  settings:     { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'cog-outline' },
-  clock:        { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'clock-outline' },
-  bolt:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'lightning-bolt' },
-  flame:        { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'fire' },
-  trophy:       { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'trophy-outline' },
-  phone:        { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'cellphone' },
-  chevronRight: { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'chevron-right' },
-  chevronDown:  { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'chevron-down' },
-  chevronLeft:  { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'chevron-left' },
-  chevronUp:    { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'chevron-up' },
-  heart:        { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'heart' },
-  lock:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'lock-outline' },
-  image:        { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'image-outline' },
-  message:      { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'message-outline' },
-  arrowRight:   { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'arrow-right' },
-  arrowLeft:    { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'arrow-left' },
-  check:        { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'check' },
-  close:        { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'close' },
-  search:       { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'magnify' },
-  menu:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'menu' },
-  user:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'account-outline' },
-  bell:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'bell-outline' },
-  star:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'star' },
-  starOutline:  { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'star-outline' },
-  edit:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'pencil-outline' },
-  trash:        { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'trash-can-outline' },
-  download:     { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'download-outline' },
-  upload:       { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'upload-outline' },
-  camera:       { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'camera-outline' },
-  eye:          { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'eye-outline' },
-  eyeOff:       { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'eye-off-outline' },
-  info:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'information-outline' },
-  warning:      { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'alert-outline' },
-  help:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'help-circle-outline' },
-  refresh:      { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'refresh' },
-  filter:       { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'filter-outline' },
-  calendar:     { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'calendar-outline' },
-  link:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'link-variant' },
-  copy:         { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'content-copy' },
-  logout:       { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'logout' },
-  swords:       { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'sword-cross' },
+  home:         { type: 'vector', glyph: 'home' },
+  chart:        { type: 'vector', glyph: 'bar-chart' },
+  share:        { type: 'vector', glyph: 'share-alt' },
+  settings:     { type: 'vector', glyph: 'cog' },
+  clock:        { type: 'vector', glyph: 'clock-o' },
+  bolt:         { type: 'vector', glyph: 'bolt' },
+  flame:        { type: 'vector', glyph: 'fire' },
+  trophy:       { type: 'vector', glyph: 'trophy' },
+  phone:        { type: 'vector', glyph: 'phone' },
+  chevronRight: { type: 'vector', glyph: 'chevron-right' },
+  chevronDown:  { type: 'vector', glyph: 'chevron-down' },
+  chevronLeft:  { type: 'vector', glyph: 'chevron-left' },
+  chevronUp:    { type: 'vector', glyph: 'chevron-up' },
+  heart:        { type: 'vector', glyph: 'heart' },
+  lock:         { type: 'vector', glyph: 'lock' },
+  image:        { type: 'vector', glyph: 'image' },
+  message:      { type: 'vector', glyph: 'comment-o' },
+  arrowRight:   { type: 'vector', glyph: 'arrow-right' },
+  arrowLeft:    { type: 'vector', glyph: 'arrow-left' },
+  check:        { type: 'vector', glyph: 'check' },
+  close:        { type: 'vector', glyph: 'times' },
+  search:       { type: 'vector', glyph: 'search' },
+  menu:         { type: 'vector', glyph: 'bars' },
+  user:         { type: 'vector', glyph: 'user-circle-o' },
+  bell:         { type: 'vector', glyph: 'bell-o' },
+  star:         { type: 'vector', glyph: 'star' },
+  starOutline:  { type: 'vector', glyph: 'star-o' },
+  edit:         { type: 'vector', glyph: 'pencil' },
+  trash:        { type: 'vector', glyph: 'trash-o' },
+  download:     { type: 'vector', glyph: 'download' },
+  upload:       { type: 'vector', glyph: 'upload' },
+  camera:       { type: 'vector', glyph: 'camera' },
+  eye:          { type: 'vector', glyph: 'eye' },
+  eyeOff:       { type: 'vector', glyph: 'eye-slash' },
+  info:         { type: 'vector', glyph: 'info-circle' },
+  warning:      { type: 'vector', glyph: 'exclamation-triangle' },
+  help:         { type: 'vector', glyph: 'question-circle' },
+  refresh:      { type: 'vector', glyph: 'refresh' },
+  filter:       { type: 'vector', glyph: 'filter' },
+  calendar:     { type: 'vector', glyph: 'calendar-o' },
+  link:         { type: 'vector', glyph: 'link' },
+  copy:         { type: 'vector', glyph: 'clone' },
+  logout:       { type: 'vector', glyph: 'sign-out' },
+  swords:       { type: 'vector', glyph: 'gamepad' },
+  moon:         { type: 'vector', glyph: 'moon-o' },
+  sun:          { type: 'vector', glyph: 'sun-o' },
+  palette:      { type: 'vector', glyph: 'paint-brush' },
 
-  // ── Social / Brand (outline for settings rows) ──
-  instagram:    { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'instagram' },
-  facebook:     { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'facebook' },
-  youtube:      { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'youtube' },
-  twitter:      { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'twitter' },
-  linkedin:     { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'linkedin' },
-  github:       { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'github' },
-  whatsapp:     { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'whatsapp' },
-  telegram:     { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'telegram' },
-  discord:      { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'discord' },
-  tiktok:       { type: 'vector', library: 'MaterialCommunityIcons', glyph: 'music-note' },
+  // ── Social / Brand (FontAwesome native glyphs) ──
+  instagram:    { type: 'vector', glyph: 'instagram' },
+  facebook:     { type: 'vector', glyph: 'facebook' },
+  youtube:      { type: 'vector', glyph: 'youtube-play' },
+  twitter:      { type: 'vector', glyph: 'twitter' },
+  linkedin:     { type: 'vector', glyph: 'linkedin' },
+  github:       { type: 'vector', glyph: 'github' },
+  whatsapp:     { type: 'vector', glyph: 'whatsapp' },
+  telegram:     { type: 'vector', glyph: 'telegram' },
+  discord:      { type: 'vector', glyph: 'gamepad' },
+  tiktok:       { type: 'vector', glyph: 'music' },
 
-  // ── Social / Brand (filled favicon, custom SVG) ──
+  // ── Social / Brand (filled favicons) ──
   instagramFavicon: { type: 'custom' },
   facebookFavicon:  { type: 'custom' },
   youtubeFavicon:   { type: 'custom' },
 
-  // ── Unique Brainuse brand icons (custom SVG) ──
-  brain:          { type: 'custom' },
-  mascotFavicon:  { type: 'custom' },
+  // ── Brainuse mascot & emblem ──
+  brain:          { type: 'vector', glyph: 'lightbulb-o' },
+  mascotFavicon:  { type: 'vector', glyph: 'lightbulb-o' },
   brandEmblem:    { type: 'custom' },
 };
 

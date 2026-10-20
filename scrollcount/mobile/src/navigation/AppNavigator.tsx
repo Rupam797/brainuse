@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, Animated } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -15,8 +15,9 @@ import { ShareScreen } from '../screens/ShareScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { PrivacyPolicyScreen } from '../screens/PrivacyPolicyScreen';
 import { WidgetPromptScreen } from '../screens/WidgetPromptScreen';
+import { Icon, type IconName } from '../components/Icon';
 
-import { colors, fontSize } from '../theme/theme';
+import { colors, fontSize, useTheme } from '../theme/theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const AuthStack = createNativeStackNavigator();
@@ -31,9 +32,6 @@ const AuthNavigator = () => {
   );
 };
 
-import { Animated } from 'react-native';
-import { Icon, IconName } from '../components/Icon';
-
 const TabIcon = ({
   label,
   focused,
@@ -45,6 +43,7 @@ const TabIcon = ({
   icon: IconName;
   hasBadge?: boolean;
 }) => {
+  const { isDark, colors: themeColors } = useTheme();
   const scaleAnim = React.useRef(new Animated.Value(focused ? 1.08 : 1)).current;
   const badgePulse = React.useRef(new Animated.Value(1)).current;
 
@@ -76,6 +75,9 @@ const TabIcon = ({
     }
   }, [badgePulse, hasBadge]);
 
+  const activeColor = isDark ? '#FFB45F' : themeColors.primary;
+  const inactiveColor = isDark ? 'rgba(255, 255, 255, 0.45)' : 'rgba(30, 20, 40, 0.42)';
+
   return (
     <Animated.View
       style={{
@@ -88,7 +90,7 @@ const TabIcon = ({
         <Icon
           name={icon}
           size={24}
-          color={focused ? '#FFB45F' : 'rgba(255, 255, 255, 0.45)'}
+          color={focused ? activeColor : inactiveColor}
           strokeWidth={focused ? 2.4 : 1.8}
         />
         {hasBadge && (
@@ -114,7 +116,7 @@ const TabIcon = ({
       <Text
         style={{
           fontSize: 11,
-          color: focused ? '#FFB45F' : 'rgba(255, 255, 255, 0.45)',
+          color: focused ? activeColor : inactiveColor,
           fontWeight: focused ? '700' : '500',
           marginTop: 4,
           letterSpacing: 0.3,
@@ -127,20 +129,22 @@ const TabIcon = ({
 };
 
 const MainTabsNavigator = () => {
+  const { isDark } = useTheme();
+
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: '#09080C',
-          borderTopColor: 'rgba(255, 255, 255, 0.06)',
+          backgroundColor: isDark ? '#0D0814' : '#FFFFFF',
+          borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
           height: 64,
           paddingBottom: 8,
           paddingTop: 8,
           elevation: 16,
           shadowColor: '#000',
           shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.35,
+          shadowOpacity: isDark ? 0.45 : 0.08,
           shadowRadius: 10,
         },
         tabBarShowLabel: false,

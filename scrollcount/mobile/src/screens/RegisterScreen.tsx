@@ -17,9 +17,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList, RegisterForm } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
 import { AppBackground } from '../components/AppBackground';
-import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import { colors, spacing, borderRadius, fontSize, fontWeight, useTheme } from '../theme/theme';
 
 export const RegisterScreen: React.FC = () => {
+  const { isDark, colors: themeColors } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { register, isLoading, error, clearError } = useAuthStore();
   const [authError, setAuthError] = useState<string | null>(null);
@@ -43,6 +44,15 @@ export const RegisterScreen: React.FC = () => {
     }
   };
 
+  const inputDynamicStyle = [
+    styles.input,
+    {
+      backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : '#F8FAFC',
+      color: themeColors.textPrimary,
+      borderColor: themeColors.borderCard,
+    },
+  ];
+
   return (
     <AppBackground>
       <SafeAreaView style={styles.safeArea}>
@@ -53,21 +63,37 @@ export const RegisterScreen: React.FC = () => {
           <ScrollView contentContainerStyle={styles.container}>
             <View style={styles.header}>
               <Text style={styles.logoBadge}>CREATE ACCOUNT</Text>
-              <Text style={styles.title}>Join ScrollCount</Text>
-              <Text style={styles.subtitle}>
+              <Text style={[styles.title, { color: themeColors.textPrimary }]}>Join ScrollCount</Text>
+              <Text style={[styles.subtitle, { color: themeColors.textSecondary }]}>
                 Keep your reel tracking stats safe across all your devices
               </Text>
             </View>
 
             {(authError || error) && (
-              <View style={styles.errorBox}>
+              <View
+                style={[
+                  styles.errorBox,
+                  {
+                    backgroundColor: isDark ? 'rgba(40, 10, 20, 0.85)' : 'rgba(255, 255, 255, 0.92)',
+                    borderColor: themeColors.error,
+                  },
+                ]}
+              >
                 <Text style={styles.errorText}>{authError || error}</Text>
               </View>
             )}
 
-            <View style={styles.form}>
+            <View
+              style={[
+                styles.form,
+                {
+                  backgroundColor: themeColors.card,
+                  borderColor: themeColors.borderCard,
+                },
+              ]}
+            >
               {/* Name */}
-              <Text style={styles.label}>Full Name</Text>
+              <Text style={[styles.label, { color: themeColors.textSecondary }]}>Full Name</Text>
               <Controller
                 control={control}
                 rules={{
@@ -76,9 +102,9 @@ export const RegisterScreen: React.FC = () => {
                 }}
                 render={({ field: { onChange, onBlur, value } }) => (
                   <TextInput
-                    style={[styles.input, errors.name && styles.inputError]}
+                    style={[inputDynamicStyle, errors.name && styles.inputError]}
                     placeholder="Alex Rivera"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={isDark ? 'rgba(255, 255, 255, 0.35)' : '#94A3B8'}
                     onBlur={onBlur}
                     onChangeText={onChange}
                     value={value}
@@ -89,7 +115,9 @@ export const RegisterScreen: React.FC = () => {
               {errors.name && <Text style={styles.fieldError}>{errors.name.message}</Text>}
 
               {/* Email */}
-              <Text style={[styles.label, { marginTop: spacing.md }]}>Email Address</Text>
+              <Text style={[styles.label, { color: themeColors.textSecondary, marginTop: spacing.md }]}>
+                Email Address
+              </Text>
               <Controller
                 control={control}
                 rules={{
@@ -98,9 +126,9 @@ export const RegisterScreen: React.FC = () => {
                 }}
                 render={({ field: { onChange, onBlur, value } }) => (
                   <TextInput
-                    style={[styles.input, errors.email && styles.inputError]}
+                    style={[inputDynamicStyle, errors.email && styles.inputError]}
                     placeholder="alex@example.com"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={isDark ? 'rgba(255, 255, 255, 0.35)' : '#94A3B8'}
                     onBlur={onBlur}
                     onChangeText={onChange}
                     value={value}
@@ -113,7 +141,9 @@ export const RegisterScreen: React.FC = () => {
               {errors.email && <Text style={styles.fieldError}>{errors.email.message}</Text>}
 
               {/* Password */}
-              <Text style={[styles.label, { marginTop: spacing.md }]}>Password</Text>
+              <Text style={[styles.label, { color: themeColors.textSecondary, marginTop: spacing.md }]}>
+                Password
+              </Text>
               <Controller
                 control={control}
                 rules={{
@@ -122,9 +152,9 @@ export const RegisterScreen: React.FC = () => {
                 }}
                 render={({ field: { onChange, onBlur, value } }) => (
                   <TextInput
-                    style={[styles.input, errors.password && styles.inputError]}
+                    style={[inputDynamicStyle, errors.password && styles.inputError]}
                     placeholder="••••••••"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={isDark ? 'rgba(255, 255, 255, 0.35)' : '#94A3B8'}
                     secureTextEntry
                     onBlur={onBlur}
                     onChangeText={onChange}
@@ -137,7 +167,7 @@ export const RegisterScreen: React.FC = () => {
 
               {/* Submit */}
               <TouchableOpacity
-                style={styles.submitBtn}
+                style={[styles.submitBtn, { backgroundColor: themeColors.primary }]}
                 onPress={handleSubmit(onSubmit)}
                 disabled={isLoading}
                 activeOpacity={0.8}
@@ -151,9 +181,11 @@ export const RegisterScreen: React.FC = () => {
 
               {/* Switch to Login */}
               <View style={styles.footerRow}>
-                <Text style={styles.footerText}>Already have an account? </Text>
+                <Text style={[styles.footerText, { color: themeColors.textSecondary }]}>
+                  Already have an account?{' '}
+                </Text>
                 <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-                  <Text style={styles.linkText}>Sign In</Text>
+                  <Text style={[styles.linkText, { color: themeColors.primary }]}>Sign In</Text>
                 </TouchableOpacity>
               </View>
 
@@ -162,7 +194,7 @@ export const RegisterScreen: React.FC = () => {
                 style={styles.skipBtn}
                 onPress={() => navigation.replace('Onboarding')}
               >
-                <Text style={styles.skipText}>Skip for now</Text>
+                <Text style={[styles.skipText, { color: themeColors.textMuted }]}>Skip for now</Text>
               </TouchableOpacity>
             </View>
           </ScrollView>

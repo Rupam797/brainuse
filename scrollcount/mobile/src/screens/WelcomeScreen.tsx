@@ -145,6 +145,15 @@ export const WelcomeScreen: React.FC = () => {
             >
               <Text style={styles.getStartedText}>Get Started</Text>
             </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.signInRow}
+              onPress={() => navigation.navigate('Login')}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.alreadyHaveText}>Already have an account? </Text>
+              <Text style={styles.signInText}>Sign In</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -430,6 +439,24 @@ const styles = StyleSheet.create({
     fontSize: fontSize.md,
     fontWeight: fontWeight.bold,
     letterSpacing: 0.5,
+  },
+  signInRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 14,
+    paddingVertical: 6,
+  },
+  alreadyHaveText: {
+    color: 'rgba(255, 255, 255, 0.85)',
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.regular,
+  },
+  signInText: {
+    color: colors.white,
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.bold,
+    textDecorationLine: 'underline',
   },
   modalOverlay: {
     flex: 1,

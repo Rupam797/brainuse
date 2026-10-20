@@ -4,13 +4,22 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppNavigator } from './navigation/AppNavigator';
 import { useAuthStore } from './store/useAuthStore';
 import { useSettingsStore } from './store/useSettingsStore';
+import { useLeaderboardStore } from './store/useLeaderboardStore';
 import { colors } from './theme/theme';
 import type { RootStackParamList } from './types';
 
 export default function App() {
   const { initAuth, isAuthenticated, isLoading: authLoading } = useAuthStore();
   const { loadSettings, checkPermissions } = useSettingsStore();
+  const initDeepLinking = useLeaderboardStore((s) => s.initDeepLinking);
   const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList | null>(null);
+
+  useEffect(() => {
+    const cleanupDeepLinks = initDeepLinking();
+    return () => {
+      cleanupDeepLinks();
+    };
+  }, [initDeepLinking]);
 
   useEffect(() => {
     const initialize = async () => {

@@ -17,9 +17,10 @@ import type { RootStackParamList, LoginForm } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { AppBackground } from '../components/AppBackground';
-import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import { colors, spacing, borderRadius, fontSize, fontWeight, useTheme } from '../theme/theme';
 
 export const LoginScreen: React.FC = () => {
+  const { isDark, colors: themeColors } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { login, isLoading, error, clearError } = useAuthStore();
   const { checkPermissions } = useSettingsStore();
@@ -50,6 +51,15 @@ export const LoginScreen: React.FC = () => {
     }
   };
 
+  const inputDynamicStyle = [
+    styles.input,
+    {
+      backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : '#F8FAFC',
+      color: themeColors.textPrimary,
+      borderColor: themeColors.borderCard,
+    },
+  ];
+
   return (
     <AppBackground>
       <SafeAreaView style={styles.safeArea}>
@@ -59,19 +69,37 @@ export const LoginScreen: React.FC = () => {
         >
           <View style={styles.header}>
             <Text style={styles.logoBadge}>SCROLLCOUNT</Text>
-            <Text style={styles.title}>Welcome Back</Text>
-            <Text style={styles.subtitle}>Sign in to sync your scrolling stats & streaks</Text>
+            <Text style={[styles.title, { color: themeColors.textPrimary }]}>Welcome Back</Text>
+            <Text style={[styles.subtitle, { color: themeColors.textSecondary }]}>
+              Sign in to sync your scrolling stats & streaks
+            </Text>
           </View>
 
           {(authError || error) && (
-            <View style={styles.errorBox}>
+            <View
+              style={[
+                styles.errorBox,
+                {
+                  backgroundColor: isDark ? 'rgba(40, 10, 20, 0.85)' : 'rgba(255, 255, 255, 0.92)',
+                  borderColor: themeColors.error,
+                },
+              ]}
+            >
               <Text style={styles.errorText}>{authError || error}</Text>
             </View>
           )}
 
-          <View style={styles.form}>
+          <View
+            style={[
+              styles.form,
+              {
+                backgroundColor: themeColors.card,
+                borderColor: themeColors.borderCard,
+              },
+            ]}
+          >
             {/* Email */}
-            <Text style={styles.label}>Email Address</Text>
+            <Text style={[styles.label, { color: themeColors.textSecondary }]}>Email Address</Text>
             <Controller
               control={control}
               rules={{
@@ -80,9 +108,9 @@ export const LoginScreen: React.FC = () => {
               }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextInput
-                  style={[styles.input, errors.email && styles.inputError]}
+                  style={[inputDynamicStyle, errors.email && styles.inputError]}
                   placeholder="you@example.com"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={isDark ? 'rgba(255, 255, 255, 0.35)' : '#94A3B8'}
                   onBlur={onBlur}
                   onChangeText={onChange}
                   value={value}
@@ -95,7 +123,9 @@ export const LoginScreen: React.FC = () => {
             {errors.email && <Text style={styles.fieldError}>{errors.email.message}</Text>}
 
             {/* Password */}
-            <Text style={[styles.label, { marginTop: spacing.md }]}>Password</Text>
+            <Text style={[styles.label, { color: themeColors.textSecondary, marginTop: spacing.md }]}>
+              Password
+            </Text>
             <Controller
               control={control}
               rules={{
@@ -104,9 +134,9 @@ export const LoginScreen: React.FC = () => {
               }}
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextInput
-                  style={[styles.input, errors.password && styles.inputError]}
+                  style={[inputDynamicStyle, errors.password && styles.inputError]}
                   placeholder="••••••••"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={isDark ? 'rgba(255, 255, 255, 0.35)' : '#94A3B8'}
                   secureTextEntry
                   onBlur={onBlur}
                   onChangeText={onChange}
@@ -119,7 +149,7 @@ export const LoginScreen: React.FC = () => {
 
             {/* Submit */}
             <TouchableOpacity
-              style={styles.submitBtn}
+              style={[styles.submitBtn, { backgroundColor: themeColors.primary }]}
               onPress={handleSubmit(onSubmit)}
               disabled={isLoading}
               activeOpacity={0.8}
@@ -133,9 +163,11 @@ export const LoginScreen: React.FC = () => {
 
             {/* Switch to Register */}
             <View style={styles.footerRow}>
-              <Text style={styles.footerText}>Don't have an account? </Text>
+              <Text style={[styles.footerText, { color: themeColors.textSecondary }]}>
+                Don't have an account?{' '}
+              </Text>
               <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-                <Text style={styles.linkText}>Create Account</Text>
+                <Text style={[styles.linkText, { color: themeColors.primary }]}>Create Account</Text>
               </TouchableOpacity>
             </View>
 
@@ -144,7 +176,7 @@ export const LoginScreen: React.FC = () => {
               style={styles.skipBtn}
               onPress={() => navigation.replace('Onboarding')}
             >
-              <Text style={styles.skipText}>Skip for now</Text>
+              <Text style={[styles.skipText, { color: themeColors.textMuted }]}>Skip for now</Text>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

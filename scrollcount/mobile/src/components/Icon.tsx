@@ -8,14 +8,10 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { StyleProp, ViewStyle, View } from 'react-native';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-import Feather from 'react-native-vector-icons/Feather';
-import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import {
   ICON_REGISTRY,
   type IconName,
-  type VectorLibrary,
 } from '../lib/iconRegistry';
 
 export type { IconName } from '../lib/iconRegistry';
@@ -29,17 +25,7 @@ interface IconProps {
 }
 
 // ──────────────────────────────────────────────
-// Vector icon library component map
-// ──────────────────────────────────────────────
-const VECTOR_COMPONENTS: Record<VectorLibrary, typeof MaterialCommunityIcons> = {
-  MaterialCommunityIcons,
-  Ionicons,
-  Feather,
-  FontAwesome5,
-};
-
-// ──────────────────────────────────────────────
-// Custom SVG icons (brand, mascot, etc.)
+// Custom SVG icons (brand favicons)
 // ──────────────────────────────────────────────
 const renderCustomSvg = (
   name: IconName,
@@ -47,14 +33,6 @@ const renderCustomSvg = (
   color: string,
   strokeWidth: number,
 ) => {
-  const commonProps = {
-    stroke: color,
-    strokeWidth,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    fill: 'none',
-  };
-
   switch (name) {
     case 'instagramFavicon':
       return (
@@ -62,33 +40,33 @@ const renderCustomSvg = (
           <Defs>
             <SvgLinearGradient id="igGradient" x1="0%" y1="100%" x2="100%" y2="0%">
               <Stop offset="0%" stopColor="#FCAF45" />
-              <Stop offset="25%" stopColor="#FD1D1D" />
-              <Stop offset="60%" stopColor="#E1306C" />
+              <Stop offset="30%" stopColor="#FD1D1D" />
+              <Stop offset="65%" stopColor="#E1306C" />
               <Stop offset="100%" stopColor="#833AB4" />
             </SvgLinearGradient>
           </Defs>
-          <Rect x="1" y="1" width="22" height="22" rx="6.5" fill="url(#igGradient)" />
+          <Rect x="0" y="0" width="24" height="24" rx="6.5" fill="url(#igGradient)" />
           <Rect
-            x="5"
-            y="5"
-            width="14"
-            height="14"
-            rx="4"
+            x="4.5"
+            y="4.5"
+            width="15"
+            height="15"
+            rx="4.2"
             stroke="#FFFFFF"
             strokeWidth="1.8"
             fill="none"
           />
-          <Circle cx="12" cy="12" r="3.4" stroke="#FFFFFF" strokeWidth="1.8" fill="none" />
-          <Circle cx="15.8" cy="8.2" r="0.9" fill="#FFFFFF" stroke="none" />
+          <Circle cx="12" cy="12" r="3.7" stroke="#FFFFFF" strokeWidth="1.8" fill="none" />
+          <Circle cx="16.2" cy="7.8" r="1.1" fill="#FFFFFF" />
         </Svg>
       );
 
     case 'facebookFavicon':
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
-          <Circle cx="12" cy="12" r="11" fill="#1877F2" />
+          <Circle cx="12" cy="12" r="12" fill="#1877F2" />
           <Path
-            d="M13.5 21V13.5H16L16.4 10.5H13.5V8.6C13.5 7.8 13.8 7.2 15 7.2H16.5V4.6C16.2 4.6 15.2 4.5 14 4.5C11.5 4.5 9.8 6 9.8 8.8V10.5H7.5V13.5H9.8V21H13.5Z"
+            d="M13.6 22V13.8H16.3L16.7 10.6H13.6V8.6C13.6 7.7 13.9 7.1 15.2 7.1H16.8V4.2C16.5 4.2 15.4 4.1 14.1 4.1C11.3 4.1 9.4 5.8 9.4 8.9V10.6H6.8V13.8H9.4V22H13.6Z"
             fill="#FFFFFF"
           />
         </Svg>
@@ -97,43 +75,8 @@ const renderCustomSvg = (
     case 'youtubeFavicon':
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
-          <Rect x="1" y="3.5" width="22" height="17" rx="5" fill="#FF0000" />
+          <Rect x="0" y="3.5" width="24" height="17" rx="5" fill="#FF0000" />
           <Path d="M9.5 8L16 12L9.5 16Z" fill="#FFFFFF" />
-        </Svg>
-      );
-
-    case 'brain':
-    case 'mascotFavicon':
-      return (
-        <Svg width={size} height={size} viewBox="0 0 24 24">
-          <Path
-            d="M12 4C8.2 4 5.2 6.3 5 9.8C3.8 11.2 3.8 13.5 5 15C5 17.5 7.2 19.5 10 19.8V20H14V19.8C16.8 19.5 19 17.5 19 15C20.2 13.5 20.2 11.2 19 9.8C18.8 6.3 15.8 4 12 4Z"
-            fill={color === '#FFB45F' ? '#FFB45F' : 'none'}
-            stroke={color}
-            strokeWidth={strokeWidth}
-            strokeLinejoin="round"
-          />
-          <Circle
-            cx="9"
-            cy="11.8"
-            r="1.6"
-            fill={color === '#FFB45F' ? '#121018' : color}
-            stroke="none"
-          />
-          <Circle
-            cx="15"
-            cy="11.8"
-            r="1.6"
-            fill={color === '#FFB45F' ? '#121018' : color}
-            stroke="none"
-          />
-          <Path
-            d="M10 14.5C10.6 15.5 13.4 15.5 14 14.5"
-            stroke={color === '#FFB45F' ? '#121018' : color}
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            fill="none"
-          />
         </Svg>
       );
 
@@ -160,7 +103,7 @@ const renderCustomSvg = (
 };
 
 // ──────────────────────────────────────────────
-// Unified Icon component
+// Unified Icon component powered by FontAwesome
 // ──────────────────────────────────────────────
 export const Icon: React.FC<IconProps> = ({
   name,
@@ -197,10 +140,9 @@ export const Icon: React.FC<IconProps> = ({
     return style ? <View style={style}>{svgElement}</View> : svgElement;
   }
 
-  // Vector icons from react-native-vector-icons
-  const VectorComponent = VECTOR_COMPONENTS[entry.library];
+  // Vector icon from react-native-vector-icons/FontAwesome
   return (
-    <VectorComponent
+    <FontAwesome
       name={entry.glyph}
       size={size}
       color={color}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import { useTheme, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 import { Icon, IconName } from './Icon';
 
 interface StatCardProps {
@@ -17,29 +17,41 @@ export const StatCard: React.FC<StatCardProps> = ({
   value,
   subtitle,
   badge,
-  accentColor = colors.primary,
+  accentColor,
   icon,
 }) => {
+  const { colors, isDark } = useTheme();
+  const effectiveAccent = accentColor || colors.primary;
+
   return (
-    <View style={[styles.card, { borderLeftColor: accentColor }]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.borderCard,
+          borderLeftColor: effectiveAccent,
+        },
+      ]}
+    >
       <View style={styles.topRow}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={[styles.title, { color: colors.textSecondary }]}>{title}</Text>
         {icon && (
-          <View style={[styles.iconContainer, { backgroundColor: accentColor + '18' }]}>
+          <View style={[styles.iconContainer, { backgroundColor: effectiveAccent + '18' }]}>
             {typeof icon === 'string' ? (
-              <Icon name={icon as IconName} size={15} color={accentColor} strokeWidth={2.2} />
+              <Icon name={icon as IconName} size={15} color={effectiveAccent} strokeWidth={2.2} />
             ) : (
               icon
             )}
           </View>
         )}
       </View>
-      <Text style={styles.value}>{value}</Text>
+      <Text style={[styles.value, { color: colors.textPrimary }]}>{value}</Text>
       <View style={styles.bottomRow}>
-        {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+        {subtitle && <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>}
         {badge && (
-          <View style={[styles.badge, { backgroundColor: accentColor + '22' }]}>
-            <Text style={[styles.badgeText, { color: accentColor }]}>{badge}</Text>
+          <View style={[styles.badge, { backgroundColor: effectiveAccent + '22' }]}>
+            <Text style={[styles.badgeText, { color: effectiveAccent }]}>{badge}</Text>
           </View>
         )}
       </View>
@@ -49,19 +61,17 @@ export const StatCard: React.FC<StatCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.85)',
     borderLeftWidth: 4,
     marginBottom: spacing.md,
     flex: 1,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
   },
   topRow: {
     flexDirection: 'row',
@@ -70,7 +80,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   title: {
-    color: colors.textSecondary,
     fontSize: fontSize.xs,
     fontWeight: fontWeight.medium,
     textTransform: 'uppercase',
@@ -84,7 +93,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   value: {
-    color: colors.textPrimary,
     fontSize: fontSize.xxl,
     fontWeight: fontWeight.bold,
     marginVertical: spacing.xs,
@@ -95,7 +103,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   subtitle: {
-    color: colors.textSecondary,
     fontSize: fontSize.xs,
   },
   badge: {

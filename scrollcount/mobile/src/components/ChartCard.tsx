@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import { BarChart, LineChart } from 'react-native-gifted-charts';
-import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import { useTheme, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 
 interface ChartCardProps {
   title: string;
@@ -22,16 +22,32 @@ export const ChartCard: React.FC<ChartCardProps> = ({
   yAxisLabel,
   isSeconds = false,
 }) => {
+  const { colors, isDark } = useTheme();
+
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.borderCard,
+        },
+      ]}
+    >
       <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
-        {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
+        {subtitle && (
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            {subtitle}
+          </Text>
+        )}
       </View>
 
       {data.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>No data available for this range</Text>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            No data available for this range
+          </Text>
         </View>
       ) : (
         <View style={styles.chartWrapper}>
@@ -45,9 +61,9 @@ export const ChartCard: React.FC<ChartCardProps> = ({
               roundedTop
               roundedBottom
               hideRules={false}
-              rulesColor="rgba(0, 0, 0, 0.06)"
-              xAxisColor="rgba(0, 0, 0, 0.10)"
-              yAxisColor="rgba(0, 0, 0, 0.10)"
+              rulesColor={isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'}
+              xAxisColor={isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.10)'}
+              yAxisColor={isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.10)'}
               yAxisTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
               xAxisLabelTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
               frontColor={colors.c1}
@@ -60,21 +76,19 @@ export const ChartCard: React.FC<ChartCardProps> = ({
               data={data}
               width={screenWidth - 80}
               height={180}
-              spacing={28}
               color={colors.c1}
-              thickness={3}
-              startFillColor="rgba(244, 63, 111, 0.35)"
-              endFillColor="rgba(255, 180, 95, 0.02)"
-              startOpacity={0.9}
-              endOpacity={0.1}
-              areaChart
-              rulesColor="rgba(0, 0, 0, 0.06)"
-              xAxisColor="rgba(0, 0, 0, 0.10)"
-              yAxisColor="rgba(0, 0, 0, 0.10)"
+              thickness={2.5}
+              dataPointsColor={colors.c5}
+              dataPointsRadius={4}
+              hideRules={false}
+              rulesColor={isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)'}
+              xAxisColor={isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.10)'}
+              yAxisColor={isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.10)'}
               yAxisTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
               xAxisLabelTextStyle={{ color: colors.textSecondary, fontSize: 10 }}
-              dataPointsColor={colors.c1}
-              dataPointsRadius={4}
+              noOfSections={4}
+              curved
+              isAnimated
             />
           )}
         </View>
@@ -85,28 +99,24 @@ export const ChartCard: React.FC<ChartCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: borderRadius.lg,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.85)',
     marginBottom: spacing.md,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
   },
   header: {
     marginBottom: spacing.md,
   },
   title: {
-    color: colors.textPrimary,
     fontSize: fontSize.md,
     fontWeight: fontWeight.semibold,
   },
   subtitle: {
-    color: colors.textSecondary,
     fontSize: fontSize.xs,
     marginTop: 2,
   },
@@ -120,7 +130,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    color: colors.textSecondary,
     fontSize: fontSize.sm,
   },
 });

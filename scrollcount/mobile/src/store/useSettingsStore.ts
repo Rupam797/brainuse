@@ -14,6 +14,8 @@ interface SettingsState {
   setDailyLimit: (limit: number) => Promise<void>;
   toggleAppTracking: (app: 'instagram' | 'facebook' | 'youtube') => Promise<void>;
   toggleOverlay: () => Promise<void>;
+  toggleDarkMode: () => Promise<void>;
+  setDarkMode: (enabled: boolean) => Promise<void>;
 }
 
 const defaultSettings: AppSettings = {
@@ -96,5 +98,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   toggleOverlay: async () => {
     const current = get().settings.overlayEnabled;
     await get().updateSettings({ overlayEnabled: !current });
+  },
+
+  toggleDarkMode: async () => {
+    const current = get().settings.darkMode;
+    await get().updateSettings({ darkMode: !current });
+  },
+
+  setDarkMode: async (enabled: boolean) => {
+    await get().updateSettings({ darkMode: enabled });
   },
 }));

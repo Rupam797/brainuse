@@ -1,5 +1,7 @@
-export const colors = {
-  // User's custom sunset palette (deep to light)
+import { useSettingsStore } from '../store/useSettingsStore';
+
+// ── User's Custom Sunset & Brand Colors (Constant) ──────────────────
+export const brandColors = {
   c1: '#F43F6F',
   c2: '#FF5A4F',
   c3: '#FF7A45',
@@ -7,40 +9,114 @@ export const colors = {
   c5: '#FFB45F',
   white: '#FFFFFF',
 
-  // Primary semantic roles
   primary: '#F43F6F',
   primaryLight: '#FF7A45',
   primaryDark: '#D82658',
 
-  // Accent – warm sunset amber & peach
   accent: '#FFB45F',
   accentLight: '#FFCA85',
   accentWarm: '#FF5A4F',
 
-  // Background gradient array (from up to down: deep to light)
+  // Status
+  success: '#10B981',
+  warning: '#F59E0B',
+  error: '#EF4444',
+
+  // Social Brand Accents
+  igPink: '#E1306C',
+  igPurple: '#833AB4',
+  igOrange: '#F77737',
+  fbBlue: '#1877F2',
+  ytRed: '#FF0000',
+  ytDarkRed: '#CC0000',
+};
+
+// ── Dark Theme (Default) ──────────────────────────────────────────
+export const darkColors = {
+  ...brandColors,
+  isDark: true,
+
+  // Deep Obsidian / Velvet Midnight Gradient
+  bgGradient: [
+    '#1E0D22',
+    '#170A1A',
+    '#110714',
+    '#0C050F',
+    '#07030A',
+  ] as const,
+
+  bgDark: '#0A060D',
+  bgLight: '#0A060D',
+  bgSolid: '#07030A',
+
+  // Cards & Surfaces
+  bgCard: 'rgba(28, 21, 38, 0.90)',
+  bgCardSolid: '#181324',
+  bgCardLight: 'rgba(38, 30, 52, 0.75)',
+  bgCardDay: '#181324',
+  card: 'rgba(28, 21, 38, 0.90)',
+  cardSolid: '#181324',
+
+  // Frosted Glass
+  glassCard: 'rgba(28, 21, 38, 0.88)',
+  glassHeader: 'rgba(20, 10, 24, 0.96)',
+  glassPill: 'rgba(255, 255, 255, 0.12)',
+
+  // Typography
+  textPrimary: '#FFFFFF',
+  textSecondary: '#A89FB5',
+  textLight: '#FFFFFF',
+  textLightSecondary: 'rgba(255, 255, 255, 0.85)',
+  textDark: '#FFFFFF',
+  textMuted: '#797086',
+
+  // Borders & Dividers
+  border: 'rgba(255, 255, 255, 0.12)',
+  borderLight: 'rgba(255, 255, 255, 0.08)',
+  borderCard: 'rgba(255, 255, 255, 0.14)',
+  divider: 'rgba(255, 255, 255, 0.08)',
+
+  // Inputs & Controls
+  inputBg: '#130E1F',
+  inputBorder: 'rgba(255, 255, 255, 0.15)',
+  tabBarBg: '#09050E',
+  tabBarBorder: 'rgba(255, 255, 255, 0.06)',
+  overlay: 'rgba(0, 0, 0, 0.65)',
+};
+
+// ── Light Theme ───────────────────────────────────────────────────
+export const lightColors = {
+  ...brandColors,
+  isDark: false,
+
+  // Warm Sunset Gradient ending in light tint
   bgGradient: [
     '#F43F6F',
     '#FF5A4F',
     '#FF7A45',
     '#FF9A55',
     '#FFB45F',
-    '#FFFFFF',
+    '#FFF8F5',
   ] as const,
 
-  // Fallback / solid backgrounds
   bgDark: '#17141D',
-  bgCard: 'rgba(255, 255, 255, 0.90)',
-  bgCardSolid: '#FFFFFF',
-  bgCardLight: 'rgba(255, 255, 255, 0.75)',
   bgLight: '#FFFBF8',
-  bgCardDay: '#FFFFFF',
+  bgSolid: '#FFF8F5',
 
-  // Frosted Glass & Surface cards
+  // Cards & Surfaces
+  bgCard: 'rgba(255, 255, 255, 0.92)',
+  bgCardSolid: '#FFFFFF',
+  bgCardLight: 'rgba(255, 255, 255, 0.80)',
+  bgCardDay: '#FFFFFF',
+  card: 'rgba(255, 255, 255, 0.92)',
+  cardSolid: '#FFFFFF',
+
+  // Frosted Glass
   glassCard: 'rgba(255, 255, 255, 0.88)',
   glassHeader: 'rgba(244, 63, 111, 0.95)',
   glassPill: 'rgba(255, 255, 255, 0.25)',
 
-  // Text colors
+  // Typography
   textPrimary: '#1E1B26',
   textSecondary: '#6B6275',
   textLight: '#FFFFFF',
@@ -48,27 +124,22 @@ export const colors = {
   textDark: '#1E293B',
   textMuted: '#9E94A8',
 
-  // Status
-  success: '#10B981',
-  warning: '#F59E0B',
-  error: '#EF4444',
-
-  // Social / platform brand accents
-  igPink: '#E1306C',
-  igPurple: '#833AB4',
-  igOrange: '#F77737',
-  fbBlue: '#1877F2',
-  ytRed: '#FF0000',
-  ytDarkRed: '#CC0000',
-
   // Borders & Dividers
   border: 'rgba(255, 255, 255, 0.55)',
   borderLight: 'rgba(0, 0, 0, 0.08)',
   borderCard: 'rgba(255, 255, 255, 0.85)',
+  divider: 'rgba(0, 0, 0, 0.08)',
 
-  // Overlay / Utility
+  // Inputs & Controls
+  inputBg: '#FFFFFF',
+  inputBorder: 'rgba(0, 0, 0, 0.12)',
+  tabBarBg: '#FFFFFF',
+  tabBarBorder: 'rgba(0, 0, 0, 0.08)',
   overlay: 'rgba(0, 0, 0, 0.40)',
 };
+
+// Default static colors fallback (defaults to Dark Mode as requested)
+export const colors = darkColors;
 
 export const spacing = {
   xs: 4,
@@ -106,13 +177,28 @@ export const fontWeight = {
 
 export type ThemeMode = 'dark' | 'light';
 
-export const getThemeColors = (mode: ThemeMode) => ({
-  bg: mode === 'dark' ? colors.bgDark : colors.bgLight,
-  card: mode === 'dark' ? colors.bgCard : colors.bgCardDay,
-  cardAlt: mode === 'dark' ? colors.bgCardLight : '#F1F5F9',
-  text: mode === 'dark' ? colors.textPrimary : colors.textDark,
-  textSecondary: mode === 'dark' ? colors.textSecondary : colors.textMuted,
-  border: mode === 'dark' ? colors.border : colors.borderLight,
-  primary: colors.primary,
-  accent: colors.accent,
-});
+export const getThemeColors = (mode: ThemeMode) =>
+  mode === 'dark' ? darkColors : lightColors;
+
+/**
+ * Reactive Theme Hook
+ * Subscribes to the dark mode setting from useSettingsStore
+ */
+export const useTheme = () => {
+  const isDark = useSettingsStore((state) => state.settings.darkMode);
+  const toggleDarkMode = useSettingsStore((state) => state.toggleDarkMode);
+  const setDarkMode = useSettingsStore((state) => state.setDarkMode);
+
+  const activeColors = isDark ? darkColors : lightColors;
+
+  return {
+    isDark,
+    colors: activeColors,
+    toggleTheme: toggleDarkMode,
+    setDarkMode,
+    spacing,
+    borderRadius,
+    fontSize,
+    fontWeight,
+  };
+};

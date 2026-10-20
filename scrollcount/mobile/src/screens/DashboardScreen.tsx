@@ -13,6 +13,8 @@ import {
   Animated,
   StatusBar,
   Pressable,
+  Switch,
+  Alert,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { AppBackground } from '../components/AppBackground';
@@ -20,7 +22,7 @@ import { useStatsStore } from '../store/useStatsStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useAuthStore } from '../store/useAuthStore';
 import ScrollCounterModule from '../native/ScrollCounterModule';
-import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import { colors, spacing, borderRadius, fontSize, fontWeight, useTheme } from '../theme/theme';
 import { Icon } from '../components/Icon';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -40,15 +42,17 @@ const getBrainHealthAsset = (reels: number, limit: number) => {
 };
 
 export const DashboardScreen: React.FC = () => {
+  const { isDark, colors: themeColors, toggleTheme } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { todayStats, fetchTodayStats, updateLiveReelCount, syncWithBackend } =
+  const { todayStats, fetchTodayStats, updateLiveReelCount, syncWithBackend, streaks, fetchStreaks } =
     useStatsStore();
   const { settings, checkPermissions, permissions } = useSettingsStore();
-  const { user } = useAuthStore();
+  const { user, isAuthenticated, logout } = useAuthStore();
 
   const [refreshing, setRefreshing] = useState(false);
   const [helpModalVisible, setHelpModalVisible] = useState(false);
   const [proModalVisible, setProModalVisible] = useState(false);
+  const [profileModalVisible, setProfileModalVisible] = useState(false);
 
   // Countdown timer state for the PRO banner (02:58:23)
   const [timeLeft, setTimeLeft] = useState(10703); // seconds (~2h 58m 23s)
@@ -65,6 +69,7 @@ export const DashboardScreen: React.FC = () => {
 
   useEffect(() => {
     fetchTodayStats();
+    fetchStreaks();
     checkPermissions();
 
     // Listen to real-time reel updates from native accessibility service
@@ -135,7 +140,7 @@ export const DashboardScreen: React.FC = () => {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([fetchTodayStats(), checkPermissions(), syncWithBackend()]);
+    await Promise.all([fetchTodayStats(), fetchStreaks(), checkPermissions(), syncWithBackend()]);
     setRefreshing(false);
   };
 
@@ -221,28 +226,116 @@ export const DashboardScreen: React.FC = () => {
               />
             }
           >
-            {/* Top Bar: Brand Logo Emblem & Help Pill */}
+            {/* Top Bar: Brand Logo Emblem & Profile + Help Actions */}
             <View style={styles.topBar}>
               <View style={styles.brandGroup}>
-                <View style={styles.brandEmblemWrapper}>
+                <View
+                  style={[
+                    styles.brandEmblemWrapper,
+                    {
+                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.06)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.12)',
+                    },
+                  ]}
+                >
                   <Image
                     source={brainHealth.img}
                     style={{ width: 26, height: 26 }}
                     resizeMode="contain"
                   />
                 </View>
-                <Text style={styles.brandTitle}>BRAINUSE</Text>
+                <Text style={[styles.brandTitle, { color: themeColors.textPrimary }]}>BRAINUSE</Text>
               </View>
 
-              <TouchableOpacity
-                style={styles.helpPill}
-                onPress={() => setHelpModalVisible(true)}
-                activeOpacity={0.8}
-              >
-                <Icon name="message" size={15} color={colors.white} />
-                <Text style={styles.helpPillText}>Help</Text>
-              </TouchableOpacity>
+              <View style={styles.topRightActions}>
+                {/* Help Pill */}
+                <TouchableOpacity
+                  style={[
+                    styles.helpPill,
+                    {
+                      backgroundColor: isDark ? 'rgba(0, 0, 0, 0.22)' : 'rgba(0, 0, 0, 0.06)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.12)',
+                    },
+                  ]}
+                  onPress={() => setHelpModalVisible(true)}
+                  activeOpacity={0.8}
+                >
+                  <Icon name="message" size={14} color={themeColors.textPrimary} />
+                  <Text style={[styles.helpPillText, { color: themeColors.textPrimary }]}>Help</Text>
+                </TouchableOpacity>
+
+                {/* Profile Avatar Button */}
+                <TouchableOpacity
+                  style={[
+                    styles.profileAvatarBtn,
+                    {
+                      borderColor: isDark ? '#FFB45F' : colors.c1,
+                      backgroundColor: isDark ? 'rgba(255, 180, 95, 0.18)' : 'rgba(244, 63, 111, 0.12)',
+                    },
+                  ]}
+                  onPress={() => setProfileModalVisible(true)}
+                  activeOpacity={0.8}
+                >
+                  {isAuthenticated && user?.name ? (
+                    <Text style={[styles.profileAvatarText, { color: isDark ? '#FFB45F' : colors.c1 }]}>
+                      {user.name.charAt(0).toUpperCase()}
+                    </Text>
+                  ) : (
+                    <Icon name="user" size={17} color={isDark ? '#FFB45F' : colors.c1} />
+                  )}
+                  <View style={styles.onlineBadge} />
+                </TouchableOpacity>
+              </View>
             </View>
+
+            {/* User Greeting Bar with Quick Profile Tap */}
+            <TouchableOpacity
+              style={[
+                styles.userGreetingRow,
+                {
+                  backgroundColor: isDark ? 'rgba(28, 21, 38, 0.72)' : 'rgba(255, 255, 255, 0.75)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(0, 0, 0, 0.06)',
+                },
+              ]}
+              onPress={() => setProfileModalVisible(true)}
+              activeOpacity={0.85}
+            >
+              <View style={styles.greetingLeft}>
+                <View
+                  style={[
+                    styles.greetingAvatarMini,
+                    { backgroundColor: isDark ? '#FFB45F' : colors.c1 },
+                  ]}
+                >
+                  <Text style={styles.greetingAvatarMiniText}>
+                    {isAuthenticated && user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                  </Text>
+                </View>
+                <View>
+                  <Text style={[styles.greetingSubtext, { color: themeColors.textSecondary }]}>
+                    Welcome back,
+                  </Text>
+                  <Text style={[styles.greetingName, { color: themeColors.textPrimary }]}>
+                    {isAuthenticated && user?.name ? user.name : 'Mindful Scroller'}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.greetingRight}>
+                <View
+                  style={[
+                    styles.streakBadge,
+                    { backgroundColor: isDark ? 'rgba(255, 107, 0, 0.18)' : 'rgba(255, 107, 0, 0.12)' },
+                  ]}
+                >
+                  <Icon name="flame" size={14} color="#FF6B00" />
+                  <Text style={styles.streakBadgeText}>
+                    {streaks?.currentStreak || 1}d Streak
+                  </Text>
+                </View>
+                <Icon name="chevronRight" size={15} color={themeColors.textSecondary} />
+              </View>
+            </TouchableOpacity>
 
             {/* Center Section: Hero Mascot, Bold Counter & App Pills */}
             <View style={styles.heroCenter}>
@@ -272,38 +365,71 @@ export const DashboardScreen: React.FC = () => {
               <Animated.Text
                 style={[
                   styles.heroCounterNumber,
-                  { transform: [{ scale: counterScale }] },
+                  {
+                    color: themeColors.textPrimary,
+                    transform: [{ scale: counterScale }],
+                  },
                 ]}
               >
                 {totalReels}
               </Animated.Text>
 
               {/* Subtitle */}
-              <Text style={styles.heroSubtitle}>Reels Scrolled Today</Text>
+              <Text style={[styles.heroSubtitle, { color: themeColors.textSecondary }]}>
+                Reels Scrolled Today
+              </Text>
 
               {/* App Pills Row with Branded Favicons */}
               <View style={styles.appPillsRow}>
                 {/* Instagram Favicon Pill (shows by default or with count) */}
-                <View style={styles.appPill}>
+                <View
+                  style={[
+                    styles.appPill,
+                    {
+                      backgroundColor: isDark ? 'rgba(0, 0, 0, 0.28)' : 'rgba(0, 0, 0, 0.06)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.12)',
+                    },
+                  ]}
+                >
                   <Icon name="instagramFavicon" size={22} />
-                  <Text style={styles.appPillCount}>
+                  <Text style={[styles.appPillCount, { color: themeColors.textPrimary }]}>
                     {instagramCount > 0 ? instagramCount : totalReels}
                   </Text>
                 </View>
 
                 {/* YouTube Shorts Favicon Pill (if active) */}
                 {youtubeCount > 0 && (
-                  <View style={styles.appPill}>
+                  <View
+                    style={[
+                      styles.appPill,
+                      {
+                        backgroundColor: isDark ? 'rgba(0, 0, 0, 0.28)' : 'rgba(0, 0, 0, 0.06)',
+                        borderColor: isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.12)',
+                      },
+                    ]}
+                  >
                     <Icon name="youtubeFavicon" size={22} />
-                    <Text style={styles.appPillCount}>{youtubeCount}</Text>
+                    <Text style={[styles.appPillCount, { color: themeColors.textPrimary }]}>
+                      {youtubeCount}
+                    </Text>
                   </View>
                 )}
 
                 {/* Facebook Favicon Pill (if active) */}
                 {facebookCount > 0 && (
-                  <View style={styles.appPill}>
+                  <View
+                    style={[
+                      styles.appPill,
+                      {
+                        backgroundColor: isDark ? 'rgba(0, 0, 0, 0.28)' : 'rgba(0, 0, 0, 0.06)',
+                        borderColor: isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.12)',
+                      },
+                    ]}
+                  >
                     <Icon name="facebookFavicon" size={22} />
-                    <Text style={styles.appPillCount}>{facebookCount}</Text>
+                    <Text style={[styles.appPillCount, { color: themeColors.textPrimary }]}>
+                      {facebookCount}
+                    </Text>
                   </View>
                 )}
               </View>
@@ -355,39 +481,53 @@ export const DashboardScreen: React.FC = () => {
             activeOpacity={1}
             onPress={() => setHelpModalVisible(false)}
           >
-            <View style={styles.helpModalCard}>
+            <View
+              style={[
+                styles.helpModalCard,
+                {
+                  backgroundColor: isDark ? '#1C1526' : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.12)',
+                },
+              ]}
+            >
               <View style={styles.helpModalHeader}>
-                <Text style={styles.helpModalTitle}>Need Help?</Text>
+                <Text style={[styles.helpModalTitle, { color: themeColors.textPrimary }]}>Need Help?</Text>
                 <TouchableOpacity onPress={() => setHelpModalVisible(false)}>
-                  <Text style={styles.closeModalText}>✕</Text>
+                  <Text style={[styles.closeModalText, { color: themeColors.textSecondary }]}>✕</Text>
                 </TouchableOpacity>
               </View>
 
               <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
                 <View style={styles.faqItem}>
-                  <Text style={styles.faqQuestion}>How does BRAINUSE count reels?</Text>
-                  <Text style={styles.faqAnswer}>
+                  <Text style={[styles.faqQuestion, { color: themeColors.textPrimary }]}>
+                    How does BRAINUSE count reels?
+                  </Text>
+                  <Text style={[styles.faqAnswer, { color: themeColors.textSecondary }]}>
                     Using the Android Accessibility Service, BRAINUSE detects swipe gestures in Instagram, YouTube Shorts, and Facebook. No personal data, passwords, or messages are ever read.
                   </Text>
                 </View>
 
                 <View style={styles.faqItem}>
-                  <Text style={styles.faqQuestion}>Counter not updating?</Text>
-                  <Text style={styles.faqAnswer}>
+                  <Text style={[styles.faqQuestion, { color: themeColors.textPrimary }]}>
+                    Counter not updating?
+                  </Text>
+                  <Text style={[styles.faqAnswer, { color: themeColors.textSecondary }]}>
                     Make sure Accessibility & Overlay permissions are turned on in your phone settings. You can re-enable them anytime from the Settings tab.
                   </Text>
                 </View>
 
                 <View style={styles.faqItem}>
-                  <Text style={styles.faqQuestion}>How to add the Home Screen Widget?</Text>
-                  <Text style={styles.faqAnswer}>
+                  <Text style={[styles.faqQuestion, { color: themeColors.textPrimary }]}>
+                    How to add the Home Screen Widget?
+                  </Text>
+                  <Text style={[styles.faqAnswer, { color: themeColors.textSecondary }]}>
                     Touch & hold any empty space on your phone's Home Screen, tap "Widgets", and drag BRAINUSE to your screen.
                   </Text>
                 </View>
               </ScrollView>
 
               <TouchableOpacity
-                style={styles.helpActionBtn}
+                style={[styles.helpActionBtn, { backgroundColor: themeColors.primary }]}
                 onPress={() => setHelpModalVisible(false)}
                 activeOpacity={0.85}
               >
@@ -411,37 +551,53 @@ export const DashboardScreen: React.FC = () => {
             activeOpacity={1}
             onPress={() => setProModalVisible(false)}
           >
-            <View style={styles.helpModalCard}>
+            <View
+              style={[
+                styles.helpModalCard,
+                {
+                  backgroundColor: isDark ? '#1C1526' : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.12)',
+                },
+              ]}
+            >
               <View style={styles.proHeaderRow}>
                 <View style={styles.proBigBadge}>
                   <Text style={styles.proBigBadgeText}>PRO</Text>
                 </View>
-                <Text style={styles.proHeading}>BRAINUSE Premium</Text>
+                <Text style={[styles.proHeading, { color: themeColors.textPrimary }]}>BRAINUSE Premium</Text>
               </View>
 
               <Text style={styles.proSpecialPrice}>
                 Special Launch Offer: 70% Off
               </Text>
-              <Text style={styles.proTimerNote}>
+              <Text style={[styles.proTimerNote, { color: themeColors.textSecondary }]}>
                 Offer expires in: {formatTimer(timeLeft)}
               </Text>
 
               <View style={styles.proFeatureList}>
                 <View style={styles.proFeatureRow}>
                   <Text style={styles.featureCheck}>✓</Text>
-                  <Text style={styles.featureText}>Custom Daily Reel Limits & Alarms</Text>
+                  <Text style={[styles.featureText, { color: themeColors.textPrimary }]}>
+                    Custom Daily Reel Limits & Alarms
+                  </Text>
                 </View>
                 <View style={styles.proFeatureRow}>
                   <Text style={styles.featureCheck}>✓</Text>
-                  <Text style={styles.featureText}>Unlimited Streak Shield & Recovery</Text>
+                  <Text style={[styles.featureText, { color: themeColors.textPrimary }]}>
+                    Unlimited Streak Shield & Recovery
+                  </Text>
                 </View>
                 <View style={styles.proFeatureRow}>
                   <Text style={styles.featureCheck}>✓</Text>
-                  <Text style={styles.featureText}>Exclusive Animated Brain Avatars</Text>
+                  <Text style={[styles.featureText, { color: themeColors.textPrimary }]}>
+                    Exclusive Animated Brain Avatars
+                  </Text>
                 </View>
                 <View style={styles.proFeatureRow}>
                   <Text style={styles.featureCheck}>✓</Text>
-                  <Text style={styles.featureText}>Advanced Weekly & Monthly Analytics</Text>
+                  <Text style={[styles.featureText, { color: themeColors.textPrimary }]}>
+                    Advanced Weekly & Monthly Analytics
+                  </Text>
                 </View>
               </View>
 
@@ -452,6 +608,254 @@ export const DashboardScreen: React.FC = () => {
               >
                 <Text style={styles.claimOfferBtnText}>Claim 70% Off Now</Text>
               </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
+        </Modal>
+
+        {/* ───────────────────────────────────────────────────────────── */}
+        {/* MODAL 3: User Profile & Account Modal                         */}
+        {/* ───────────────────────────────────────────────────────────── */}
+        <Modal
+          visible={profileModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setProfileModalVisible(false)}
+        >
+          <TouchableOpacity
+            style={styles.modalOverlay}
+            activeOpacity={1}
+            onPress={() => setProfileModalVisible(false)}
+          >
+            <View
+              style={[
+                styles.profileModalCard,
+                {
+                  backgroundColor: isDark ? '#1C1526' : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.12)',
+                },
+              ]}
+            >
+              {/* Profile Header */}
+              <View style={styles.profileModalHeader}>
+                <Text style={[styles.profileModalTitle, { color: themeColors.textPrimary }]}>
+                  My Profile
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setProfileModalVisible(false)}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Text style={[styles.closeModalText, { color: themeColors.textSecondary }]}>✕</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* User Info Avatar Banner */}
+              <View style={styles.profileUserBanner}>
+                <View
+                  style={[
+                    styles.profileLargeAvatar,
+                    {
+                      backgroundColor: isDark ? 'rgba(255, 180, 95, 0.22)' : 'rgba(244, 63, 111, 0.15)',
+                      borderColor: isDark ? '#FFB45F' : colors.c1,
+                    },
+                  ]}
+                >
+                  {isAuthenticated && user?.name ? (
+                    <Text style={[styles.profileLargeAvatarText, { color: isDark ? '#FFB45F' : colors.c1 }]}>
+                      {user.name.charAt(0).toUpperCase()}
+                    </Text>
+                  ) : (
+                    <Icon name="user" size={32} color={isDark ? '#FFB45F' : colors.c1} />
+                  )}
+                </View>
+
+                <Text style={[styles.profileDisplayName, { color: themeColors.textPrimary }]}>
+                  {isAuthenticated && user?.name ? user.name : 'Guest User'}
+                </Text>
+                <Text style={[styles.profileDisplayEmail, { color: themeColors.textSecondary }]}>
+                  {isAuthenticated && user?.email ? user.email : 'Local Session Only'}
+                </Text>
+
+                <View
+                  style={[
+                    styles.profileStatusBadge,
+                    {
+                      backgroundColor: isAuthenticated
+                        ? 'rgba(74, 222, 128, 0.16)'
+                        : 'rgba(255, 180, 95, 0.16)',
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.statusDotMini,
+                      { backgroundColor: isAuthenticated ? '#4ADE80' : '#FFB45F' },
+                    ]}
+                  />
+                  <Text
+                    style={[
+                      styles.profileStatusBadgeText,
+                      { color: isAuthenticated ? '#4ADE80' : '#FFB45F' },
+                    ]}
+                  >
+                    {isAuthenticated ? 'Cloud Synced' : 'Guest Mode'}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Profile Quick Stats Row */}
+              <View
+                style={[
+                  styles.profileStatsRow,
+                  {
+                    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.32)' : 'rgba(0, 0, 0, 0.04)',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                  },
+                ]}
+              >
+                <View style={styles.profileStatItem}>
+                  <Text style={[styles.profileStatNumber, { color: themeColors.textPrimary }]}>
+                    {totalReels}
+                  </Text>
+                  <Text style={[styles.profileStatLabel, { color: themeColors.textSecondary }]}>
+                    Today
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.profileStatDivider,
+                    { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' },
+                  ]}
+                />
+                <View style={styles.profileStatItem}>
+                  <Text style={[styles.profileStatNumber, { color: '#FF6B00' }]}>
+                    {streaks?.currentStreak || 1}
+                  </Text>
+                  <Text style={[styles.profileStatLabel, { color: themeColors.textSecondary }]}>
+                    Streak Days
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.profileStatDivider,
+                    { backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)' },
+                  ]}
+                />
+                <View style={styles.profileStatItem}>
+                  <Text style={[styles.profileStatNumber, { color: '#4ADE80' }]}>
+                    {dailyLimit}
+                  </Text>
+                  <Text style={[styles.profileStatLabel, { color: themeColors.textSecondary }]}>
+                    Limit Goal
+                  </Text>
+                </View>
+              </View>
+
+              {/* Profile Action List */}
+              <View style={styles.profileActionsList}>
+                {/* Go to Settings */}
+                <TouchableOpacity
+                  style={[
+                    styles.profileActionItem,
+                    {
+                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.03)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                    },
+                  ]}
+                  onPress={() => {
+                    setProfileModalVisible(false);
+                    (navigation as any).navigate('Settings');
+                  }}
+                  activeOpacity={0.75}
+                >
+                  <View style={styles.profileActionLeft}>
+                    <View style={[styles.profileActionIconBox, { backgroundColor: 'rgba(124, 58, 237, 0.18)' }]}>
+                      <Icon name="settings" size={17} color="#A78BFA" />
+                    </View>
+                    <View>
+                      <Text style={[styles.profileActionTitle, { color: themeColors.textPrimary }]}>
+                        Settings & Preferences
+                      </Text>
+                      <Text style={[styles.profileActionSubtitle, { color: themeColors.textSecondary }]}>
+                        App limits, overlay & tracking
+                      </Text>
+                    </View>
+                  </View>
+                  <Icon name="chevronRight" size={15} color={themeColors.textSecondary} />
+                </TouchableOpacity>
+
+                {/* Theme Toggle Quick Action */}
+                <View
+                  style={[
+                    styles.profileActionItem,
+                    {
+                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.03)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
+                    },
+                  ]}
+                >
+                  <View style={styles.profileActionLeft}>
+                    <View
+                      style={[
+                        styles.profileActionIconBox,
+                        { backgroundColor: 'rgba(255, 180, 95, 0.18)' },
+                      ]}
+                    >
+                      <Icon name={isDark ? 'moon' : 'sun'} size={17} color={isDark ? '#FFB45F' : colors.c1} />
+                    </View>
+                    <View>
+                      <Text style={[styles.profileActionTitle, { color: themeColors.textPrimary }]}>
+                        {isDark ? 'Dark Theme' : 'Light Theme'}
+                      </Text>
+                      <Text style={[styles.profileActionSubtitle, { color: themeColors.textSecondary }]}>
+                        Tap switch to change appearance
+                      </Text>
+                    </View>
+                  </View>
+                  <Switch
+                    value={isDark}
+                    onValueChange={toggleTheme}
+                    trackColor={{ false: 'rgba(255,255,255,0.18)', true: colors.c1 }}
+                    thumbColor="#FFFFFF"
+                  />
+                </View>
+
+                {/* Sign In or Sign Out Button */}
+                {isAuthenticated ? (
+                  <TouchableOpacity
+                    style={[styles.profileSignOutBtn, { borderColor: 'rgba(239, 68, 68, 0.4)' }]}
+                    onPress={() => {
+                      setProfileModalVisible(false);
+                      Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+                        { text: 'Cancel', style: 'cancel' },
+                        {
+                          text: 'Sign Out',
+                          style: 'destructive',
+                          onPress: async () => {
+                            await logout();
+                            (navigation as any).replace('Auth');
+                          },
+                        },
+                      ]);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Icon name="logout" size={16} color="#EF4444" />
+                    <Text style={styles.profileSignOutText}>Sign Out</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.profileSignInBtn, { backgroundColor: themeColors.primary }]}
+                    onPress={() => {
+                      setProfileModalVisible(false);
+                      (navigation as any).navigate('Login');
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    <Icon name="user" size={16} color="#FFFFFF" />
+                    <Text style={styles.profileSignInText}>Sign In / Register</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             </View>
           </TouchableOpacity>
         </Modal>
@@ -512,21 +916,114 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
+  topRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   helpPill: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(0, 0, 0, 0.22)',
     borderRadius: 20,
-    paddingVertical: 7,
-    paddingHorizontal: 16,
-    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    gap: 5,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.35)',
   },
   helpPillText: {
     color: colors.white,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
+  },
+  profileAvatarBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  profileAvatarText: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  onlineBadge: {
+    position: 'absolute',
+    bottom: -1,
+    right: -1,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    backgroundColor: '#4ADE80',
+    borderWidth: 1.5,
+    borderColor: '#110714',
+  },
+
+  // ─────────────────────────────────────────────────────────────────
+  // USER GREETING ROW
+  // ─────────────────────────────────────────────────────────────────
+  userGreetingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginTop: 6,
+    marginBottom: 4,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  greetingLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  greetingAvatarMini: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  greetingAvatarMiniText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  greetingSubtext: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  greetingName: {
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: 0.2,
+  },
+  greetingRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  streakBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+  },
+  streakBadgeText: {
+    color: '#FF6B00',
+    fontSize: 12,
+    fontWeight: '800',
   },
 
   // ─────────────────────────────────────────────────────────────────
@@ -771,5 +1268,164 @@ const styles = StyleSheet.create({
     color: '#1E1B26',
     fontSize: 15,
     fontWeight: fontWeight.bold,
+  },
+
+  // ─────────────────────────────────────────────────────────────────
+  // USER PROFILE MODAL
+  // ─────────────────────────────────────────────────────────────────
+  profileModalCard: {
+    width: width * 0.9,
+    borderRadius: 24,
+    padding: spacing.lg,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  profileModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  profileModalTitle: {
+    fontSize: 18,
+    fontWeight: fontWeight.bold,
+  },
+  profileUserBanner: {
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  profileLargeAvatar: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  profileLargeAvatarText: {
+    fontSize: 28,
+    fontWeight: '900',
+  },
+  profileDisplayName: {
+    fontSize: 18,
+    fontWeight: '800',
+    marginBottom: 2,
+  },
+  profileDisplayEmail: {
+    fontSize: 13,
+    fontWeight: '500',
+    marginBottom: 8,
+  },
+  profileStatusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+  },
+  statusDotMini: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  profileStatusBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  profileStatsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderWidth: 1,
+    marginBottom: spacing.md,
+  },
+  profileStatItem: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  profileStatNumber: {
+    fontSize: 18,
+    fontWeight: '900',
+    marginBottom: 2,
+  },
+  profileStatLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  profileStatDivider: {
+    width: 1,
+    height: 24,
+  },
+  profileActionsList: {
+    gap: 10,
+  },
+  profileActionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+  },
+  profileActionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  profileActionIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profileActionTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 1,
+  },
+  profileActionSubtitle: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  profileSignOutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1.2,
+    borderRadius: borderRadius.full,
+    paddingVertical: 12,
+    marginTop: 6,
+  },
+  profileSignOutText: {
+    color: '#EF4444',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  profileSignInBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: borderRadius.full,
+    paddingVertical: 13,
+    marginTop: 6,
+  },
+  profileSignInText: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '700',
   },
 });

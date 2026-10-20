@@ -13,12 +13,13 @@ import { ChartCard } from '../components/ChartCard';
 import { StatCard } from '../components/StatCard';
 import { AppBackground } from '../components/AppBackground';
 import { Icon } from '../components/Icon';
-import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import { colors, useTheme, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 import { formatDuration, formatDateShort, daysAgo, getTodayStr } from '../utils/format';
 
 type RangeOption = 'day' | 'week' | 'month';
 
 export const AnalyticsScreen: React.FC = () => {
+  const { colors, isDark } = useTheme();
   const { streaks, rangeStats, fetchSummary, fetchStreaks, fetchRangeStats, isLoading } =
     useStatsStore();
   const [selectedRange, setSelectedRange] = useState<RangeOption>('week');
@@ -88,17 +89,33 @@ export const AnalyticsScreen: React.FC = () => {
           </View>
 
           {/* Range Selector */}
-          <View style={styles.rangeSelector}>
+          <View
+            style={[
+              styles.rangeSelector,
+              {
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.28)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.45)',
+              },
+            ]}
+          >
             {(['day', 'week', 'month'] as RangeOption[]).map((r) => (
               <TouchableOpacity
                 key={r}
-                style={[styles.rangeTab, selectedRange === r && styles.rangeTabActive]}
+                style={[
+                  styles.rangeTab,
+                  selectedRange === r && [
+                    styles.rangeTabActive,
+                    { backgroundColor: isDark ? colors.c1 : colors.white },
+                  ],
+                ]}
                 onPress={() => setSelectedRange(r)}
               >
                 <Text
                   style={[
                     styles.rangeTabText,
-                    selectedRange === r && styles.rangeTabTextActive,
+                    selectedRange === r && {
+                      color: isDark ? colors.white : colors.c1,
+                    },
                   ]}
                 >
                   {r === 'day' ? 'Today' : r === 'week' ? 'Past 7 Days' : 'Past 30 Days'}
@@ -170,21 +187,29 @@ export const AnalyticsScreen: React.FC = () => {
               />
 
               {/* Summary Insights */}
-              <View style={styles.insightsCard}>
+              <View
+                style={[
+                  styles.insightsCard,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: colors.borderCard,
+                  },
+                ]}
+              >
                 <View style={styles.insightsHeader}>
                   <Icon name="bolt" size={16} color={colors.c1} strokeWidth={2.4} />
                   <Text style={styles.insightsTitle}>Performance Insights</Text>
                 </View>
-                <Text style={styles.insightsBody}>
-                  • You average <Text style={styles.bold}>{avgReelsPerDay} reels</Text> every day in
+                <Text style={[styles.insightsBody, { color: colors.textSecondary }]}>
+                  • You average <Text style={[styles.bold, { color: colors.textPrimary }]}>{avgReelsPerDay} reels</Text> every day in
                   this timeframe.{'\n'}
-                  • <Text style={styles.bold}>{mostUsedApp}</Text> accounts for{' '}
+                  • <Text style={[styles.bold, { color: colors.textPrimary }]}>{mostUsedApp}</Text> accounts for{' '}
                   {totalReelsInRange > 0
                     ? Math.round((mostUsedCount / totalReelsInRange) * 100)
                     : 0}
                   % of your total video consumption.{'\n'}
                   • Active tracking across{' '}
-                  <Text style={styles.bold}>{streaks?.totalActiveDays || 0} days</Text> recorded on
+                  <Text style={[styles.bold, { color: colors.textPrimary }]}>{streaks?.totalActiveDays || 0} days</Text> recorded on
                   this device.
                 </Text>
               </View>
