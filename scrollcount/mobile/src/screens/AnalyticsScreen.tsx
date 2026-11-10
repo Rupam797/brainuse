@@ -84,8 +84,8 @@ export const AnalyticsScreen: React.FC = () => {
         <ScrollView contentContainerStyle={styles.container}>
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>Usage Analytics</Text>
-            <Text style={styles.subtitle}>Detailed view of your scrolling habits</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Usage Analytics</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Detailed view of your scrolling habits</Text>
           </View>
 
           {/* Range Selector */}
@@ -93,8 +93,8 @@ export const AnalyticsScreen: React.FC = () => {
             style={[
               styles.rangeSelector,
               {
-                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.28)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.45)',
+                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F5F3EF',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : '#E8E5DF',
               },
             ]}
           >
@@ -105,7 +105,7 @@ export const AnalyticsScreen: React.FC = () => {
                   styles.rangeTab,
                   selectedRange === r && [
                     styles.rangeTabActive,
-                    { backgroundColor: isDark ? colors.c1 : colors.white },
+                    { backgroundColor: isDark ? colors.c1 : '#FFFFFF' },
                   ],
                 ]}
                 onPress={() => setSelectedRange(r)}
@@ -113,9 +113,7 @@ export const AnalyticsScreen: React.FC = () => {
                 <Text
                   style={[
                     styles.rangeTabText,
-                    selectedRange === r && {
-                      color: isDark ? colors.white : colors.c1,
-                    },
+                    { color: selectedRange === r ? (isDark ? '#FFFFFF' : colors.c1) : colors.textSecondary },
                   ]}
                 >
                   {r === 'day' ? 'Today' : r === 'week' ? 'Past 7 Days' : 'Past 30 Days'}
@@ -126,7 +124,7 @@ export const AnalyticsScreen: React.FC = () => {
 
           {isLoading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={colors.white} />
+              <ActivityIndicator size="large" color={colors.primary} />
             </View>
           ) : (
             <>

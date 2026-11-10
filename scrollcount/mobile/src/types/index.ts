@@ -73,6 +73,8 @@ export interface PermissionStatus {
 
 // ─── Settings Types ──────────────────────────────────────────────────
 
+export type ThemePreference = 'system' | 'light' | 'dark';
+
 export interface AppSettings {
   trackedApps: {
     instagram: boolean;
@@ -81,7 +83,8 @@ export interface AppSettings {
   };
   dailyLimitGoal: number; // in reels
   overlayEnabled: boolean;
-  darkMode: boolean;
+  darkMode: boolean;         // legacy — kept for backward compat (derived from themePreference)
+  themePreference: ThemePreference; // 'system' | 'light' | 'dark'
 }
 
 // ─── Navigation Types ────────────────────────────────────────────────

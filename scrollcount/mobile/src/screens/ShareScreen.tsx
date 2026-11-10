@@ -405,13 +405,13 @@ export const ShareScreen: React.FC = () => {
           <View style={styles.header}>
             <View style={styles.headerTop}>
               <View>
-                <Text style={[styles.title, { color: themeColors.textLight }]}>
+                <Text style={[styles.title, { color: themeColors.textPrimary }]}>
                   ⚔️ Battle
                 </Text>
                 <Text
                   style={[
                     styles.subtitle,
-                    { color: themeColors.textLightSecondary },
+                    { color: themeColors.textSecondary },
                   ]}
                 >
                   See who's the biggest reel addict
@@ -423,14 +423,18 @@ export const ShareScreen: React.FC = () => {
                   {
                     backgroundColor: isDark
                       ? 'rgba(255, 255, 255, 0.12)'
-                      : 'rgba(255, 255, 255, 0.25)',
+                      : '#F5F3EF',
+                    borderColor: isDark
+                      ? 'rgba(255, 255, 255, 0.18)'
+                      : '#E8E5DF',
+                    borderWidth: 1,
                   },
                 ]}
                 onPress={() => setShowAddModal(true)}
                 activeOpacity={0.7}
               >
-                <Icon name="user" size={16} color="#FFF" />
-                <Text style={styles.addBtnText}>Add</Text>
+                <Icon name="user" size={16} color={themeColors.textPrimary} />
+                <Text style={[styles.addBtnText, { color: themeColors.textPrimary }]}>Add</Text>
               </TouchableOpacity>
             </View>
           </View>

@@ -19,12 +19,13 @@ import { statsApi } from '../api/stats';
 import { AppBackground } from '../components/AppBackground';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { useTheme, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import type { ThemePreference } from '../types';
 import { Icon } from '../components/Icon';
 import { SocialLinks } from '../components/SocialLinks';
 
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { colors, isDark, toggleTheme } = useTheme();
+  const { colors, isDark, themePreference, setThemePreference } = useTheme();
   const { settings, toggleAppTracking, toggleOverlay, setDailyLimit } = useSettingsStore();
   const { user, isAuthenticated, logout } = useAuthStore();
   const [goalInput, setGoalInput] = useState(settings.dailyLimitGoal.toString());
@@ -130,9 +131,10 @@ export const SettingsScreen: React.FC = () => {
             </View>
           )}
 
-          {/* Section: Appearance (Dark / Light Mode Toggle) */}
+          {/* Section: Appearance (System / Light / Dark) */}
           <Text style={sectionHeaderStyle}>APPEARANCE</Text>
           <View style={cardStyle}>
+            {/* Descriptive row */}
             <View style={styles.row}>
               <View style={styles.rowLabelGroup}>
                 <View
@@ -149,20 +151,64 @@ export const SettingsScreen: React.FC = () => {
                   />
                 </View>
                 <View>
-                  <Text style={titleStyle}>
-                    {isDark ? 'Dark Theme' : 'Light Theme'}
-                  </Text>
+                  <Text style={titleStyle}>App Theme</Text>
                   <Text style={subtitleStyle}>
-                    {isDark ? 'Obsidian midnight active' : 'Sunset daylight active'}
+                    {themePreference === 'system'
+                      ? 'Following your device theme'
+                      : themePreference === 'dark'
+                      ? 'Obsidian midnight active'
+                      : 'Warm ivory daylight active'}
                   </Text>
                 </View>
               </View>
-              <Switch
-                value={isDark}
-                onValueChange={toggleTheme}
-                trackColor={{ false: 'rgba(255,255,255,0.18)', true: colors.c1 }}
-                thumbColor={colors.white}
-              />
+            </View>
+
+            {/* 3-option segmented control */}
+            <View style={[
+              styles.themeSegment,
+              { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#F5F3EF', borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#E8E5DF' }
+            ]}>
+              {(
+                [
+                  { pref: 'system' as ThemePreference, label: '⚙ System' },
+                  { pref: 'light'  as ThemePreference, label: '☀ Light'  },
+                  { pref: 'dark'   as ThemePreference, label: '🌙 Dark'   },
+                ] as { pref: ThemePreference; label: string }[]
+              ).map(({ pref, label }) => {
+                const active = themePreference === pref;
+                return (
+                  <TouchableOpacity
+                    key={pref}
+                    style={[
+                      styles.themeSegmentBtn,
+                      active && {
+                        backgroundColor: isDark ? '#1E0D22' : '#FFFFFF',
+                        borderColor: active ? colors.c1 : 'transparent',
+                        borderWidth: 1.5,
+                        shadowColor: '#000',
+                        shadowOffset: { width: 0, height: 1 },
+                        shadowOpacity: 0.1,
+                        shadowRadius: 3,
+                        elevation: 2,
+                      },
+                    ]}
+                    onPress={() => setThemePreference(pref)}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.themeSegmentText,
+                        {
+                          color: active ? colors.c1 : colors.textSecondary,
+                          fontWeight: active ? '800' : '500',
+                        },
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
 
@@ -595,5 +641,26 @@ const styles = StyleSheet.create({
     color: '#F43F6F',
     fontSize: fontSize.sm,
     fontWeight: fontWeight.bold,
+  },
+
+  // ── Theme Segmented Control ─────────────────────────────────────
+  themeSegment: {
+    flexDirection: 'row',
+    borderRadius: borderRadius.md,
+    padding: 4,
+    marginTop: 10,
+    gap: 4,
+    borderWidth: 1,
+  },
+  themeSegmentBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: borderRadius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  themeSegmentText: {
+    fontSize: fontSize.xs,
+    letterSpacing: 0.2,
   },
 });

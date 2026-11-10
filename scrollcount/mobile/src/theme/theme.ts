@@ -1,24 +1,27 @@
+import { useColorScheme } from 'react-native';
 import { useSettingsStore } from '../store/useSettingsStore';
+import type { ThemePreference } from '../types';
 
 // ── User's Custom Sunset & Brand Colors (Constant) ──────────────────
 export const brandColors = {
-  c1: '#F43F6F',
-  c2: '#FF5A4F',
-  c3: '#FF7A45',
-  c4: '#FF9A55',
-  c5: '#FFB45F',
+  c1: '#C0503B',
+  c2: '#C8533C',
+  c3: '#D9654C',
+  c4: '#E57368',
+  c5: '#FBEBE6',
   white: '#FFFFFF',
 
-  primary: '#F43F6F',
-  primaryLight: '#FF7A45',
-  primaryDark: '#D82658',
+  primary: '#C0503B',
+  primaryLight: '#FBEBE6',
+  primaryDark: '#9E3926',
 
-  accent: '#FFB45F',
-  accentLight: '#FFCA85',
-  accentWarm: '#FF5A4F',
+  accent: '#C0503B',
+  accentLight: '#F9ECE7',
+  accentWarm: '#D9654C',
 
   // Status
-  success: '#10B981',
+  success: '#3B6B4C',
+  successLight: '#EBF5ED',
   warning: '#F59E0B',
   error: '#EF4444',
 
@@ -31,7 +34,7 @@ export const brandColors = {
   ytDarkRed: '#CC0000',
 };
 
-// ── Dark Theme (Default) ──────────────────────────────────────────
+// ── Dark Theme ───────────────────────────────────────────────────────
 export const darkColors = {
   ...brandColors,
   isDark: true,
@@ -84,62 +87,60 @@ export const darkColors = {
   overlay: 'rgba(0, 0, 0, 0.65)',
 };
 
-// ── Light Theme ───────────────────────────────────────────────────
+// ── Light Theme (Warm Ivory / Terracotta Aesthetic) ──────────────────
 export const lightColors = {
   ...brandColors,
   isDark: false,
 
-  // Warm Sunset Gradient ending in light tint
   bgGradient: [
-    '#F43F6F',
-    '#FF5A4F',
-    '#FF7A45',
-    '#FF9A55',
-    '#FFB45F',
-    '#FFF8F5',
+    '#FAF8F5',
+    '#FAF8F5',
+    '#FAF8F5',
+    '#FAF8F5',
+    '#FAF8F5',
   ] as const,
 
-  bgDark: '#17141D',
-  bgLight: '#FFFBF8',
-  bgSolid: '#FFF8F5',
+  bgDark: '#FAF8F5',
+  bgLight: '#FAF8F5',
+  bgSolid: '#FAF8F5',
 
   // Cards & Surfaces
-  bgCard: 'rgba(255, 255, 255, 0.92)',
+  bgCard: '#FFFFFF',
   bgCardSolid: '#FFFFFF',
-  bgCardLight: 'rgba(255, 255, 255, 0.80)',
+  bgCardLight: '#FBF9F6',
   bgCardDay: '#FFFFFF',
-  card: 'rgba(255, 255, 255, 0.92)',
+  card: '#FFFFFF',
   cardSolid: '#FFFFFF',
 
-  // Frosted Glass
-  glassCard: 'rgba(255, 255, 255, 0.88)',
-  glassHeader: 'rgba(244, 63, 111, 0.95)',
-  glassPill: 'rgba(255, 255, 255, 0.25)',
+  // Frosted Glass & Accents
+  glassCard: '#FFFFFF',
+  glassHeader: 'rgba(250, 248, 245, 0.95)',
+  glassPill: '#FBEBE6',
 
   // Typography
-  textPrimary: '#1E1B26',
-  textSecondary: '#6B6275',
+  textPrimary: '#1E2022',
+  textSecondary: '#6B7280',
   textLight: '#FFFFFF',
   textLightSecondary: 'rgba(255, 255, 255, 0.85)',
-  textDark: '#1E293B',
-  textMuted: '#9E94A8',
+  textDark: '#1E2022',
+  textMuted: '#9CA3AF',
 
   // Borders & Dividers
-  border: 'rgba(255, 255, 255, 0.55)',
-  borderLight: 'rgba(0, 0, 0, 0.08)',
-  borderCard: 'rgba(255, 255, 255, 0.85)',
-  divider: 'rgba(0, 0, 0, 0.08)',
+  border: '#F0ECE4',
+  borderLight: 'rgba(0, 0, 0, 0.05)',
+  borderCard: '#F0ECE4',
+  divider: '#F0ECE4',
 
   // Inputs & Controls
   inputBg: '#FFFFFF',
-  inputBorder: 'rgba(0, 0, 0, 0.12)',
+  inputBorder: '#E8E5DF',
   tabBarBg: '#FFFFFF',
-  tabBarBorder: 'rgba(0, 0, 0, 0.08)',
-  overlay: 'rgba(0, 0, 0, 0.40)',
+  tabBarBorder: '#F0ECE4',
+  overlay: 'rgba(0, 0, 0, 0.45)',
 };
 
-// Default static colors fallback (defaults to Dark Mode as requested)
-export const colors = darkColors;
+// Default fallback export (used in static StyleSheet contexts)
+export const colors = lightColors;
 
 export const spacing = {
   xs: 4,
@@ -182,20 +183,44 @@ export const getThemeColors = (mode: ThemeMode) =>
 
 /**
  * Reactive Theme Hook
- * Subscribes to the dark mode setting from useSettingsStore
+ *
+ * - 'system'  → follows the device's OS dark/light preference
+ * - 'dark'    → always dark, regardless of OS setting
+ * - 'light'   → always light, regardless of OS setting
+ *
+ * The user's choice is persisted in useSettingsStore (AsyncStorage).
  */
 export const useTheme = () => {
-  const isDark = useSettingsStore((state) => state.settings.darkMode);
+  const themePreference: ThemePreference = useSettingsStore(
+    (state) => state.settings.themePreference ?? 'system',
+  );
   const toggleDarkMode = useSettingsStore((state) => state.toggleDarkMode);
+  const setThemePreference = useSettingsStore((state) => state.setThemePreference);
   const setDarkMode = useSettingsStore((state) => state.setDarkMode);
+
+  // Read the actual OS scheme (updates live when user changes OS setting)
+  const systemScheme = useColorScheme(); // 'dark' | 'light' | null | undefined
+
+  // Resolve effective isDark:
+  //   'system' → follow OS (default to light if OS returns null)
+  //   'dark'   → always true
+  //   'light'  → always false
+  const isDark =
+    themePreference === 'dark'
+      ? true
+      : themePreference === 'light'
+      ? false
+      : systemScheme === 'dark'; // 'system'
 
   const activeColors = isDark ? darkColors : lightColors;
 
   return {
     isDark,
+    themePreference,
     colors: activeColors,
     toggleTheme: toggleDarkMode,
     setDarkMode,
+    setThemePreference,
     spacing,
     borderRadius,
     fontSize,

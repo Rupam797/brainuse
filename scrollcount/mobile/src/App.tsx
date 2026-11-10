@@ -58,7 +58,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" backgroundColor={colors.c1} />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       <AppNavigator initialRouteName={initialRoute} />
     </SafeAreaProvider>
   );

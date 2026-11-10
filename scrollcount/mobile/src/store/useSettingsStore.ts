@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { AppSettings, PermissionStatus } from '../types';
+import type { AppSettings, PermissionStatus, ThemePreference } from '../types';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 
 interface SettingsState {
@@ -16,6 +16,7 @@ interface SettingsState {
   toggleOverlay: () => Promise<void>;
   toggleDarkMode: () => Promise<void>;
   setDarkMode: (enabled: boolean) => Promise<void>;
+  setThemePreference: (pref: ThemePreference) => Promise<void>;
 }
 
 const defaultSettings: AppSettings = {
@@ -26,7 +27,8 @@ const defaultSettings: AppSettings = {
   },
   dailyLimitGoal: 100,
   overlayEnabled: true,
-  darkMode: true,
+  darkMode: false,
+  themePreference: 'system', // Follow the device theme by default
 };
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
@@ -43,6 +45,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       const stored = await AsyncStorage.getItem('appSettings');
       if (stored) {
         const parsed = JSON.parse(stored);
+        // Migrate legacy: if no themePreference key, derive from darkMode
+        if (!parsed.themePreference) {
+          parsed.themePreference = parsed.darkMode ? 'dark' : 'system';
+        }
         set({ settings: { ...defaultSettings, ...parsed } });
         if (parsed.dailyLimitGoal) {
           ScrollCounterModule.setDailyLimitGoal(parsed.dailyLimitGoal);
@@ -100,12 +106,22 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     await get().updateSettings({ overlayEnabled: !current });
   },
 
+  /**
+   * Legacy toggle — cycles between light and dark only (no system).
+   * Prefer setThemePreference for full control.
+   */
   toggleDarkMode: async () => {
-    const current = get().settings.darkMode;
-    await get().updateSettings({ darkMode: !current });
+    const pref = get().settings.themePreference;
+    // If currently system/light → go dark; if dark → go light
+    const next: ThemePreference = pref === 'dark' ? 'light' : 'dark';
+    await get().setThemePreference(next);
   },
 
   setDarkMode: async (enabled: boolean) => {
-    await get().updateSettings({ darkMode: enabled });
+    await get().setThemePreference(enabled ? 'dark' : 'light');
+  },
+
+  setThemePreference: async (pref: ThemePreference) => {
+    await get().updateSettings({ themePreference: pref });
   },
 }));

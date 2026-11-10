@@ -8,21 +8,20 @@ import {
   Dimensions,
   Image,
   Alert,
+  StatusBar,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
-import { AppBackground } from '../components/AppBackground';
+import { BrandHeader } from '../components/BrandHeader';
 import ScrollCounterModule from '../native/ScrollCounterModule';
-import { useAuthStore } from '../store/useAuthStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
 
 const { width } = Dimensions.get('window');
 
 export const WidgetPromptScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { isAuthenticated } = useAuthStore();
   const { settings } = useSettingsStore();
   const [isAdding, setIsAdding] = useState(false);
 
@@ -41,7 +40,6 @@ export const WidgetPromptScreen: React.FC = () => {
           [{ text: 'Got It', onPress: handleNext }]
         );
       } else {
-        // Native pin prompt triggered
         setTimeout(() => {
           handleNext();
         }, 1200);
@@ -53,355 +51,352 @@ export const WidgetPromptScreen: React.FC = () => {
     }
   };
 
+  const dailyGoal = settings.dailyLimitGoal || 100;
+  const frameWidth = Math.min(width * 0.76, 290);
+
   return (
-    <AppBackground>
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.container}>
-          {/* Header Title */}
-          <View style={styles.headerSection}>
-            <Text style={styles.mainTitle}>
-              See your reel count{'\n'}instantly from your{'\n'}home screen.
-            </Text>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor="#FAF8F5"
+        translucent={Platform.OS === 'android'}
+      />
+      <View style={styles.container}>
+        {/* Brand Header */}
+        <BrandHeader />
+
+        <View style={styles.content}>
+          {/* Awareness Overline */}
+          <Text style={styles.overline}>SCROLL WITH AWARENESS</Text>
+
+          {/* Dual-Tone Title */}
+          <View style={styles.titleRow}>
+            <Text style={styles.titleDark}>Add a </Text>
+            <Text style={styles.titleAccent}>widget</Text>
           </View>
 
-          {/* Center Phone Mockup with Home Screen & Widget */}
-          <View style={styles.mockupContainer}>
-            <View style={styles.phoneOuterFrame}>
-              {/* Speaker / Camera Notch */}
-              <View style={styles.phoneTopNotch} />
+          {/* Subtitle */}
+          <Text style={styles.subtitle}>
+            Keep your reel count in sight and your streak going, right from your home screen.
+          </Text>
 
-              {/* Simulated Home Screen Wallpaper / Content */}
-              <View style={styles.homeScreenArea}>
-                {/* 2x2 Grid of App Placeholders & The Large BRAINUSE Widget */}
-                <View style={styles.homeRow}>
-                  {/* The BRAINUSE Home Screen Widget (2x2) */}
-                  <View style={styles.widgetCard}>
-                    {/* Top row: Circular progress ring & Sparkle badge */}
-                    <View style={styles.widgetTopRow}>
-                      <View style={styles.widgetRingWrapper}>
-                        <View style={styles.widgetRingOuter}>
-                          <Text style={styles.widgetRingCount}>37</Text>
-                          <Text style={styles.widgetRingSub}>
-                            of {settings.dailyLimitGoal || 100} reels{'\n'}today
-                          </Text>
-                        </View>
-                      </View>
+          {/* Home Screen Frame Mockup */}
+          <View style={[styles.phoneFrame, { width: frameWidth }]}>
+            {/* Top Notch / Speaker Bar */}
+            <View style={styles.phoneSpeakerBar} />
 
-                      {/* Sparkles decoration */}
-                      <View style={styles.sparklesColumn}>
-                        <Text style={styles.sparkleStar}>✦</Text>
-                        <Text style={styles.sparkleHeart}>💖</Text>
-                        <Text style={styles.sparkleGold}>✨</Text>
-                      </View>
+            {/* Widget Grid Layout */}
+            <View style={styles.gridContainer}>
+              <View style={styles.topRow}>
+                {/* 2x2 BRAINUSE Widget */}
+                <View style={styles.widgetCard}>
+                  {/* Top Row: Circular Counter & Sparkles */}
+                  <View style={styles.widgetTopRow}>
+                    <View style={styles.counterCircle}>
+                      <Text style={styles.counterNumber}>37</Text>
+                      <Text style={styles.counterLabel}>of {dailyGoal} reels{'\n'}today</Text>
                     </View>
 
-                    {/* Bottom row: Streak copy & Brain mascot */}
-                    <View style={styles.widgetBottomRow}>
-                      <View style={styles.widgetStreakInfo}>
-                        <Text style={styles.widgetStreakTitle}>Keep the{'\n'}streak! ✨</Text>
-                        <View style={styles.streakBadge}>
-                          <Text style={styles.widgetStreakDays}>🔥 3 days</Text>
-                        </View>
-                      </View>
-
-                      <View style={styles.widgetBrainWrapper}>
-                        <Image
-                          source={require('../brain_health/brain_1.png')}
-                          style={styles.widgetBrainImage}
-                          resizeMode="contain"
-                        />
-                      </View>
+                    <View style={styles.sparklesColumn}>
+                      <Text style={styles.sparkleOne}>✦</Text>
+                      <Text style={styles.sparkleTwo}>✦</Text>
                     </View>
                   </View>
 
-                  {/* 2 Squircle App Icons to the right of Widget */}
-                  <View style={styles.sideIconsColumn}>
-                    <View style={styles.appIconPlaceholder} />
-                    <View style={styles.appIconPlaceholder} />
+                  {/* Bottom Row: Streak & Brain Mascot */}
+                  <View style={styles.widgetBottomRow}>
+                    <View style={styles.streakInfo}>
+                      <Text style={styles.streakTitle}>Keep the{'\n'}streak!</Text>
+                      <View style={styles.streakBadgeRow}>
+                        <Text style={styles.flameIcon}>🔥</Text>
+                        <Text style={styles.streakDays}>3 days</Text>
+                      </View>
+                    </View>
+
+                    <Image
+                      source={require('../brain_health/brain_1.png')}
+                      style={styles.mascotImg}
+                      resizeMode="contain"
+                    />
                   </View>
                 </View>
 
-                {/* Lower Row of Placeholder App Icons */}
-                <View style={styles.bottomIconsRow}>
-                  <View style={styles.appIconPlaceholder} />
-                  <View style={styles.appIconPlaceholder} />
-                  <View style={styles.appIconPlaceholder} />
-                  <View style={styles.appIconPlaceholder} />
+                {/* Right Column: Placeholder App Icons */}
+                <View style={styles.rightAppsCol}>
+                  <View style={styles.appPlaceholder} />
+                  <View style={styles.appPlaceholder} />
                 </View>
+              </View>
 
-                {/* Dock bar at bottom */}
-                <View style={styles.dockBar}>
-                  <View style={styles.dockIcon} />
-                  <View style={styles.dockIcon} />
-                  <View style={styles.dockIcon} />
-                  <View style={styles.dockIcon} />
-                </View>
+              {/* Bottom Row: 4 Placeholder App Icons (Dock) */}
+              <View style={styles.bottomAppsRow}>
+                <View style={styles.dockAppPlaceholder} />
+                <View style={styles.dockAppPlaceholder} />
+                <View style={styles.dockAppPlaceholder} />
+                <View style={styles.dockAppPlaceholder} />
               </View>
             </View>
           </View>
 
-          {/* Bottom Action Buttons */}
-          <View style={styles.bottomSection}>
-            <TouchableOpacity
-              style={styles.addWidgetButton}
-              onPress={handleAddWidget}
-              activeOpacity={0.88}
-              disabled={isAdding}
-            >
-              <Text style={styles.addWidgetText}>
-                {isAdding ? 'Opening Widget...' : 'Add Widget'}
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.notNowButton}
-              onPress={handleNext}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.notNowText}>Not Now</Text>
-            </TouchableOpacity>
-          </View>
+          {/* Tagline below Mockup */}
+          <Text style={styles.tagline}>A little reminder. A more mindful day.</Text>
         </View>
-      </SafeAreaView>
-    </AppBackground>
+
+        {/* Bottom Actions */}
+        <View style={styles.bottomSection}>
+          <TouchableOpacity
+            style={styles.addWidgetBtn}
+            onPress={handleAddWidget}
+            activeOpacity={0.88}
+            disabled={isAdding}
+          >
+            <Text style={styles.addWidgetText}>Add Widget</Text>
+            <Text style={styles.plusIcon}>+</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.skipBtn}
+            onPress={handleNext}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.skipText}>Skip for now</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+    backgroundColor: '#FAF8F5',
   },
   container: {
     flex: 1,
-    paddingHorizontal: spacing.md,
+    backgroundColor: '#FAF8F5',
     justifyContent: 'space-between',
-    paddingVertical: spacing.md,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 36) : 4,
+    paddingBottom: Platform.OS === 'ios' ? 12 : 24,
   },
-  headerSection: {
-    paddingTop: spacing.md,
+  content: {
+    paddingHorizontal: 22,
+    alignItems: 'flex-start',
+    width: '100%',
+  },
+  overline: {
+    color: '#C0503B',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 2.2,
+    textTransform: 'uppercase',
+    marginBottom: 6,
+  },
+  titleRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    marginBottom: 8,
   },
-  mainTitle: {
-    color: colors.white,
-    fontSize: 27,
-    fontWeight: fontWeight.bold,
-    textAlign: 'center',
-    lineHeight: 35,
-    letterSpacing: -0.3,
-    textShadowColor: 'rgba(0, 0, 0, 0.2)',
-    textShadowOffset: { width: 0, height: 1.5 },
-    textShadowRadius: 4,
+  titleDark: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: '#1E2022',
+    letterSpacing: -0.5,
+  },
+  titleAccent: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: '#C0503B',
+    letterSpacing: -0.5,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#6B7280',
+    lineHeight: 20,
+    marginBottom: 20,
   },
 
-  // ─────────────────────────────────────────────────────────────────
-  // PHONE MOCKUP
-  // ─────────────────────────────────────────────────────────────────
-  mockupContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.sm,
-  },
-  phoneOuterFrame: {
-    width: width * 0.82,
-    height: width * 1.14,
-    backgroundColor: 'rgba(25, 23, 33, 0.95)',
+  // ── Phone Frame Mockup ────────────────────────────────────────
+  phoneFrame: {
+    alignSelf: 'center',
+    backgroundColor: '#FFFFFF',
     borderRadius: 36,
-    borderWidth: 3,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
-    paddingTop: 14,
-    paddingHorizontal: 12,
-    paddingBottom: 12,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 18,
-    elevation: 8,
+    borderWidth: 8,
+    borderColor: '#EFECE6',
+    padding: 14,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 3,
   },
-  phoneTopNotch: {
+  phoneSpeakerBar: {
     width: 60,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    marginBottom: 14,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#E5E2DC',
+    alignSelf: 'center',
+    marginBottom: 12,
   },
-  homeScreenArea: {
-    flex: 1,
-    width: '100%',
-    justifyContent: 'space-between',
-    paddingBottom: 4,
+  gridContainer: {
+    gap: 12,
   },
-  homeRow: {
+  topRow: {
     flexDirection: 'row',
     gap: 12,
-    alignItems: 'flex-start',
   },
 
-  // ─────────────────────────────────────────────────────────────────
-  // THE BRAINUSE HOME SCREEN WIDGET (2x2)
-  // ─────────────────────────────────────────────────────────────────
+  // ── Brainuse Widget Card (2x2) ────────────────────────────────
   widgetCard: {
-    flex: 1,
-    height: width * 0.52,
-    backgroundColor: '#143427',
-    borderRadius: 24,
+    flex: 2,
+    backgroundColor: '#FBECE5',
+    borderRadius: 22,
     padding: 12,
     justifyContent: 'space-between',
-    borderWidth: 1.5,
-    borderColor: 'rgba(74, 222, 128, 0.35)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
+    height: 155,
   },
   widgetTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
   },
-  widgetRingWrapper: {
+  counterCircle: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 4,
+    borderColor: '#E8DBD5',
     alignItems: 'center',
-  },
-  widgetRingOuter: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    borderWidth: 3,
-    borderColor: '#4ADE80',
-    backgroundColor: 'rgba(74, 222, 128, 0.12)',
     justifyContent: 'center',
-    alignItems: 'center',
   },
-  widgetRingCount: {
-    color: colors.white,
+  counterNumber: {
     fontSize: 18,
-    fontWeight: fontWeight.bold,
+    fontWeight: '800',
+    color: '#1E2022',
+    lineHeight: 20,
   },
-  widgetRingSub: {
-    color: '#D1FAE5',
-    fontSize: 6.5,
+  counterLabel: {
+    fontSize: 7.5,
+    color: '#8E8E93',
+    fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 8,
-    marginTop: 1,
+    lineHeight: 9,
   },
   sparklesColumn: {
-    alignItems: 'flex-end',
-    gap: 2,
+    alignItems: 'center',
+    gap: 8,
+    paddingRight: 4,
     paddingTop: 2,
   },
-  sparkleStar: {
-    fontSize: 10,
-    color: '#FDE047',
+  sparkleOne: {
+    color: '#C0503B',
+    fontSize: 14,
   },
-  sparkleHeart: {
-    fontSize: 9,
-  },
-  sparkleGold: {
-    fontSize: 10,
+  sparkleTwo: {
+    color: '#C0503B',
+    fontSize: 12,
   },
   widgetBottomRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
   },
-  widgetStreakInfo: {
-    flex: 1,
+  streakInfo: {
+    gap: 2,
   },
-  widgetStreakTitle: {
-    color: colors.white,
-    fontSize: 11.5,
-    fontWeight: fontWeight.bold,
+  streakTitle: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#1E2022',
     lineHeight: 15,
   },
-  streakBadge: {
-    marginTop: 3,
-  },
-  widgetStreakDays: {
-    color: '#FDE047',
-    fontSize: 10,
-    fontWeight: fontWeight.bold,
-  },
-  widgetBrainWrapper: {
-    width: 44,
-    height: 44,
-    justifyContent: 'center',
+  streakBadgeRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 3,
   },
-  widgetBrainImage: {
-    width: 42,
-    height: 42,
+  flameIcon: {
+    fontSize: 11,
+  },
+  streakDays: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#C0503B',
+  },
+  mascotImg: {
+    width: 48,
+    height: 48,
   },
 
-  // ─────────────────────────────────────────────────────────────────
-  // APP PLACEHOLDER ICONS
-  // ─────────────────────────────────────────────────────────────────
-  sideIconsColumn: {
+  // ── Placeholders ──────────────────────────────────────────────
+  rightAppsCol: {
+    flex: 1,
     gap: 12,
+    justifyContent: 'space-between',
   },
-  appIconPlaceholder: {
-    width: (width * 0.82 - 24 - 12) * 0.28,
-    height: (width * 0.52 - 12) / 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+  appPlaceholder: {
+    width: '100%',
+    height: 68,
+    borderRadius: 18,
+    backgroundColor: '#EAE7E1',
   },
-  bottomIconsRow: {
+  bottomAppsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 10,
+    gap: 10,
+    marginTop: 6,
   },
-  dockBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 22,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
-    marginTop: 10,
+  dockAppPlaceholder: {
+    flex: 1,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#EAE7E1',
   },
-  dockIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+  tagline: {
+    fontSize: 12,
+    color: '#8E8E93',
+    textAlign: 'center',
+    alignSelf: 'center',
+    marginTop: 14,
   },
 
-  // ─────────────────────────────────────────────────────────────────
-  // BOTTOM BUTTONS
-  // ─────────────────────────────────────────────────────────────────
+  // ── Bottom Section ────────────────────────────────────────────
   bottomSection: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingBottom: spacing.xs,
+    paddingHorizontal: 22,
+    gap: 10,
   },
-  addWidgetButton: {
-    width: '100%',
-    backgroundColor: colors.c4,
-    paddingVertical: 15,
-    borderRadius: borderRadius.full,
+  addWidgetBtn: {
+    backgroundColor: '#C0503B',
+    borderRadius: 18,
+    height: 54,
+    flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#000',
+    justifyContent: 'center',
+    gap: 8,
+    shadowColor: '#C0503B',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18,
+    shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 4,
   },
   addWidgetText: {
-    color: '#1E1B26',
+    color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: fontWeight.bold,
+    fontWeight: '700',
   },
-  notNowButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 16,
+  plusIcon: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '700',
   },
-  notNowText: {
-    color: colors.white,
-    fontSize: 13,
-    fontWeight: fontWeight.semibold,
-    opacity: 0.85,
+  skipBtn: {
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  skipText: {
+    color: '#6B7280',
+    fontSize: 14,
+    fontWeight: '500',
   },
 });
