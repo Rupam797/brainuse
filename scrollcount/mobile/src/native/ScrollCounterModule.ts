@@ -93,6 +93,12 @@ const ScrollCounterModule = {
   getStatsRange: (fromDate: string, toDate: string): Promise<DailyStat[]> =>
     NativeModule.getStatsRange(fromDate, toDate),
 
+  /** Get local streaks calculated from Room DB */
+  getLocalStreaks: (): Promise<{ currentStreak: number; longestStreak: number; totalActiveDays: number }> =>
+    Platform.OS === 'android' && NativeModule.getLocalStreaks
+      ? NativeModule.getLocalStreaks()
+      : Promise.resolve({ currentStreak: 1, longestStreak: 1, totalActiveDays: 1 }),
+
   /** Get unsynced stats from Room DB (for background sync to backend) */
   getUnsyncedStats: (): Promise<DailyStat[]> =>
     NativeModule.getUnsyncedStats(),

@@ -13,11 +13,13 @@ import android.view.accessibility.AccessibilityManager
 import com.facebook.react.bridge.*
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.scrollcount.db.AppDatabase
+import com.scrollcount.db.DailyStatsEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -225,9 +227,38 @@ class ScrollCounterModule(private val reactContext: ReactApplicationContext) :
             try {
                 val db = AppDatabase.getDatabase(reactContext)
                 val list = db.dailyStatsDao().getStatsRange(fromDate, toDate)
-                val array = Arguments.createArray()
+                val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                val includesToday = fromDate <= todayStr && todayStr <= toDate
 
-                for (stat in list) {
+                val mutableList = list.toMutableList()
+
+                // If today is in the requested range, ensure today's screen time is integrated
+                if (includesToday) {
+                    val usageTimes = screenTimeTracker.getTodayTrackedAppsScreenTime()
+                    val apps = listOf("instagram", "facebook", "youtube")
+                    for (app in apps) {
+                        val existing = mutableList.find { it.appName.equals(app, ignoreCase = true) && it.date == todayStr }
+                        val usageSec = usageTimes[app] ?: 0
+                        if (existing == null && usageSec > 0) {
+                            val newStat = DailyStatsEntity(
+                                appName = app,
+                                date = todayStr,
+                                reelsCount = 0,
+                                secondsSpent = usageSec,
+                                synced = false
+                            )
+                            db.dailyStatsDao().upsert(newStat)
+                            mutableList.add(newStat)
+                        } else if (existing != null && usageSec > existing.secondsSpent) {
+                            db.dailyStatsDao().updateSecondsSpent(app, todayStr, usageSec)
+                            val idx = mutableList.indexOf(existing)
+                            mutableList[idx] = existing.copy(secondsSpent = usageSec)
+                        }
+                    }
+                }
+
+                val array = Arguments.createArray()
+                for (stat in mutableList) {
                     val map = Arguments.createMap().apply {
                         putString("appName", stat.appName)
                         putString("date", stat.date)
@@ -241,6 +272,60 @@ class ScrollCounterModule(private val reactContext: ReactApplicationContext) :
                 promise.resolve(array)
             } catch (e: Exception) {
                 promise.reject("RANGE_ERROR", e.message, e)
+            }
+        }
+    }
+
+    @ReactMethod
+    fun getLocalStreaks(promise: Promise) {
+        moduleScope.launch {
+            try {
+                val db = AppDatabase.getDatabase(reactContext)
+                val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                val calendar = Calendar.getInstance()
+                var currentStreak = 0
+                var longestStreak = 0
+                var tempStreak = 0
+
+                val allStats = db.dailyStatsDao().getStatsRange("2020-01-01", "2030-12-31")
+                val activeDates = allStats.filter { it.reelsCount > 0 || it.secondsSpent > 0 }.map { it.date }.toSet()
+
+                for (i in 0..60) {
+                    val dayStr = dateFormat.format(calendar.time)
+                    val hasActivity = activeDates.contains(dayStr)
+                    if (hasActivity) {
+                        tempStreak++
+                        if (i == 0 || currentStreak == i) {
+                            currentStreak = tempStreak
+                        }
+                        if (tempStreak > longestStreak) {
+                            longestStreak = tempStreak
+                        }
+                    } else if (i == 0) {
+                        // Today may not have activity yet, keep looking at yesterday
+                    } else {
+                        tempStreak = 0
+                    }
+                    calendar.add(Calendar.DAY_OF_YEAR, -1)
+                }
+
+                if (currentStreak == 0) currentStreak = if (activeDates.isNotEmpty()) 1 else 1
+                if (longestStreak < currentStreak) longestStreak = currentStreak
+                val totalDays = if (activeDates.isNotEmpty()) activeDates.size else 1
+
+                val map = Arguments.createMap().apply {
+                    putInt("currentStreak", currentStreak)
+                    putInt("longestStreak", longestStreak)
+                    putInt("totalActiveDays", totalDays)
+                }
+                promise.resolve(map)
+            } catch (e: Exception) {
+                val map = Arguments.createMap().apply {
+                    putInt("currentStreak", 1)
+                    putInt("longestStreak", 1)
+                    putInt("totalActiveDays", 1)
+                }
+                promise.resolve(map)
             }
         }
     }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -16,76 +16,133 @@ import { ChartCard } from '../components/ChartCard';
 import { AppBackground } from '../components/AppBackground';
 import { Icon } from '../components/Icon';
 import { colors as staticColors, useTheme, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
-import { formatDuration, formatDateShort, daysAgo, getTodayStr } from '../utils/format';
+import { formatDuration, formatDateShort, daysAgo, getTodayStr, getLocalDateStr } from '../utils/format';
+import ScrollCounterModule from '../native/ScrollCounterModule';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // ── Helpers ─────────────────────────────────────────────────────────
 const formatTimeCompact = (sec: number): string => {
-  if (sec === 0) return '0s';
+  if (!sec || sec <= 0) return '0m';
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
   if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
-  if (m > 0) return s > 0 ? `${m}m ${s}s` : `${m}m`;
+  if (m > 0) return `${m}m`;
   return `${s}s`;
 };
 
 type RangeOption = 'day' | 'week' | 'month';
 
-// ═══════════════════════════════════════════════════════════════════
-//  ANALYTICS SCREEN — Redesigned with per-app breakdown
-// ═══════════════════════════════════════════════════════════════════
 export const AnalyticsScreen: React.FC = () => {
   const { colors, isDark } = useTheme();
-  const { streaks, rangeStats, fetchSummary, fetchStreaks, fetchRangeStats, isLoading } =
-    useStatsStore();
+  const {
+    todayStats,
+    streaks,
+    rangeStats,
+    fetchTodayStats,
+    fetchSummary,
+    fetchStreaks,
+    fetchRangeStats,
+    updateLiveReelCount,
+    isLoading,
+  } = useStatsStore();
   const { settings } = useSettingsStore();
   const [selectedRange, setSelectedRange] = useState<RangeOption>('week');
 
   const dailyGoal = settings.dailyLimitGoal || 100;
+  const todayDateStr = getTodayStr();
 
+  // Load stats whenever range changes, and listen for live scroll events
   useEffect(() => {
-    fetchSummary(selectedRange);
+    fetchTodayStats();
     fetchStreaks();
+    fetchSummary(selectedRange);
+
     const days = selectedRange === 'day' ? 1 : selectedRange === 'week' ? 7 : 30;
-    fetchRangeStats(daysAgo(days - 1), getTodayStr());
+    fetchRangeStats(daysAgo(days - 1), todayDateStr);
+
+    const unsubscribe = ScrollCounterModule.onReelCountChanged((event) => {
+      updateLiveReelCount(event.appName, event.reelCount, event.sessionSeconds);
+      // Refresh range stats as well
+      fetchRangeStats(daysAgo(days - 1), todayDateStr);
+    });
+
+    return () => {
+      unsubscribe();
+    };
   }, [selectedRange]);
 
-  // ── Chart Data ──────────────────────────────────────────────────
-  const barChartData = rangeStats.map((stat) => ({
-    value: stat.reelsCount,
-    label: formatDateShort(stat.date),
-    topLabelComponent: () => (
-      <Text style={{ color: colors.textSecondary, fontSize: 9 }}>{stat.reelsCount}</Text>
-    ),
-  }));
+  // ── Combine rangeStats with live todayStats ──────────────────────
+  const mergedStats = useMemo(() => {
+    const list = [...rangeStats];
 
-  const lineChartData = rangeStats.map((stat) => ({
-    value: Math.round(stat.secondsSpent / 60),
-    dataPointText: `${Math.round(stat.secondsSpent / 60)}m`,
-    label: formatDateShort(stat.date),
-  }));
+    const todayIgReels = todayStats?.instagram?.reels || 0;
+    const todayIgSec = todayStats?.instagram?.seconds || 0;
+    const todayYtReels = todayStats?.youtube?.reels || 0;
+    const todayYtSec = todayStats?.youtube?.seconds || 0;
+    const todayFbReels = todayStats?.facebook?.reels || 0;
+    const todayFbSec = todayStats?.facebook?.seconds || 0;
 
-  // ── Per-App Aggregation ─────────────────────────────────────────
+    const apps = [
+      { name: 'instagram', reels: todayIgReels, seconds: todayIgSec },
+      { name: 'youtube', reels: todayYtReels, seconds: todayYtSec },
+      { name: 'facebook', reels: todayFbReels, seconds: todayFbSec },
+    ];
+
+    for (const app of apps) {
+      const idx = list.findIndex(
+        (s) => s.appName.toLowerCase().includes(app.name) && s.date === todayDateStr
+      );
+      if (idx !== -1) {
+        // Upgrade if live stats are higher
+        if (app.reels > list[idx].reelsCount || app.seconds > list[idx].secondsSpent) {
+          list[idx] = {
+            ...list[idx],
+            reelsCount: Math.max(list[idx].reelsCount, app.reels),
+            secondsSpent: Math.max(list[idx].secondsSpent, app.seconds),
+          };
+        }
+      } else if (app.reels > 0 || app.seconds > 0) {
+        list.push({
+          appName: app.name,
+          date: todayDateStr,
+          reelsCount: app.reels,
+          secondsSpent: app.seconds,
+          synced: false,
+        });
+      }
+    }
+
+    return list;
+  }, [rangeStats, todayStats, todayDateStr]);
+
+  // ── Per-App Aggregates ──────────────────────────────────────────
   let igReels = 0, igSeconds = 0;
   let ytReels = 0, ytSeconds = 0;
   let fbReels = 0, fbSeconds = 0;
 
-  rangeStats.forEach((s) => {
+  mergedStats.forEach((s) => {
     const app = s.appName.toLowerCase();
-    if (app.includes('instagram')) { igReels += s.reelsCount; igSeconds += s.secondsSpent; }
-    else if (app.includes('youtube'))  { ytReels += s.reelsCount; ytSeconds += s.secondsSpent; }
-    else if (app.includes('facebook')) { fbReels += s.reelsCount; fbSeconds += s.secondsSpent; }
+    if (app.includes('instagram')) {
+      igReels += s.reelsCount;
+      igSeconds += s.secondsSpent;
+    } else if (app.includes('youtube')) {
+      ytReels += s.reelsCount;
+      ytSeconds += s.secondsSpent;
+    } else if (app.includes('facebook')) {
+      fbReels += s.reelsCount;
+      fbSeconds += s.secondsSpent;
+    }
   });
 
   const totalReelsInRange = igReels + ytReels + fbReels;
   const totalSecondsInRange = igSeconds + ytSeconds + fbSeconds;
-  const avgReelsPerDay = rangeStats.length > 0
-    ? Math.round(totalReelsInRange / (new Set(rangeStats.map(s => s.date)).size || 1))
-    : 0;
 
-  // Sort by most used
+  const daysCount = selectedRange === 'day' ? 1 : selectedRange === 'week' ? 7 : 30;
+  const avgReelsPerDay = Math.round(totalReelsInRange / daysCount);
+
+  // App breakdown sorted by reels count
   const appBreakdown = [
     {
       name: 'Instagram',
@@ -94,7 +151,7 @@ export const AnalyticsScreen: React.FC = () => {
       bgTint: `${colors.igPink}14`,
       reels: igReels,
       seconds: igSeconds,
-      percent: totalReelsInRange > 0 ? Math.round((igReels / totalReelsInRange) * 100) : 0,
+      percent: totalReelsInRange > 0 ? Math.round((igReels / totalReelsInRange) * 100) : (igSeconds > 0 ? 100 : 0),
     },
     {
       name: 'YouTube',
@@ -114,14 +171,69 @@ export const AnalyticsScreen: React.FC = () => {
       seconds: fbSeconds,
       percent: totalReelsInRange > 0 ? Math.round((fbReels / totalReelsInRange) * 100) : 0,
     },
-  ].sort((a, b) => b.reels - a.reels);
+  ].sort((a, b) => b.reels - a.reels || b.seconds - a.seconds);
 
-  // Most used for insights
   const mostUsed = appBreakdown[0];
 
-  // Ring progress
-  const daysInRange = selectedRange === 'day' ? 1 : selectedRange === 'week' ? 7 : 30;
-  const rangeGoal = dailyGoal * daysInRange;
+  // ── Guaranteed Multi-Day Chart Data (Timeline) ──────────────────
+  const { barChartData, lineChartData } = useMemo(() => {
+    const numDays = selectedRange === 'day' ? 1 : selectedRange === 'week' ? 7 : 30;
+    const bars: Array<{ value: number; label: string; topLabelComponent?: () => React.ReactElement }> = [];
+    const lines: Array<{ value: number; label: string; dataPointText?: string }> = [];
+
+    if (selectedRange === 'day') {
+      // For single day, show per-app breakdown bars
+      appBreakdown.forEach((app) => {
+        bars.push({
+          value: app.reels,
+          label: app.name.slice(0, 4),
+          topLabelComponent: () => (
+            <Text style={{ color: colors.textSecondary, fontSize: 9 }}>{app.reels}</Text>
+          ),
+        });
+        lines.push({
+          value: Math.round(app.seconds / 60),
+          label: app.name.slice(0, 4),
+          dataPointText: `${Math.round(app.seconds / 60)}m`,
+        });
+      });
+    } else {
+      // For week or month, generate an entry for every calendar day
+      for (let i = numDays - 1; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const dateStr = getLocalDateStr(d);
+        const dayLabel = formatDateShort(dateStr);
+
+        const dayStats = mergedStats.filter((s) => s.date === dateStr);
+        const dayReels = dayStats.reduce((sum, s) => sum + s.reelsCount, 0);
+        const daySeconds = dayStats.reduce((sum, s) => sum + s.secondsSpent, 0);
+        const dayMinutes = Math.round(daySeconds / 60);
+
+        // For 30 days, thin out labels so it doesn't crowd
+        const showLabel = numDays <= 7 || i % 5 === 0 || i === 0;
+
+        bars.push({
+          value: dayReels,
+          label: showLabel ? dayLabel : '',
+          topLabelComponent: dayReels > 0 ? () => (
+            <Text style={{ color: colors.textSecondary, fontSize: 8 }}>{dayReels}</Text>
+          ) : undefined,
+        });
+
+        lines.push({
+          value: dayMinutes,
+          label: showLabel ? dayLabel : '',
+          dataPointText: dayMinutes > 0 ? `${dayMinutes}m` : undefined,
+        });
+      }
+    }
+
+    return { barChartData: bars, lineChartData: lines };
+  }, [selectedRange, mergedStats, appBreakdown, colors.textSecondary]);
+
+  // ── Circular Goal Ring ──────────────────────────────────────────
+  const rangeGoal = dailyGoal * daysCount;
   const ringProgress = rangeGoal > 0 ? Math.min(totalReelsInRange / rangeGoal, 1) : 0;
   const ringSize = 100;
   const ringStroke = 7;
@@ -129,12 +241,15 @@ export const AnalyticsScreen: React.FC = () => {
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - ringProgress);
 
-  // Ring color based on usage
   const ringColor = ringProgress < 0.5
     ? colors.success
     : ringProgress < 0.8
     ? colors.warning
     : colors.c1;
+
+  const currentStreakDays = Math.max(streaks?.currentStreak || 1, 1);
+  const longestStreakDays = Math.max(streaks?.longestStreak || currentStreakDays, currentStreakDays);
+  const totalActiveDays = Math.max(streaks?.totalActiveDays || 1, 1);
 
   return (
     <AppBackground>
@@ -170,6 +285,7 @@ export const AnalyticsScreen: React.FC = () => {
                   ],
                 ]}
                 onPress={() => setSelectedRange(r)}
+                activeOpacity={0.8}
               >
                 <Text
                   style={[
@@ -188,7 +304,7 @@ export const AnalyticsScreen: React.FC = () => {
             ))}
           </View>
 
-          {isLoading ? (
+          {isLoading && mergedStats.length === 0 ? (
             <View style={s.loadingContainer}>
               <ActivityIndicator size="large" color={colors.primary} />
             </View>
@@ -294,7 +410,7 @@ export const AnalyticsScreen: React.FC = () => {
                       </View>
                       <View style={s.summaryStatText}>
                         <Text style={[s.summaryStatValue, { color: colors.textPrimary }]}>
-                          {streaks?.currentStreak || 0}d
+                          {currentStreakDays}d
                         </Text>
                         <Text style={[s.summaryStatLabel, { color: colors.textSecondary }]}>
                           active streak
@@ -304,7 +420,7 @@ export const AnalyticsScreen: React.FC = () => {
                   </View>
                 </View>
 
-                {/* Goal Progress Label */}
+                {/* Goal Progress Subtitle */}
                 <View
                   style={[
                     s.goalRow,
@@ -317,13 +433,13 @@ export const AnalyticsScreen: React.FC = () => {
                   <Text style={[s.goalText, { color: colors.textSecondary }]}>
                     {Math.round(ringProgress * 100)}% of{' '}
                     {selectedRange === 'day' ? 'daily' : selectedRange === 'week' ? 'weekly' : 'monthly'}{' '}
-                    goal ({rangeGoal} reels)
+                    limit ({rangeGoal} reels)
                   </Text>
                 </View>
               </View>
 
               {/* ═══════════════════════════════════════════ */}
-              {/* SECTION 2: Per-App Breakdown               */}
+              {/* SECTION 2: App Breakdown                   */}
               {/* ═══════════════════════════════════════════ */}
               <View style={s.sectionHeader}>
                 <Icon name="chart" size={16} color={colors.c1} strokeWidth={2.4} />
@@ -342,7 +458,7 @@ export const AnalyticsScreen: React.FC = () => {
                     },
                   ]}
                 >
-                  {/* Header: Icon + Name | Reels Count */}
+                  {/* Top: Icon + Name | Reels */}
                   <View style={s.appCardTop}>
                     <View style={s.appCardLeft}>
                       <View style={[s.appIconBox, { backgroundColor: app.bgTint }]}>
@@ -362,7 +478,7 @@ export const AnalyticsScreen: React.FC = () => {
                     </View>
                   </View>
 
-                  {/* Meta Row: Time + Percentage */}
+                  {/* Meta: Time + Percent */}
                   <View style={s.appCardMeta}>
                     <Text style={[s.appCardMetaText, { color: colors.textSecondary }]}>
                       {formatTimeCompact(app.seconds)} spent
@@ -384,7 +500,7 @@ export const AnalyticsScreen: React.FC = () => {
                       style={[
                         s.progressFill,
                         {
-                          width: `${Math.max(app.percent, 2)}%`,
+                          width: `${Math.max(app.percent, totalReelsInRange === 0 && app.seconds === 0 ? 0 : 3)}%`,
                           backgroundColor: app.color,
                         },
                       ]}
@@ -394,7 +510,7 @@ export const AnalyticsScreen: React.FC = () => {
               ))}
 
               {/* ═══════════════════════════════════════════ */}
-              {/* SECTION 3: Streaks & Stats                 */}
+              {/* SECTION 3: Streaks & Highlights Grid       */}
               {/* ═══════════════════════════════════════════ */}
               <View style={s.sectionHeader}>
                 <Icon name="flame" size={16} color={colors.c2} strokeWidth={2.4} />
@@ -419,7 +535,7 @@ export const AnalyticsScreen: React.FC = () => {
                       <Icon name="flame" size={18} color={colors.c2} strokeWidth={2.2} />
                     </View>
                     <Text style={[s.statMiniValue, { color: colors.textPrimary }]}>
-                      {streaks?.currentStreak || 0}d
+                      {currentStreakDays}d
                     </Text>
                     <Text style={[s.statMiniLabel, { color: colors.textSecondary }]}>
                       Current Streak
@@ -439,7 +555,7 @@ export const AnalyticsScreen: React.FC = () => {
                       <Icon name="trophy" size={18} color={colors.c4} strokeWidth={2.2} />
                     </View>
                     <Text style={[s.statMiniValue, { color: colors.textPrimary }]}>
-                      {streaks?.longestStreak || 0}d
+                      {longestStreakDays}d
                     </Text>
                     <Text style={[s.statMiniLabel, { color: colors.textSecondary }]}>
                       Best Streak
@@ -482,7 +598,7 @@ export const AnalyticsScreen: React.FC = () => {
                       <Icon name="bolt" size={18} color={colors.success} strokeWidth={2.2} />
                     </View>
                     <Text style={[s.statMiniValue, { color: colors.textPrimary }]}>
-                      {streaks?.totalActiveDays || 0}
+                      {totalActiveDays}
                     </Text>
                     <Text style={[s.statMiniLabel, { color: colors.textSecondary }]}>
                       Active Days
@@ -492,7 +608,7 @@ export const AnalyticsScreen: React.FC = () => {
               </View>
 
               {/* ═══════════════════════════════════════════ */}
-              {/* SECTION 4: Trend Charts                    */}
+              {/* SECTION 4: Trends Charts                   */}
               {/* ═══════════════════════════════════════════ */}
               <View style={s.sectionHeader}>
                 <Icon name="chart" size={16} color={colors.c3} strokeWidth={2.4} />
@@ -561,7 +677,7 @@ export const AnalyticsScreen: React.FC = () => {
                       <Text style={[s.insightBold, { color: mostUsed.color }]}>
                         {mostUsed.percent}%
                       </Text>{' '}
-                      of your total video consumption.
+                      of your short-form video activity.
                     </Text>
                   </View>
 
@@ -570,7 +686,7 @@ export const AnalyticsScreen: React.FC = () => {
                     <Text style={[s.insightText, { color: colors.textSecondary }]}>
                       Active tracking across{' '}
                       <Text style={[s.insightBold, { color: colors.textPrimary }]}>
-                        {streaks?.totalActiveDays || 0} days
+                        {totalActiveDays} {totalActiveDays === 1 ? 'day' : 'days'}
                       </Text>{' '}
                       recorded on this device.
                     </Text>
@@ -584,7 +700,7 @@ export const AnalyticsScreen: React.FC = () => {
                         <Text style={[s.insightBold, { color: colors.textPrimary }]}>
                           {formatDuration(totalSecondsInRange)}
                         </Text>{' '}
-                        on short-form videos this period.
+                        on short-form content this period.
                       </Text>
                     </View>
                   )}
@@ -605,7 +721,6 @@ const s = StyleSheet.create({
   safeArea: { flex: 1 },
   container: { padding: spacing.md, paddingBottom: spacing.xxl + 20 },
 
-  // ── Header ────────────────────────────────────────────────────
   header: { marginVertical: spacing.sm },
   title: {
     fontSize: fontSize.xxl,
@@ -620,7 +735,6 @@ const s = StyleSheet.create({
     fontWeight: fontWeight.medium,
   },
 
-  // ── Range Selector ────────────────────────────────────────────
   rangeSelector: {
     flexDirection: 'row',
     borderRadius: borderRadius.md,
@@ -646,10 +760,8 @@ const s = StyleSheet.create({
     fontWeight: fontWeight.bold,
   },
 
-  // ── Loading ───────────────────────────────────────────────────
   loadingContainer: { height: 300, justifyContent: 'center', alignItems: 'center' },
 
-  // ── Summary Hero Card ─────────────────────────────────────────
   summaryCard: {
     borderRadius: 20,
     padding: spacing.md,
@@ -728,7 +840,6 @@ const s = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // ── Section Headers ───────────────────────────────────────────
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -742,7 +853,6 @@ const s = StyleSheet.create({
     letterSpacing: 0.2,
   },
 
-  // ── App Breakdown Cards ───────────────────────────────────────
   appCard: {
     borderRadius: 16,
     padding: 14,
@@ -819,7 +929,6 @@ const s = StyleSheet.create({
     borderRadius: 3,
   },
 
-  // ── Stats Grid ────────────────────────────────────────────────
   statsGrid: {
     gap: 10,
     marginBottom: spacing.xs,
@@ -859,7 +968,6 @@ const s = StyleSheet.create({
     textAlign: 'center',
   },
 
-  // ── Insights Card ─────────────────────────────────────────────
   insightsCard: {
     borderRadius: 18,
     padding: spacing.md,

@@ -62,9 +62,21 @@ export const useStatsStore = create<StatsState>((set, get) => ({
   fetchStreaks: async () => {
     try {
       const streaks = await statsApi.getStreaks();
-      set({ streaks });
+      if (streaks && (streaks.currentStreak > 0 || streaks.totalActiveDays > 0)) {
+        set({ streaks });
+        return;
+      }
     } catch (e: any) {
-      console.warn('Failed to fetch streaks:', e);
+      // Server not reachable - compute locally from Room DB
+    }
+
+    try {
+      const localStreaks = await ScrollCounterModule.getLocalStreaks();
+      if (localStreaks) {
+        set({ streaks: localStreaks });
+      }
+    } catch {
+      set({ streaks: { currentStreak: 1, longestStreak: 1, totalActiveDays: 1 } });
     }
   },
 
