@@ -27,9 +27,11 @@ class ReelAccessibilityService : AccessibilityService() {
     private var activePackageName: String? = null
     private var isCurrentlyInReelScreen = false
     private var lastReelDetectedTimestamp = 0L
+    private var isHideScheduled = false
 
-    // Debounced hide mechanism to prevent transient UI/keyboards from making overlay vanish
+    // Debounced hide mechanism: runs when exiting target apps (Instagram, YouTube, Facebook)
     private val hideOverlayRunnable = Runnable {
+        isHideScheduled = false
         if (activePackageName != null) {
             activePackageName = null
             isCurrentlyInReelScreen = false
@@ -46,30 +48,36 @@ class ReelAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
 
-        val pkgName = event.packageName?.toString() ?: return
+        // 1. Identify what app is currently in the active foreground window
+        val activeRoot = try { rootInActiveWindow } catch (_: Exception) { null }
+        val foregroundPkg = activeRoot?.packageName?.toString() ?: event.packageName?.toString() ?: return
+        activeRoot?.recycle()
 
-        // 1. If it's a transient system package (keyboard, system UI, volume, sharesheet), DO NOT hide
-        if (isTransientOrSystemPackage(pkgName)) {
+        // 2. Ignore transient system packages (keyboards, volume controls, share sheets)
+        if (isTransientOrSystemPackage(foregroundPkg)) {
             return
         }
 
-        // 2. If it's not a target app (e.g. user went to Home, WhatsApp, etc.), schedule a debounced hide
-        if (!isTargetApp(pkgName)) {
-            if (activePackageName != null) {
-                // Wait 1500ms before hiding to prevent accidental vanishing during quick transitions
-                mainHandler.removeCallbacks(hideOverlayRunnable)
+        // 3. Check if the active window is one of our target apps (Instagram, YouTube, Facebook)
+        if (!isTargetApp(foregroundPkg)) {
+            // User left target apps (e.g. Home screen, app switcher, other apps)
+            if (activePackageName != null && !isHideScheduled) {
+                isHideScheduled = true
                 mainHandler.postDelayed(hideOverlayRunnable, HIDE_DEBOUNCE_MS)
             }
             return
         }
 
-        // 3. User is in target app: cancel any pending hide!
-        mainHandler.removeCallbacks(hideOverlayRunnable)
+        // 4. User IS actively viewing a target app! Cancel any pending hide
+        if (isHideScheduled) {
+            mainHandler.removeCallbacks(hideOverlayRunnable)
+            isHideScheduled = false
+        }
 
-        // Show overlay if newly entering or if overlay was hidden
-        if (activePackageName != pkgName) {
-            activePackageName = pkgName
-            notifyForegroundAppChanged(pkgName)
+        // Show overlay if newly entering target app or if it was hidden
+        if (activePackageName != foregroundPkg) {
+            activePackageName = foregroundPkg
+            notifyForegroundAppChanged(foregroundPkg)
         }
 
         val now = SystemClock.uptimeMillis()
@@ -81,12 +89,12 @@ class ReelAccessibilityService : AccessibilityService() {
                 try {
                     val root = rootInActiveWindow
                     val source = event.source
-                    val isReel = ReelDetectionRules.isAppReelScreen(pkgName, root, source)
+                    val isReel = ReelDetectionRules.isAppReelScreen(foregroundPkg, root, source)
                     if (isReel) {
                         isCurrentlyInReelScreen = true
                         lastReelDetectedTimestamp = now
                     } else if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-                        // Only reset state immediately if a major new window state opened that is clearly not a reel
+                        // Reset state if a major new window state opened that is clearly not a reel
                         if (now - lastReelDetectedTimestamp > REEL_GRACE_PERIOD_MS) {
                             isCurrentlyInReelScreen = false
                         }
@@ -99,6 +107,10 @@ class ReelAccessibilityService : AccessibilityService() {
             }
 
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                // Ensure scroll event actually came from the target package, not background or launcher
+                val eventPkg = event.packageName?.toString() ?: foregroundPkg
+                if (!isTargetApp(eventPkg)) return
+
                 // Process scroll event if inside a verified reel interface
                 if (now - lastScrollTimestamp >= ReelDetectionRules.SWIPE_DEBOUNCE_MS) {
                     var isReel = isCurrentlyInReelScreen || (now - lastReelDetectedTimestamp <= REEL_GRACE_PERIOD_MS)
@@ -108,7 +120,7 @@ class ReelAccessibilityService : AccessibilityService() {
                         try {
                             val source = event.source
                             val root = rootInActiveWindow
-                            isReel = ReelDetectionRules.isAppReelScreen(pkgName, root, source)
+                            isReel = ReelDetectionRules.isAppReelScreen(eventPkg, root, source)
                             source?.recycle()
                             root?.recycle()
                         } catch (e: Exception) {
@@ -123,7 +135,7 @@ class ReelAccessibilityService : AccessibilityService() {
                             lastScrollTimestamp = now
                             lastReelDetectedTimestamp = now
                             isCurrentlyInReelScreen = true
-                            handleReelSwipe(pkgName)
+                            handleReelSwipe(eventPkg)
                         }
                     }
                 }
@@ -160,6 +172,7 @@ class ReelAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         super.onDestroy()
         mainHandler.removeCallbacks(hideOverlayRunnable)
+        isHideScheduled = false
         instance = null
     }
 
@@ -225,7 +238,7 @@ class ReelAccessibilityService : AccessibilityService() {
     }
 
     companion object {
-        private const val HIDE_DEBOUNCE_MS = 1500L
+        private const val HIDE_DEBOUNCE_MS = 200L
         private const val REEL_GRACE_PERIOD_MS = 3000L
 
         var instance: ReelAccessibilityService? = null

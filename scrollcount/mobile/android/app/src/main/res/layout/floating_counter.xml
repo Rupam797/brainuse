@@ -3,10 +3,14 @@
     android:id="@+id/pill_root"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_floating_pill"
+    android:background="@drawable/bg_floating_pill_light"
     android:elevation="8dp"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingEnd="13dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
 
     <!-- Dynamic Brain Health Image (Levels 1 to 6) -->
     <ImageView
@@ -23,8 +27,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Reels: "
-        android:textColor="@color/pill_accent"
+        android:textColor="#C0503B"
         android:textSize="13sp"
+        android:fontFamily="sans-serif-medium"
         android:textStyle="bold" />
 
     <TextView
@@ -32,25 +37,32 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="0"
-        android:textColor="@color/pill_text"
-        android:textSize="13sp"
+        android:textColor="#1E2022"
+        android:textSize="14sp"
+        android:fontFamily="sans-serif-medium"
         android:textStyle="bold" />
 
+    <!-- Timer Divider: Hidden by default, shown ONLY on tap! -->
     <TextView
         android:id="@+id/tv_divider"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="6dp"
+        android:layout_marginStart="7dp"
+        android:layout_marginEnd="7dp"
         android:text="|"
-        android:textColor="#88FFFFFF"
-        android:textSize="12sp" />
+        android:textColor="#9E988F"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
+    <!-- Timer Text: Hidden by default, shown ONLY on tap! -->
     <TextView
         android:id="@+id/tv_timer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="00:00"
-        android:textColor="@color/pill_text"
+        android:textColor="#C0503B"
         android:textSize="13sp"
-        android:textStyle="bold" />
+        android:fontFamily="monospace"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </LinearLayout>

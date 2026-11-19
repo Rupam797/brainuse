@@ -53,6 +53,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         if (parsed.dailyLimitGoal) {
           ScrollCounterModule.setDailyLimitGoal(parsed.dailyLimitGoal);
         }
+        if (parsed.themePreference) {
+          ScrollCounterModule.setThemePreference(parsed.themePreference);
+        }
       }
     } catch {
       // Keep defaults
@@ -123,5 +126,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   setThemePreference: async (pref: ThemePreference) => {
     await get().updateSettings({ themePreference: pref });
+    ScrollCounterModule.setThemePreference(pref);
   },
 }));

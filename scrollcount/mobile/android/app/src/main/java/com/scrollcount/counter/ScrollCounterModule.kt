@@ -124,6 +124,13 @@ class ScrollCounterModule(private val reactContext: ReactApplicationContext) :
         prefs.edit().putInt("daily_limit_goal", limit).apply()
     }
 
+    @ReactMethod
+    fun setThemePreference(theme: String) {
+        val prefs = reactContext.getSharedPreferences("scrollcount_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putString("theme_preference", theme).apply()
+        FloatingCounterService.updateTheme(reactContext)
+    }
+
     // ─────────────────────────────────────────────────────────────────
     // COUNTER SERVICE CONTROL
     // ─────────────────────────────────────────────────────────────────

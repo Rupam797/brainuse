@@ -1,11 +1,14 @@
 package com.scrollcount.overlay
 
 import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.GestureDetector
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -24,8 +27,11 @@ class FloatingCounterView(private val context: Context) {
     private var params: WindowManager.LayoutParams? = null
     private var isAddedToWindow = false
 
+    private var pillRoot: View? = null
     private var ivBrainHealth: ImageView? = null
+    private var tvReelsLabel: TextView? = null
     private var tvReelsCount: TextView? = null
+    private var tvDivider: TextView? = null
     private var tvTimer: TextView? = null
 
     // Drag coordinates
@@ -33,6 +39,13 @@ class FloatingCounterView(private val context: Context) {
     private var initialY = 0
     private var initialTouchX = 0f
     private var initialTouchY = 0f
+    private var isDragging = false
+
+    // Timer expansion state (hidden by default, shown on tap)
+    private var isTimerExpanded = false
+    private val autoCollapseRunnable = Runnable {
+        collapseTimer()
+    }
 
     init {
         mainHandler.post {
@@ -48,10 +61,19 @@ class FloatingCounterView(private val context: Context) {
             val view = inflater.inflate(R.layout.floating_counter, null)
             overlayView = view
 
+            pillRoot = view.findViewById(R.id.pill_root)
             ivBrainHealth = view.findViewById(R.id.iv_brain_health)
+            tvReelsLabel = view.findViewById(R.id.tv_reels_label)
             tvReelsCount = view.findViewById(R.id.tv_reels_count)
+            tvDivider = view.findViewById(R.id.tv_divider)
             tvTimer = view.findViewById(R.id.tv_timer)
 
+            // Timer is hidden by default
+            tvDivider?.visibility = View.GONE
+            tvTimer?.visibility = View.GONE
+            isTimerExpanded = false
+
+            applyTheme()
             updateBrainHealth(0)
 
             val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -85,11 +107,48 @@ class FloatingCounterView(private val context: Context) {
         }
     }
 
+    fun applyTheme() {
+        try {
+            val prefs = context.getSharedPreferences("scrollcount_prefs", Context.MODE_PRIVATE)
+            val themePref = prefs.getString("theme_preference", "system")
+            val isDark = when (themePref) {
+                "dark" -> true
+                "light" -> false
+                else -> {
+                    val nightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                    nightMode == Configuration.UI_MODE_NIGHT_YES
+                }
+            }
+
+            pillRoot?.let { root ->
+                if (isDark) {
+                    root.setBackgroundResource(R.drawable.bg_floating_pill_dark)
+                    tvReelsLabel?.setTextColor(Color.parseColor("#E57368"))
+                    tvReelsCount?.setTextColor(Color.parseColor("#FFFFFF"))
+                    tvDivider?.setTextColor(Color.parseColor("#66FFFFFF"))
+                    tvTimer?.setTextColor(Color.parseColor("#E57368"))
+                } else {
+                    root.setBackgroundResource(R.drawable.bg_floating_pill_light)
+                    tvReelsLabel?.setTextColor(Color.parseColor("#C0503B"))
+                    tvReelsCount?.setTextColor(Color.parseColor("#1E2022"))
+                    tvDivider?.setTextColor(Color.parseColor("#9E988F"))
+                    tvTimer?.setTextColor(Color.parseColor("#C0503B"))
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("FloatingCounterView", "Error applying theme", e)
+        }
+    }
+
     fun show() {
         mainHandler.post {
             try {
                 if (!isAddedToWindow || overlayView == null) {
                     ensureViewInitialized()
+                }
+                applyTheme()
+                if (overlayView?.visibility != View.VISIBLE) {
+                    collapseTimer()
                 }
                 overlayView?.visibility = View.VISIBLE
             } catch (e: Exception) {
@@ -101,6 +160,7 @@ class FloatingCounterView(private val context: Context) {
     fun hide() {
         mainHandler.post {
             try {
+                collapseTimer()
                 overlayView?.visibility = View.GONE
             } catch (e: Exception) {
                 Log.e("FloatingCounterView", "Error hiding overlay", e)
@@ -120,14 +180,6 @@ class FloatingCounterView(private val context: Context) {
             val prefs = context.getSharedPreferences("scrollcount_prefs", Context.MODE_PRIVATE)
             val dailyGoal = prefs.getInt("daily_limit_goal", 100)
 
-            // Health levels 1 to 6:
-            // As count increases, brain health level degrades:
-            // Level 1: < 20% of goal (Fresh, happy)
-            // Level 2: 20% - 39% of goal (Mild concern)
-            // Level 3: 40% - 59% of goal (Sitting / fatigued)
-            // Level 4: 60% - 79% of goal (Exhausted)
-            // Level 5: 80% - 99% of goal (Critical melting)
-            // Level 6: >= 100% of goal (Fully melted slime)
             val ratio = if (dailyGoal > 0) count.toFloat() / dailyGoal.toFloat() else 0f
             val drawableRes = when {
                 ratio < 0.20f -> R.drawable.brain_1
@@ -153,8 +205,56 @@ class FloatingCounterView(private val context: Context) {
         }
     }
 
+    private fun expandTimer() {
+        isTimerExpanded = true
+        mainHandler.removeCallbacks(autoCollapseRunnable)
+        tvDivider?.visibility = View.VISIBLE
+        tvTimer?.visibility = View.VISIBLE
+        updateLayoutSafely()
+        // Auto-collapse after 6 seconds of inactivity
+        mainHandler.postDelayed(autoCollapseRunnable, 6000L)
+    }
+
+    private fun collapseTimer() {
+        isTimerExpanded = false
+        mainHandler.removeCallbacks(autoCollapseRunnable)
+        tvDivider?.visibility = View.GONE
+        tvTimer?.visibility = View.GONE
+        updateLayoutSafely()
+    }
+
+    fun toggleTimerVisibility() {
+        if (isTimerExpanded) {
+            collapseTimer()
+        } else {
+            expandTimer()
+        }
+    }
+
+    private fun updateLayoutSafely() {
+        try {
+            if (isAddedToWindow && overlayView != null && params != null) {
+                windowManager.updateViewLayout(overlayView, params)
+            }
+        } catch (e: Exception) {
+            Log.e("FloatingCounterView", "Error updating view layout", e)
+        }
+    }
+
     private fun setupDragListener() {
+        val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                toggleTimerVisibility()
+                return true
+            }
+        })
+
         overlayView?.setOnTouchListener { _, event ->
+            val consumed = gestureDetector.onTouchEvent(event)
+            if (consumed) {
+                return@setOnTouchListener true
+            }
+
             val p = params ?: return@setOnTouchListener false
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
@@ -162,18 +262,23 @@ class FloatingCounterView(private val context: Context) {
                     initialY = p.y
                     initialTouchX = event.rawX
                     initialTouchY = event.rawY
+                    isDragging = false
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    p.x = initialX + (event.rawX - initialTouchX).toInt()
-                    p.y = initialY + (event.rawY - initialTouchY).toInt()
-                    try {
-                        if (isAddedToWindow && overlayView != null) {
-                            windowManager.updateViewLayout(overlayView, p)
-                        }
-                    } catch (e: Exception) {
-                        Log.e("FloatingCounterView", "Error updating layout on drag", e)
+                    val deltaX = event.rawX - initialTouchX
+                    val deltaY = event.rawY - initialTouchY
+                    if (!isDragging && Math.hypot(deltaX.toDouble(), deltaY.toDouble()) > 10) {
+                        isDragging = true
                     }
+                    if (isDragging) {
+                        p.x = initialX + deltaX.toInt()
+                        p.y = initialY + deltaY.toInt()
+                        updateLayoutSafely()
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
                     true
                 }
                 else -> false
@@ -184,6 +289,7 @@ class FloatingCounterView(private val context: Context) {
     fun destroy() {
         mainHandler.post {
             try {
+                mainHandler.removeCallbacks(autoCollapseRunnable)
                 if (isAddedToWindow && overlayView != null) {
                     windowManager.removeView(overlayView)
                 }
@@ -192,8 +298,11 @@ class FloatingCounterView(private val context: Context) {
             } finally {
                 isAddedToWindow = false
                 overlayView = null
+                pillRoot = null
                 ivBrainHealth = null
+                tvReelsLabel = null
                 tvReelsCount = null
+                tvDivider = null
                 tvTimer = null
             }
         }

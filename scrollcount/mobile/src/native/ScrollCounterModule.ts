@@ -47,6 +47,13 @@ const ScrollCounterModule = {
   setDailyLimitGoal: (limit: number): void =>
     NativeModule.setDailyLimitGoal(limit),
 
+  /** Sync theme preference to native overlay ('system' | 'light' | 'dark') */
+  setThemePreference: (theme: string): void => {
+    if (Platform.OS === 'android' && NativeModule.setThemePreference) {
+      NativeModule.setThemePreference(theme);
+    }
+  },
+
   // ─── Home Screen Widget ──────────────────────────────────────────
 
   /** Request Android system to pin BRAINUSE widget directly to Home Screen */

@@ -1,8 +1,10 @@
 package com.scrollcount.counter
 
 import android.app.*
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -29,6 +31,15 @@ class FloatingCounterService : Service() {
     private var isTimerRunning = false
     private var currentAppName: String? = null
 
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                floatingView?.hide()
+                stopTimer()
+            }
+        }
+    }
+
     private val timerRunnable = object : Runnable {
         override fun run() {
             sessionSeconds++
@@ -49,12 +60,20 @@ class FloatingCounterService : Service() {
         floatingView = FloatingCounterView(this)
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, buildNotification("ScrollCount is active"))
+
+        try {
+            val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+            registerReceiver(screenReceiver, filter)
+        } catch (e: Exception) {
+            android.util.Log.e("FloatingCounterService", "Error registering screen receiver", e)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
                 // Service started by user toggle
+                floatingView?.applyTheme()
             }
 
             ACTION_STOP -> {
@@ -67,6 +86,7 @@ class FloatingCounterService : Service() {
             ACTION_SHOW_OVERLAY -> {
                 val appName = intent.getStringExtra(EXTRA_APP_NAME)
                 currentAppName = appName
+                floatingView?.applyTheme()
                 floatingView?.show()
                 startTimer()
                 loadTodayCount(appName)
@@ -80,6 +100,10 @@ class FloatingCounterService : Service() {
             ACTION_UPDATE_COUNT -> {
                 val count = intent.getIntExtra(EXTRA_COUNT, 0)
                 floatingView?.updateReelsCount(count)
+            }
+
+            ACTION_UPDATE_THEME -> {
+                floatingView?.applyTheme()
             }
         }
 
@@ -150,23 +174,27 @@ class FloatingCounterService : Service() {
             this,
             0,
             Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            PendingIntent.FLAG_IMMUTABLE
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("ScrollCount Active")
+            .setContentTitle("BRAINUSE")
             .setContentText(text)
-            .setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setSmallIcon(R.mipmap.ic_launcher)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setSilent(true)
             .build()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         stopTimer()
+        try {
+            unregisterReceiver(screenReceiver)
+        } catch (_: Exception) {}
         floatingView?.destroy()
+        floatingView = null
         instance = null
     }
 
@@ -181,6 +209,7 @@ class FloatingCounterService : Service() {
         const val ACTION_SHOW_OVERLAY = "com.scrollcount.action.SHOW_OVERLAY"
         const val ACTION_HIDE_OVERLAY = "com.scrollcount.action.HIDE_OVERLAY"
         const val ACTION_UPDATE_COUNT = "com.scrollcount.action.UPDATE_COUNT"
+        const val ACTION_UPDATE_THEME = "com.scrollcount.action.UPDATE_THEME"
 
         const val EXTRA_APP_NAME = "extra_app_name"
         const val EXTRA_COUNT = "extra_count"
@@ -202,6 +231,17 @@ class FloatingCounterService : Service() {
                 }
             } catch (e: Exception) {
                 android.util.Log.e("FloatingCounterService", "Error updating count", e)
+            }
+        }
+
+        fun updateTheme(context: Context) {
+            try {
+                val intent = Intent(context, FloatingCounterService::class.java).apply {
+                    action = ACTION_UPDATE_THEME
+                }
+                context.startService(intent)
+            } catch (e: Exception) {
+                android.util.Log.e("FloatingCounterService", "Error updating theme", e)
             }
         }
     }
