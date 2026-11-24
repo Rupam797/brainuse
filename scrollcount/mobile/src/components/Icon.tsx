@@ -97,6 +97,82 @@ const renderCustomSvg = (
         </Svg>
       );
 
+    case 'crown':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path
+            d="M3 18.5h18M4 7.5l4 3.5 4-7 4 7 4-3.5-2 11H6L4 7.5z"
+            stroke={color}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill={color}
+            fillOpacity={0.25}
+          />
+          <Circle cx="4.5" cy="7" r="1.2" fill={color} />
+          <Circle cx="12" cy="4" r="1.2" fill={color} />
+          <Circle cx="19.5" cy="7" r="1.2" fill={color} />
+        </Svg>
+      );
+
+    case 'medal':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path
+            d="M8.5 2.5L12 8l3.5-5.5M9.5 2.5v4.5M14.5 2.5v4.5"
+            stroke={color}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <Circle
+            cx="12"
+            cy="14.5"
+            r="6"
+            stroke={color}
+            strokeWidth={strokeWidth}
+            fill={color}
+            fillOpacity={0.2}
+          />
+          <Path
+            d="M12 12.2v4.6M9.7 14.5h4.6"
+            stroke={color}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+          />
+        </Svg>
+      );
+
+    case 'swords':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path
+            d="M14.5 4.5l5 5-9 9-3 1-1-1 1-3 9-9zM4.5 19.5l2-2M17.5 7.5l-2-2"
+            stroke={color}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <Path
+            d="M9.5 4.5l-5 5 9 9 3 1 1-1-1-3-9-9zM19.5 19.5l-2-2M6.5 7.5l2-2"
+            stroke={color}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </Svg>
+      );
+
+    case 'sparkles':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <Path
+            d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"
+            fill={color}
+          />
+        </Svg>
+      );
+
     default:
       return null;
   }

@@ -101,7 +101,7 @@ class BrainuseWidgetProvider : AppWidgetProvider() {
 
                     // Dynamic streak text
                     val streakLabel = if (streak == 1) "day" else "days"
-                    views.setTextViewText(R.id.tv_widget_streak, "🔥 $streak $streakLabel")
+                    views.setTextViewText(R.id.tv_widget_streak, "$streak $streakLabel")
 
                     // Click opens MainActivity
                     val launchIntent = Intent(context, MainActivity::class.java).apply {

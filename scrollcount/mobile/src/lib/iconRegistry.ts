@@ -63,6 +63,9 @@ export type IconName =
   | 'copy'
   | 'logout'
   | 'swords'
+  | 'crown'
+  | 'medal'
+  | 'sparkles'
   | 'moon'
   | 'sun'
   | 'palette'
@@ -134,7 +137,10 @@ export const ICON_REGISTRY: Record<IconName, IconRegistryEntry> = {
   link:         { type: 'vector', glyph: 'link' },
   copy:         { type: 'vector', glyph: 'clone' },
   logout:       { type: 'vector', glyph: 'sign-out' },
-  swords:       { type: 'vector', glyph: 'gamepad' },
+  swords:       { type: 'custom' },
+  crown:        { type: 'custom' },
+  medal:        { type: 'custom' },
+  sparkles:     { type: 'custom' },
   moon:         { type: 'vector', glyph: 'moon-o' },
   sun:          { type: 'vector', glyph: 'sun-o' },
   palette:      { type: 'vector', glyph: 'paint-brush' },

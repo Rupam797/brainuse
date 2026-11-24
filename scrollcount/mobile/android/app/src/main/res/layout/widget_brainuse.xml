@@ -40,7 +40,7 @@
             android:lineSpacingExtra="-1dp" />
     </LinearLayout>
 
-    <!-- Top-Right: Decorative Sparkles ✦ -->
+    <!-- Top-Right: Decorative Sparkles -->
     <LinearLayout
         android:id="@+id/layout_sparkles"
         android:layout_width="wrap_content"
@@ -52,22 +52,19 @@
         android:paddingEnd="6dp"
         android:paddingTop="6dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="✦"
-            android:textColor="#C0503B"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_sparkle"
+            android:contentDescription="Sparkle" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="✦"
-            android:textColor="#C0503B"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:layout_marginTop="8dp" />
+        <ImageView
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:src="@drawable/ic_sparkle"
+            android:alpha="0.7"
+            android:layout_marginTop="8dp"
+            android:contentDescription="Sparkle" />
     </LinearLayout>
 
     <!-- Bottom-Left: Streak Info -->
@@ -95,7 +92,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
-            android:text="🔥 3 days"
+            android:text="3 days"
+            android:drawableStart="@drawable/ic_streak_flame"
+            android:drawablePadding="4dp"
             android:textColor="#C0503B"
             android:textSize="12sp"
             android:textStyle="bold"

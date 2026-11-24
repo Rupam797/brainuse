@@ -368,7 +368,7 @@ export const AnalyticsScreen: React.FC = () => {
                           { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFF4EC' },
                         ]}
                       >
-                        <Text style={{ fontSize: 14 }}>⏱</Text>
+                        <Icon name="clock" size={14} color={isDark ? '#FFD4B8' : colors.c2} />
                       </View>
                       <View style={s.summaryStatText}>
                         <Text style={[s.summaryStatValue, { color: colors.textPrimary }]}>
@@ -387,7 +387,7 @@ export const AnalyticsScreen: React.FC = () => {
                           { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#EBF5ED' },
                         ]}
                       >
-                        <Text style={{ fontSize: 14 }}>📊</Text>
+                        <Icon name="chart" size={14} color={isDark ? '#A7F3D0' : colors.success} />
                       </View>
                       <View style={s.summaryStatText}>
                         <Text style={[s.summaryStatValue, { color: colors.textPrimary }]}>
@@ -406,7 +406,7 @@ export const AnalyticsScreen: React.FC = () => {
                           { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FBEBE6' },
                         ]}
                       >
-                        <Text style={{ fontSize: 14 }}>🔥</Text>
+                        <Icon name="flame" size={14} color={isDark ? '#FCA5A5' : colors.c1} />
                       </View>
                       <View style={s.summaryStatText}>
                         <Text style={[s.summaryStatValue, { color: colors.textPrimary }]}>

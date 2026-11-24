@@ -178,7 +178,7 @@ export const useLeaderboardStore = create<LeaderboardState>((set, get) => ({
     await get().addFriend(friendName, battleReels);
     return {
       success: true,
-      message: `🎉 Successfully connected with ${friendName}! Added to your battle leaderboard.`,
+      message: `Successfully connected with ${friendName}! Added to your battle leaderboard.`,
       friendName,
     };
   },
@@ -210,10 +210,10 @@ export const useLeaderboardStore = create<LeaderboardState>((set, get) => ({
     const link = `brainuse://invite/${inviteCode}`;
     const webLink = `https://brainuse.app/invite/${inviteCode}`;
     const message = encodeURIComponent(
-      `🔥 Reel Battle Challenge on ScrollCount!\n\n` +
-      `Hey! I'm tracking how many reels I watch daily. Let's see who's more addicted to scrolling! 📱\n\n` +
-      `👉 Join my battle leaderboard:\n${link}\n(or enter code: ${inviteCode})\n\n` +
-      `Get ScrollCount: https://play.google.com/store/apps/details?id=com.scrollcount`,
+      `Reel Battle Challenge on Brainuse!\n\n` +
+      `Hey! I'm tracking how many reels I watch daily. Let's see who's more addicted to scrolling!\n\n` +
+      `Join my battle leaderboard:\n${link}\n(or enter code: ${inviteCode})\n\n` +
+      `Get Brainuse: https://play.google.com/store/apps/details?id=com.scrollcount`,
     );
     const whatsappUrl = `whatsapp://send?text=${message}`;
     try {

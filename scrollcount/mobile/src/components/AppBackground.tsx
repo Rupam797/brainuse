@@ -45,23 +45,18 @@ export const AppBackground: React.FC<AppBackgroundProps> = ({
     );
   }
 
+  // Pure Full Black (AMOLED) Background in Dark Mode - zero blue/purple gradient
   return (
-    <LinearGradient
-      colors={[...colors.bgGradient]}
-      locations={[0, 0.22, 0.48, 0.74, 1.0]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 0, y: 1 }}
-      style={[styles.gradient, style]}
-    >
+    <View style={[styles.solidContainerDark, style]}>
       <StatusBar
         barStyle="light-content"
-        backgroundColor="transparent"
-        translucent
+        backgroundColor="#000000"
+        translucent={Platform.OS === 'android'}
       />
       <View style={[styles.innerContainer, { paddingTop: topInset }]}>
         {children}
       </View>
-    </LinearGradient>
+    </View>
   );
 };
 
@@ -69,6 +64,10 @@ const styles = StyleSheet.create({
   solidContainerLight: {
     flex: 1,
     backgroundColor: '#FAF8F5',
+  },
+  solidContainerDark: {
+    flex: 1,
+    backgroundColor: '#000000',
   },
   gradient: {
     flex: 1,

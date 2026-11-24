@@ -136,7 +136,7 @@ const MainTabsNavigator = () => {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: isDark ? '#0D0814' : '#FFFFFF',
+          backgroundColor: isDark ? '#000000' : '#FFFFFF',
           borderTopColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
           height: 64,
           paddingBottom: 8,

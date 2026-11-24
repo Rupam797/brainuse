@@ -99,7 +99,14 @@ class FloatingCounterService : Service() {
 
             ACTION_UPDATE_COUNT -> {
                 val count = intent.getIntExtra(EXTRA_COUNT, 0)
+                val appName = intent.getStringExtra(EXTRA_APP_NAME)
+                if (appName != null) {
+                    currentAppName = appName
+                }
+                floatingView?.applyTheme()
+                floatingView?.show()
                 floatingView?.updateReelsCount(count)
+                startTimer()
             }
 
             ACTION_UPDATE_THEME -> {

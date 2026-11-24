@@ -82,6 +82,10 @@ export const DashboardScreen: React.FC = () => {
   const tapRotate = useRef(new Animated.Value(0)).current;
   const counterScale = useRef(new Animated.Value(1)).current;
 
+  // Greeting notification banner (auto-dismisses 3 seconds after redirect/login to home)
+  const [greetingVisible, setGreetingVisible] = useState(true);
+  const greetingAnim = useRef(new Animated.Value(1)).current;
+
   useEffect(() => {
     fetchTodayStats();
     fetchStreaks();
@@ -114,9 +118,21 @@ export const DashboardScreen: React.FC = () => {
       setTimeLeft((prev) => (prev > 0 ? prev - 1 : 10800));
     }, 1000);
 
+    // Auto-dismiss the greeting notification banner after 3 seconds
+    const greetingTimer = setTimeout(() => {
+      Animated.timing(greetingAnim, {
+        toValue: 0,
+        duration: 450,
+        useNativeDriver: true,
+      }).start(() => {
+        setGreetingVisible(false);
+      });
+    }, 3000);
+
     return () => {
       unsubscribe();
       clearInterval(interval);
+      clearTimeout(greetingTimer);
       floatLoop.stop();
       breathLoop.stop();
     };
@@ -164,14 +180,14 @@ export const DashboardScreen: React.FC = () => {
     outputRange: ['-6deg', '0deg', '6deg'],
   });
 
-  // ── Theme-aware dynamic colors ───────────────────────────────────
+  // ── Theme-aware dynamic colors (Pure Full Black in Dark Mode) ───
   const textPrimary = isDark ? '#FFFFFF' : '#1E2022';
-  const textSecondary = isDark ? '#A89FB5' : '#6B7280';
-  const cardBg = isDark ? 'rgba(28, 21, 38, 0.90)' : '#FFFFFF';
-  const cardBorder = isDark ? 'rgba(255,255,255,0.12)' : '#F0ECE4';
-  const overlayBg = isDark ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.5)';
-  const modalCardBg = isDark ? '#1C1526' : '#FFFFFF';
-  const modalCardBorder = isDark ? 'rgba(255,255,255,0.15)' : '#F0ECE4';
+  const textSecondary = isDark ? '#9E9E9E' : '#6B7280';
+  const cardBg = isDark ? '#121212' : '#FFFFFF';
+  const cardBorder = isDark ? 'rgba(255,255,255,0.10)' : '#F0ECE4';
+  const overlayBg = isDark ? 'rgba(0,0,0,0.80)' : 'rgba(0,0,0,0.5)';
+  const modalCardBg = isDark ? '#121212' : '#FFFFFF';
+  const modalCardBorder = isDark ? 'rgba(255,255,255,0.12)' : '#F0ECE4';
 
   return (
     <AppBackground style={styles.screenContainer}>
@@ -240,42 +256,58 @@ export const DashboardScreen: React.FC = () => {
               <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#C0503B" />
             }
           >
-            {/* ── GREETING ROW ──────────────────────────────── */}
-            <TouchableOpacity
-              style={[
-                styles.userGreetingRow,
-                { backgroundColor: cardBg, borderColor: cardBorder },
-              ]}
-              onPress={() => setProfileModalVisible(true)}
-              activeOpacity={0.85}
-            >
-              <View style={styles.greetingLeft}>
-                <View style={[styles.greetingAvatarMini, { backgroundColor: '#C0503B' }]}>
-                  <Text style={styles.greetingAvatarMiniText}>
-                    {isAuthenticated && user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                  </Text>
-                </View>
-                <View>
-                  <Text style={[styles.greetingSubtext, { color: textSecondary }]}>
-                    Welcome back,
-                  </Text>
-                  <Text style={[styles.greetingName, { color: textPrimary }]}>
-                    {isAuthenticated && user?.name ? user.name : 'Mindful Scroller'}
-                  </Text>
-                </View>
-              </View>
+            {/* ── GREETING ROW (Auto-dismisses after 3s on redirect/login) ── */}
+            {greetingVisible && (
+              <Animated.View
+                style={{
+                  opacity: greetingAnim,
+                  transform: [
+                    {
+                      translateY: greetingAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [-16, 0],
+                      }),
+                    },
+                  ],
+                }}
+              >
+                <TouchableOpacity
+                  style={[
+                    styles.userGreetingRow,
+                    { backgroundColor: cardBg, borderColor: cardBorder },
+                  ]}
+                  onPress={() => setProfileModalVisible(true)}
+                  activeOpacity={0.85}
+                >
+                  <View style={styles.greetingLeft}>
+                    <View style={[styles.greetingAvatarMini, { backgroundColor: '#C0503B' }]}>
+                      <Text style={styles.greetingAvatarMiniText}>
+                        {isAuthenticated && user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                      </Text>
+                    </View>
+                    <View>
+                      <Text style={[styles.greetingSubtext, { color: textSecondary }]}>
+                        Welcome back,
+                      </Text>
+                      <Text style={[styles.greetingName, { color: textPrimary }]}>
+                        {isAuthenticated && user?.name ? user.name : 'Mindful Scroller'}
+                      </Text>
+                    </View>
+                  </View>
 
-              <View style={[
-                styles.streakBadge,
-                { backgroundColor: isDark ? 'rgba(255,107,0,0.12)' : '#FFF4EC' },
-              ]}>
-                <Text style={styles.streakIcon}>♟</Text>
-                <Text style={styles.streakBadgeText}>
-                  {streaks?.currentStreak || 1}d Streak
-                </Text>
-                <Icon name="chevronRight" size={13} color="#C0503B" strokeWidth={2.4} />
-              </View>
-            </TouchableOpacity>
+                  <View style={[
+                    styles.streakBadge,
+                    { backgroundColor: isDark ? 'rgba(255,107,0,0.12)' : '#FFF4EC' },
+                  ]}>
+                    <Icon name="flame" size={13} color="#C0503B" />
+                    <Text style={styles.streakBadgeText}>
+                      {streaks?.currentStreak || 1}d Streak
+                    </Text>
+                    <Icon name="chevronRight" size={13} color="#C0503B" strokeWidth={2.4} />
+                  </View>
+                </TouchableOpacity>
+              </Animated.View>
+            )}
 
             {/* ── HERO SECTION ──────────────────────────────── */}
             <View style={styles.heroCenter}>
@@ -369,7 +401,7 @@ export const DashboardScreen: React.FC = () => {
               style={[
                 styles.proBannerCard,
                 {
-                  backgroundColor: isDark ? '#1C1526' : '#FFFFFF',
+                  backgroundColor: isDark ? '#121212' : '#FFFFFF',
                   borderColor: isDark ? 'rgba(192,80,59,0.4)' : '#F0ECE4',
                 },
               ]}
@@ -410,8 +442,8 @@ export const DashboardScreen: React.FC = () => {
             <View style={[styles.helpModalCard, { backgroundColor: modalCardBg, borderColor: modalCardBorder }]}>
               <View style={styles.helpModalHeader}>
                 <Text style={[styles.helpModalTitle, { color: textPrimary }]}>Need Help?</Text>
-                <TouchableOpacity onPress={() => setHelpModalVisible(false)}>
-                  <Text style={[styles.closeModalText, { color: textSecondary }]}>✕</Text>
+                <TouchableOpacity onPress={() => setHelpModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                  <Icon name="close" size={16} color={textSecondary} />
                 </TouchableOpacity>
               </View>
 
@@ -476,7 +508,7 @@ export const DashboardScreen: React.FC = () => {
                   'Advanced Weekly & Monthly Analytics',
                 ].map((feat) => (
                   <View key={feat} style={styles.proFeatureRow}>
-                    <Text style={styles.featureCheck}>✓</Text>
+                    <Icon name="check" size={13} color="#3B6B4C" style={{ marginRight: 6 }} />
                     <Text style={[styles.featureText, { color: textPrimary }]}>{feat}</Text>
                   </View>
                 ))}
@@ -503,7 +535,7 @@ export const DashboardScreen: React.FC = () => {
               <View style={styles.profileModalHeader}>
                 <Text style={[styles.profileModalTitle, { color: textPrimary }]}>My Profile</Text>
                 <TouchableOpacity onPress={() => setProfileModalVisible(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                  <Text style={[styles.closeModalText, { color: textSecondary }]}>✕</Text>
+                  <Icon name="close" size={16} color={textSecondary} />
                 </TouchableOpacity>
               </View>
 

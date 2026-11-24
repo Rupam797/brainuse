@@ -34,57 +34,57 @@ export const brandColors = {
   ytDarkRed: '#CC0000',
 };
 
-// ── Dark Theme ───────────────────────────────────────────────────────
+// ── Dark Theme (Pure Full Black / AMOLED Mode - No Blue/Purple Tint) ──
 export const darkColors = {
   ...brandColors,
   isDark: true,
 
-  // Deep Obsidian / Velvet Midnight Gradient
+  // Full pure black AMOLED dark mode (zero blue, zero purple)
   bgGradient: [
-    '#1E0D22',
-    '#170A1A',
-    '#110714',
-    '#0C050F',
-    '#07030A',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
+    '#000000',
   ] as const,
 
-  bgDark: '#0A060D',
-  bgLight: '#0A060D',
-  bgSolid: '#07030A',
+  bgDark: '#000000',
+  bgLight: '#000000',
+  bgSolid: '#000000',
 
-  // Cards & Surfaces
-  bgCard: 'rgba(28, 21, 38, 0.90)',
-  bgCardSolid: '#181324',
-  bgCardLight: 'rgba(38, 30, 52, 0.75)',
-  bgCardDay: '#181324',
-  card: 'rgba(28, 21, 38, 0.90)',
-  cardSolid: '#181324',
+  // Cards & Surfaces (Pure neutral dark gray / black, zero blue)
+  bgCard: '#121212',
+  bgCardSolid: '#121212',
+  bgCardLight: '#181818',
+  bgCardDay: '#121212',
+  card: '#121212',
+  cardSolid: '#121212',
 
-  // Frosted Glass
-  glassCard: 'rgba(28, 21, 38, 0.88)',
-  glassHeader: 'rgba(20, 10, 24, 0.96)',
-  glassPill: 'rgba(255, 255, 255, 0.12)',
+  // Frosted Glass & Accents
+  glassCard: '#121212',
+  glassHeader: 'rgba(0, 0, 0, 0.96)',
+  glassPill: 'rgba(255, 255, 255, 0.10)',
 
-  // Typography
+  // Typography (Neutral clean grays, zero blue/lavender tint)
   textPrimary: '#FFFFFF',
-  textSecondary: '#A89FB5',
+  textSecondary: '#9E9E9E',
   textLight: '#FFFFFF',
   textLightSecondary: 'rgba(255, 255, 255, 0.85)',
   textDark: '#FFFFFF',
-  textMuted: '#797086',
+  textMuted: '#707070',
 
-  // Borders & Dividers
-  border: 'rgba(255, 255, 255, 0.12)',
-  borderLight: 'rgba(255, 255, 255, 0.08)',
-  borderCard: 'rgba(255, 255, 255, 0.14)',
+  // Borders & Dividers (Neutral monochromatic borders)
+  border: 'rgba(255, 255, 255, 0.10)',
+  borderLight: 'rgba(255, 255, 255, 0.06)',
+  borderCard: 'rgba(255, 255, 255, 0.10)',
   divider: 'rgba(255, 255, 255, 0.08)',
 
   // Inputs & Controls
-  inputBg: '#130E1F',
-  inputBorder: 'rgba(255, 255, 255, 0.15)',
-  tabBarBg: '#09050E',
-  tabBarBorder: 'rgba(255, 255, 255, 0.06)',
-  overlay: 'rgba(0, 0, 0, 0.65)',
+  inputBg: '#141414',
+  inputBorder: 'rgba(255, 255, 255, 0.14)',
+  tabBarBg: '#000000',
+  tabBarBorder: 'rgba(255, 255, 255, 0.08)',
+  overlay: 'rgba(0, 0, 0, 0.80)',
 };
 
 // ── Light Theme (Warm Ivory / Terracotta Aesthetic) ──────────────────

@@ -28,7 +28,7 @@ import {
   fontWeight,
   useTheme,
 } from '../theme/theme';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -48,16 +48,16 @@ const formatTime = (totalSec: number): string => {
 // ──────────────────────────────────────────────
 const getAddictionBadge = (
   reels: number,
-): { label: string; color: string; emoji: string } => {
+): { label: string; color: string; icon: IconName } => {
   if (reels >= 100)
-    return { label: 'Scroll Zombie', color: '#EF4444', emoji: '🧟' };
+    return { label: 'Scroll Zombie', color: '#EF4444', icon: 'bolt' };
   if (reels >= 60)
-    return { label: 'Reel Addict', color: '#F59E0B', emoji: '🔥' };
+    return { label: 'Reel Addict', color: '#F59E0B', icon: 'flame' };
   if (reels >= 30)
-    return { label: 'Heavy Scroller', color: '#FF7A45', emoji: '📱' };
+    return { label: 'Heavy Scroller', color: '#FF7A45', icon: 'phone' };
   if (reels >= 10)
-    return { label: 'Casual Viewer', color: '#10B981', emoji: '😌' };
-  return { label: 'Digital Monk', color: '#6366F1', emoji: '🧘' };
+    return { label: 'Casual Viewer', color: '#10B981', icon: 'eye' };
+  return { label: 'Digital Monk', color: '#6366F1', icon: 'star' };
 };
 
 // ──────────────────────────────────────────────
@@ -69,13 +69,21 @@ const RankMedal: React.FC<{ rank: number }> = ({ rank }) => {
     2: '#C0C0C0',
     3: '#CD7F32',
   };
-  const medalEmojis: Record<number, string> = {
-    1: '👑',
-    2: '🥈',
-    3: '🥉',
-  };
 
-  if (rank <= 3) {
+  if (rank === 1) {
+    return (
+      <View
+        style={[
+          rankStyles.medalContainer,
+          { backgroundColor: medalColors[1] + '22' },
+        ]}
+      >
+        <Icon name="crown" size={17} color={medalColors[1]} />
+      </View>
+    );
+  }
+
+  if (rank === 2 || rank === 3) {
     return (
       <View
         style={[
@@ -83,7 +91,7 @@ const RankMedal: React.FC<{ rank: number }> = ({ rank }) => {
           { backgroundColor: medalColors[rank] + '22' },
         ]}
       >
-        <Text style={rankStyles.medalEmoji}>{medalEmojis[rank]}</Text>
+        <Icon name="medal" size={16} color={medalColors[rank]} />
       </View>
     );
   }
@@ -102,9 +110,6 @@ const rankStyles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  medalEmoji: {
-    fontSize: 18,
   },
   rankContainer: {
     width: 36,
@@ -231,7 +236,7 @@ const LeaderboardRow: React.FC<{
             {friend.isYou && ' (You)'}
           </Text>
           <View style={rowStyles.badgeRow}>
-            <Text style={rowStyles.badgeEmoji}>{badge.emoji}</Text>
+            <Icon name={badge.icon} size={11} color={badge.color} style={{ marginRight: 4 }} />
             <Text style={[rowStyles.badgeLabel, { color: badge.color }]}>
               {badge.label}
             </Text>
@@ -405,9 +410,12 @@ export const ShareScreen: React.FC = () => {
           <View style={styles.header}>
             <View style={styles.headerTop}>
               <View>
-                <Text style={[styles.title, { color: themeColors.textPrimary }]}>
-                  ⚔️ Battle
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Icon name="swords" size={22} color={themeColors.textPrimary} strokeWidth={2} style={{ marginRight: 8 }} />
+                  <Text style={[styles.title, { color: themeColors.textPrimary }]}>
+                    Battle
+                  </Text>
+                </View>
                 <Text
                   style={[
                     styles.subtitle,
@@ -469,56 +477,60 @@ export const ShareScreen: React.FC = () => {
           </Animated.View>
 
           {/* ── Podium (Top 3) ──────────────────── */}
-          {podiumFriends.length > 0 && (
+          {podiumFriends.length >= 3 && (
             <View style={styles.podiumSection}>
-              <Text
-                style={[
-                  styles.sectionTitle,
-                  { color: themeColors.textPrimary },
-                ]}
-              >
-                🏆 Leaderboard
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+                <Icon name="trophy" size={17} color="#F59E0B" style={{ marginRight: 8 }} />
+                <Text
+                  style={[
+                    styles.sectionTitle,
+                    { color: themeColors.textPrimary, marginBottom: 0 },
+                  ]}
+                >
+                  Leaderboard
+                </Text>
+              </View>
 
-              {podiumFriends.length >= 3 ? (
-                <View style={styles.podiumRow}>
-                  {/* 2nd place */}
-                  <PodiumSpot
-                    friend={podiumFriends[1]}
-                    rank={2}
-                    isDark={isDark}
-                    themeColors={themeColors}
-                  />
-                  {/* 1st place */}
-                  <PodiumSpot
-                    friend={podiumFriends[0]}
-                    rank={1}
-                    isDark={isDark}
-                    themeColors={themeColors}
-                  />
-                  {/* 3rd place */}
-                  <PodiumSpot
-                    friend={podiumFriends[2]}
-                    rank={3}
-                    isDark={isDark}
-                    themeColors={themeColors}
-                  />
-                </View>
-              ) : null}
+              <View style={styles.podiumRow}>
+                {/* 2nd place */}
+                <PodiumSpot
+                  friend={podiumFriends[1]}
+                  rank={2}
+                  isDark={isDark}
+                  themeColors={themeColors}
+                />
+                {/* 1st place */}
+                <PodiumSpot
+                  friend={podiumFriends[0]}
+                  rank={1}
+                  isDark={isDark}
+                  themeColors={themeColors}
+                />
+                {/* 3rd place */}
+                <PodiumSpot
+                  friend={podiumFriends[2]}
+                  rank={3}
+                  isDark={isDark}
+                  themeColors={themeColors}
+                />
+              </View>
             </View>
           )}
 
           {/* ── Full Leaderboard List ──────────── */}
           <View style={styles.listSection}>
             {podiumFriends.length < 3 && (
-              <Text
-                style={[
-                  styles.sectionTitle,
-                  { color: themeColors.textPrimary },
-                ]}
-              >
-                🏆 Leaderboard
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+                <Icon name="trophy" size={17} color="#F59E0B" style={{ marginRight: 8 }} />
+                <Text
+                  style={[
+                    styles.sectionTitle,
+                    { color: themeColors.textPrimary, marginBottom: 0 },
+                  ]}
+                >
+                  Leaderboard
+                </Text>
+              </View>
             )}
 
             {sortedFriends.length === 0 ? (
@@ -593,22 +605,22 @@ export const ShareScreen: React.FC = () => {
               How Battle Works
             </Text>
             <HowStep
-              emoji="📲"
+              icon="phone"
               text="Invite friends via WhatsApp using your unique link"
               themeColors={themeColors}
             />
             <HowStep
-              emoji="🔗"
+              icon="link"
               text="Friends join with your invite code automatically"
               themeColors={themeColors}
             />
             <HowStep
-              emoji="📊"
+              icon="chart"
               text="Everyone's reel count syncs to the leaderboard"
               themeColors={themeColors}
             />
             <HowStep
-              emoji="🏆"
+              icon="trophy"
               text="Compete (or shame each other) for top spot!"
               themeColors={themeColors}
             />
@@ -760,7 +772,7 @@ const PodiumSpot: React.FC<{
   return (
     <View style={[podiumStyles.spot, isFirst && podiumStyles.spotFirst]}>
       {/* Crown for 1st */}
-      {isFirst && <Text style={podiumStyles.crown}>👑</Text>}
+      {isFirst && <Icon name="crown" size={24} color="#FFD700" style={{ marginBottom: 4 }} />}
 
       {/* Avatar */}
       <View
@@ -891,12 +903,14 @@ const podiumStyles = StyleSheet.create({
 // How Step row
 // ──────────────────────────────────────────────
 const HowStep: React.FC<{
-  emoji: string;
+  icon: IconName;
   text: string;
   themeColors: any;
-}> = ({ emoji, text, themeColors }) => (
+}> = ({ icon, text, themeColors }) => (
   <View style={howStyles.row}>
-    <Text style={howStyles.emoji}>{emoji}</Text>
+    <View style={[howStyles.iconContainer, { backgroundColor: themeColors.card }]}>
+      <Icon name={icon} size={15} color={themeColors.c1 || '#C0503B'} />
+    </View>
     <Text style={[howStyles.text, { color: themeColors.textSecondary }]}>
       {text}
     </Text>
@@ -908,10 +922,14 @@ const howStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 10,
-    gap: 10,
+    gap: 12,
   },
-  emoji: {
-    fontSize: 18,
+  iconContainer: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   text: {
     flex: 1,

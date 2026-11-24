@@ -17,6 +17,7 @@ import type { RootStackParamList } from '../types';
 import { BrandHeader } from '../components/BrandHeader';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { useSettingsStore } from '../store/useSettingsStore';
+import { Icon } from '../components/Icon';
 
 const { width } = Dimensions.get('window');
 
@@ -98,8 +99,8 @@ export const WidgetPromptScreen: React.FC = () => {
                     </View>
 
                     <View style={styles.sparklesColumn}>
-                      <Text style={styles.sparkleOne}>✦</Text>
-                      <Text style={styles.sparkleTwo}>✦</Text>
+                      <Icon name="sparkles" size={13} color="#F59E0B" />
+                      <Icon name="sparkles" size={10} color="#F59E0B" style={{ opacity: 0.7 }} />
                     </View>
                   </View>
 
@@ -108,7 +109,7 @@ export const WidgetPromptScreen: React.FC = () => {
                     <View style={styles.streakInfo}>
                       <Text style={styles.streakTitle}>Keep the{'\n'}streak!</Text>
                       <View style={styles.streakBadgeRow}>
-                        <Text style={styles.flameIcon}>🔥</Text>
+                        <Icon name="flame" size={14} color="#EA580C" style={{ marginRight: 4 }} />
                         <Text style={styles.streakDays}>3 days</Text>
                       </View>
                     </View>

@@ -16,28 +16,13 @@ import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
+import { Icon } from '../components/Icon';
 
 const { width, height } = Dimensions.get('window');
 
 // ──────────────────────────────────────────────
 // SVG Icons (Custom Pixel-Perfect Vector Icons)
 // ──────────────────────────────────────────────
-
-/** Outline Brain Icon for Brand Header */
-const BrainOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
-  size = 22,
-  color = '#DB7A66',
-}) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18ZM12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18ZM15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4M17.599 6.5a3 3 0 0 0 .399-1.375M6.003 5.125A3 3 0 0 0 6.401 6.5M3.477 10.896a4 4 0 0 1 .585-.396M19.938 10.5a4 4 0 0 1 .585.396M6 18a4 4 0 0 1-1.967-.516M19.967 17.484A4 4 0 0 1 18 18"
-      stroke={color}
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
 
 /** Globe Icon for Language Pill */
 const GlobeIcon: React.FC<{ size?: number; color?: string }> = ({
@@ -72,38 +57,9 @@ const ChevronDownIcon: React.FC<{ size?: number; color?: string }> = ({
   </Svg>
 );
 
-/** Clapperboard Slate Icon for "24 reels today" Pill */
-const ClapperboardIcon: React.FC<{ size?: number; color?: string }> = ({
-  size = 17,
-  color = '#DB7A66',
-}) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Rect
-      x="3"
-      y="10"
-      width="18"
-      height="11"
-      rx="2"
-      stroke={color}
-      strokeWidth={1.8}
-    />
-    <Path
-      d="M3 10V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4"
-      stroke={color}
-      strokeWidth={1.8}
-    />
-    <Path
-      d="M7 4l-2 6M12 4l-2 6M17 4l-2 6"
-      stroke={color}
-      strokeWidth={1.8}
-      strokeLinecap="round"
-    />
-  </Svg>
-);
-
 /** Reel Action: Outline Heart */
 const HeartOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
-  size = 20,
+  size = 22,
   color = '#FFFFFF',
 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -119,7 +75,7 @@ const HeartOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
 
 /** Reel Action: Outline Comment Speech Bubble */
 const CommentOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
-  size = 19,
+  size = 20,
   color = '#FFFFFF',
 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -133,16 +89,69 @@ const CommentOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
   </Svg>
 );
 
+/** Reel Action: Bookmark/Save Icon */
+const BookmarkOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 20,
+  color = '#FFFFFF',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+/** Brand: Instagram Outline Icon */
+const InstagramOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 22,
+  color = '#FFFFFF',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke={color} strokeWidth={2} />
+    <Circle cx="12" cy="12" r="4.2" stroke={color} strokeWidth={2} />
+    <Circle cx="17.2" cy="6.8" r="1.2" fill={color} />
+  </Svg>
+);
+
+/** Brand: YouTube Outline Icon */
+const YoutubeOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 22,
+  color = '#FFFFFF',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x="2" y="4.5" width="20" height="15" rx="4.5" stroke={color} strokeWidth={2} />
+    <Path d="M10 8.5l5.5 3.5-5.5 3.5z" fill={color} />
+  </Svg>
+);
+
+/** Brand: Facebook Outline Icon */
+const FacebookOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 22,
+  color = '#FFFFFF',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="9.5" stroke={color} strokeWidth={2} />
+    <Path
+      d="M13.2 21.5v-7.5h2.4l.4-2.8h-2.8V9.4c0-.8.3-1.4 1.4-1.4h1.5V5.5c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v1.7h-2.4v2.8H9.7v7.5z"
+      fill={color}
+    />
+  </Svg>
+);
+
 /** Right Arrow for "Get started" CTA Button */
 const ArrowRightIcon: React.FC<{ size?: number; color?: string }> = ({
   size = 20,
-  color = '#1A0E0B',
+  color = '#000000',
 }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M5 12h14M13 6l6 6-6 6"
       stroke={color}
-      strokeWidth={2.4}
+      strokeWidth={2.8}
       strokeLinecap="round"
       strokeLinejoin="round"
     />
@@ -150,11 +159,11 @@ const ArrowRightIcon: React.FC<{ size?: number; color?: string }> = ({
 );
 
 const LANGUAGES = [
-  { code: 'EN', label: 'English', flag: '🌐' },
-  { code: 'ES', label: 'Español', flag: '🇪🇸' },
-  { code: 'FR', label: 'Français', flag: '🇫🇷' },
-  { code: 'DE', label: 'Deutsch', flag: '🇩🇪' },
-  { code: 'HI', label: 'हिन्दी', flag: '🇮🇳' },
+  { code: 'EN', label: 'English' },
+  { code: 'ES', label: 'Español' },
+  { code: 'FR', label: 'Français' },
+  { code: 'DE', label: 'Deutsch' },
+  { code: 'HI', label: 'हिन्दी' },
 ];
 
 export const WelcomeScreen: React.FC = () => {
@@ -166,23 +175,27 @@ export const WelcomeScreen: React.FC = () => {
     navigation.navigate('Register');
   };
 
-  // Dimensions scaled dynamically for ideal responsiveness across all screen sizes
-  const cardWidth = Math.min(width * 0.58, 230);
-  const cardHeight = Math.round(cardWidth * 1.34);
+  // Dimensions scaled dynamically for phone mockup
+  const phoneWidth = Math.min(width * 0.72, 275);
+  const phoneHeight = Math.round(phoneWidth * 1.54);
 
   return (
     <View style={styles.root}>
       <StatusBar
         barStyle="light-content"
-        backgroundColor="#090807"
+        backgroundColor="#000000"
         translucent={Platform.OS === 'android'}
       />
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
-          {/* Top Bar: Brand Logo & Language Switcher */}
+          {/* ── Top Bar: Brand Logo & Language Switcher ── */}
           <View style={styles.topBar}>
             <View style={styles.brandRow}>
-              <BrainOutlineIcon size={22} color="#DB7A66" />
+              <Image
+                source={require('../brain_health/brain_1.png')}
+                style={styles.brandLogo}
+                resizeMode="contain"
+              />
               <Text style={styles.brandTitle}>BRAINUSE</Text>
             </View>
 
@@ -197,9 +210,9 @@ export const WelcomeScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          {/* Center Reel Mockup Card */}
+          {/* ── Center Phone Mockup ── */}
           <View style={styles.mockupContainer}>
-            <View style={[styles.mockupCard, { width: cardWidth, height: cardHeight }]}>
+            <View style={[styles.phoneFrame, { width: phoneWidth, height: phoneHeight }]}>
               {/* Clean Reel Video Frame */}
               <Image
                 source={require('../assets/reel_clean_video.png')}
@@ -207,46 +220,47 @@ export const WelcomeScreen: React.FC = () => {
                 resizeMode="cover"
               />
 
-              {/* Right Side Reel Actions (Hearts, Comments) */}
+              {/* Top Floating Pill: Reels: 185 */}
+              <View style={styles.phoneFloatingPill}>
+                <Image
+                  source={require('../brain_health/brain_1.png')}
+                  style={styles.phonePillMascot}
+                  resizeMode="contain"
+                />
+                <Text style={styles.phonePillLabel}>Reels: </Text>
+                <Text style={styles.phonePillCount}>185</Text>
+              </View>
+
+              {/* Right Side Reel Actions (Hearts, Comments, Bookmark) */}
               <View style={styles.reelActions}>
                 <View style={styles.actionItem}>
-                  <HeartOutlineIcon size={19} color="#FFFFFF" />
+                  <HeartOutlineIcon size={22} color="#FFFFFF" />
                   <Text style={styles.actionText}>15k</Text>
                 </View>
                 <View style={styles.actionItem}>
-                  <CommentOutlineIcon size={18} color="#FFFFFF" />
+                  <CommentOutlineIcon size={20} color="#FFFFFF" />
                   <Text style={styles.actionText}>945</Text>
                 </View>
-              </View>
-
-              {/* Floating Pill: Overlapping Bottom Edge */}
-              <View style={styles.floatingPill}>
-                <ClapperboardIcon size={16} color="#DB7A66" />
-                <Text style={styles.floatingPillText}>24 reels today</Text>
+                <View style={styles.actionItem}>
+                  <BookmarkOutlineIcon size={20} color="#FFFFFF" />
+                </View>
               </View>
             </View>
           </View>
 
-          {/* Brain Mascot with Cute Dangling Legs */}
-          <View style={styles.mascotWrapper}>
-            <Image
-              source={require('../brain_health/brain_1.png')}
-              style={styles.mascotImg}
-              resizeMode="contain"
-            />
-          </View>
-
-          {/* Heading and Awareness Copy */}
+          {/* ── Typography Section ── */}
           <View style={styles.textSection}>
-            <Text style={styles.overline}>SCROLL WITH AWARENESS</Text>
             <Text style={styles.headingWhite}>See your</Text>
             <Text style={styles.headingAccent}>reels count</Text>
-            <Text style={styles.subtitle}>
-              Track your reel count and screen time in real time. Make room for what matters.
-            </Text>
+            <Text style={styles.subtitle}>Track your reel count on</Text>
+            <View style={styles.socialRow}>
+              <InstagramOutlineIcon size={22} color="#FFFFFF" />
+              <YoutubeOutlineIcon size={22} color="#FFFFFF" />
+              <FacebookOutlineIcon size={22} color="#FFFFFF" />
+            </View>
           </View>
 
-          {/* Bottom CTA Button & Footer */}
+          {/* ── Bottom CTA Button & Footer ── */}
           <View style={styles.bottomSection}>
             <TouchableOpacity
               style={styles.getStartedBtn}
@@ -254,14 +268,14 @@ export const WelcomeScreen: React.FC = () => {
               activeOpacity={0.88}
             >
               <Text style={styles.getStartedText}>Get started</Text>
-              <ArrowRightIcon size={20} color="#1A0E0B" />
+              <ArrowRightIcon size={20} color="#000000" />
             </TouchableOpacity>
 
             <Text style={styles.footerTagline}>Your time. Your intention.</Text>
           </View>
         </View>
 
-        {/* Language Selection Modal */}
+        {/* ── Language Selection Modal ── */}
         <Modal
           visible={langModalVisible}
           transparent
@@ -291,18 +305,22 @@ export const WelcomeScreen: React.FC = () => {
                       }}
                       activeOpacity={0.7}
                     >
-                      <Text style={styles.langOptionFlag}>{lang.flag}</Text>
+                      <View style={[styles.langCodeBadge, isSelected && styles.langCodeBadgeSelected]}>
+                        <Text style={[styles.langCodeBadgeText, isSelected && styles.langCodeBadgeTextSelected]}>
+                          {lang.code}
+                        </Text>
+                      </View>
                       <Text
                         style={[
                           styles.langOptionText,
                           isSelected && styles.langOptionTextSelected,
                         ]}
                       >
-                        {lang.label} ({lang.code})
+                        {lang.label}
                       </Text>
                       {isSelected && (
                         <View style={styles.checkCircle}>
-                          <Text style={styles.checkText}>✓</Text>
+                          <Icon name="check" size={11} color="#FFFFFF" />
                         </View>
                       )}
                     </TouchableOpacity>
@@ -320,11 +338,11 @@ export const WelcomeScreen: React.FC = () => {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#090807',
+    backgroundColor: '#000000',
   },
   safeArea: {
     flex: 1,
-    backgroundColor: '#090807',
+    backgroundColor: '#000000',
   },
   container: {
     flex: 1,
@@ -334,7 +352,7 @@ const styles = StyleSheet.create({
       Platform.OS === 'android'
         ? (StatusBar.currentHeight ? StatusBar.currentHeight + 8 : 42)
         : 8,
-    paddingBottom: Platform.OS === 'ios' ? 8 : 20,
+    paddingBottom: Platform.OS === 'ios' ? 8 : 18,
   },
 
   // ── Header / Top Bar ──────────────────────────────────────────
@@ -342,18 +360,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 4,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
+  brandLogo: {
+    width: 28,
+    height: 28,
+  },
   brandTitle: {
-    color: '#FAF9F6',
-    fontSize: 16.5,
+    color: '#FFFFFF',
+    fontSize: 18,
     fontWeight: '800',
-    letterSpacing: 1.4,
+    letterSpacing: 2,
   },
   langPill: {
     flexDirection: 'row',
@@ -367,159 +389,154 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   langPillText: {
-    color: '#FAF9F6',
+    color: '#FFFFFF',
     fontSize: 12.5,
     fontWeight: '600',
     letterSpacing: 0.5,
   },
 
-  // ── Reel Mockup Card ─────────────────────────────────────────
+  // ── Phone Mockup Card ────────────────────────────────────────
   mockupContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 6,
-    marginBottom: 16,
+    marginVertical: 4,
   },
-  mockupCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    backgroundColor: '#141416',
+  phoneFrame: {
+    borderRadius: 36,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.42)',
+    backgroundColor: '#000000',
+    overflow: 'hidden',
     position: 'relative',
-    overflow: 'visible', // allows floating pill to overlap bottom
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.6,
+    shadowRadius: 16,
+    elevation: 8,
   },
   reelImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 19,
+    borderRadius: 34,
+  },
+  phoneFloatingPill: {
+    position: 'absolute',
+    top: 18,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 5.5,
+    borderRadius: 20,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 6,
+  },
+  phonePillMascot: {
+    width: 20,
+    height: 20,
+    marginRight: 6,
+  },
+  phonePillLabel: {
+    color: '#F48270',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  phonePillCount: {
+    color: '#000000',
+    fontSize: 14,
+    fontWeight: '900',
   },
   reelActions: {
     position: 'absolute',
-    bottom: 24,
-    right: 9,
+    bottom: 34,
+    right: 12,
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
   },
   actionItem: {
     alignItems: 'center',
   },
   actionText: {
-    color: 'rgba(255, 255, 255, 0.9)',
-    fontSize: 9.5,
+    color: '#FFFFFF',
+    fontSize: 10,
     fontWeight: '600',
     marginTop: 2,
-  },
-  floatingPill: {
-    position: 'absolute',
-    bottom: -17,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    backgroundColor: '#171715',
-    paddingHorizontal: 15,
-    paddingVertical: 7.5,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.45,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  floatingPillText: {
-    color: '#FAF9F6',
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 0.2,
-  },
-
-  // ── Brain Mascot ──────────────────────────────────────────────
-  mascotWrapper: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-    marginBottom: 4,
-  },
-  mascotImg: {
-    width: 66,
-    height: 66,
   },
 
   // ── Typography Section ────────────────────────────────────────
   textSection: {
     alignItems: 'center',
     paddingHorizontal: 8,
-  },
-  overline: {
-    color: '#C16B5A',
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 2.2,
-    textTransform: 'uppercase',
-    marginBottom: 6,
-    textAlign: 'center',
+    marginVertical: 2,
   },
   headingWhite: {
-    color: '#FAF9F6',
+    color: '#FFFFFF',
     fontSize: 32,
     fontWeight: '800',
-    letterSpacing: -0.6,
+    letterSpacing: -0.5,
     textAlign: 'center',
-    lineHeight: 37,
+    lineHeight: 38,
   },
   headingAccent: {
-    color: '#DB7A66',
+    color: '#F48E7C',
     fontSize: 32,
     fontWeight: '800',
-    letterSpacing: -0.6,
+    letterSpacing: -0.5,
     textAlign: 'center',
-    lineHeight: 37,
+    lineHeight: 38,
     marginTop: -2,
-    marginBottom: 10,
+    marginBottom: 6,
   },
   subtitle: {
-    color: '#8E8E93',
-    fontSize: 13.5,
+    color: '#A0A0A0',
+    fontSize: 14,
     fontWeight: '400',
-    lineHeight: 19.5,
     textAlign: 'center',
-    paddingHorizontal: 16,
-    maxWidth: 320,
+    marginBottom: 8,
+  },
+  socialRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 20,
+    marginTop: 2,
   },
 
   // ── Bottom Action & Footer ────────────────────────────────────
   bottomSection: {
-    paddingTop: 10,
-    paddingBottom: 4,
+    paddingTop: 8,
+    paddingBottom: 2,
   },
   getStartedBtn: {
-    backgroundColor: '#DB7A66',
+    backgroundColor: '#F8826D',
     borderRadius: 30,
-    height: 54,
+    height: 56,
     paddingHorizontal: 26,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    shadowColor: '#DB7A66',
+    shadowColor: '#F8826D',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 10,
     elevation: 4,
   },
   getStartedText: {
-    color: '#1A0E0B',
-    fontSize: 16,
-    fontWeight: '700',
+    color: '#000000',
+    fontSize: 16.5,
+    fontWeight: '800',
     letterSpacing: -0.2,
   },
   footerTagline: {
-    color: '#6E6E6A',
+    color: '#777777',
     fontSize: 12,
     fontWeight: '400',
     textAlign: 'center',
-    marginTop: 14,
+    marginTop: 12,
     letterSpacing: 0.2,
   },
 
@@ -563,9 +580,26 @@ const styles = StyleSheet.create({
   langOptionSelected: {
     backgroundColor: 'rgba(219, 122, 102, 0.14)',
   },
-  langOptionFlag: {
-    fontSize: 18,
+  langCodeBadge: {
+    width: 32,
+    height: 24,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: 12,
+  },
+  langCodeBadgeSelected: {
+    backgroundColor: 'rgba(219, 122, 102, 0.25)',
+  },
+  langCodeBadgeText: {
+    color: '#8E8E93',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  langCodeBadgeTextSelected: {
+    color: '#DB7A66',
   },
   langOptionText: {
     flex: 1,
@@ -584,10 +618,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#DB7A66',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  checkText: {
-    color: '#1A0E0B',
-    fontSize: 12,
-    fontWeight: '800',
   },
 });

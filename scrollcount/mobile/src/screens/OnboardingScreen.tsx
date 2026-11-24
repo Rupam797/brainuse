@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,8 +8,6 @@ import {
   SafeAreaView,
   AppState,
   Image,
-  Dimensions,
-  Animated,
   ScrollView,
   StatusBar,
   Platform,
@@ -18,29 +16,45 @@ import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
-import { BrandHeader } from '../components/BrandHeader';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Icon } from '../components/Icon';
 
-const { width } = Dimensions.get('window');
-
 // ──────────────────────────────────────────────
-// Custom SVG Icons
+// Custom SVG Icons (Pixel-Perfect Match with Screenshot)
 // ──────────────────────────────────────────────
 
-const WindowLayoutIcon = ({ size = 20, color = '#C0503B' }) => (
+/** Coral Brain Outline Logo Icon */
+const BrainOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 28,
+  color = '#DE5642',
+}) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Rect x="3" y="3" width="18" height="18" rx="3.5" stroke={color} strokeWidth={2} />
-    <Path d="M3 9h18M10 9v12" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    <Path
+      d="M9.5 2A4.5 4.5 0 0 0 5 6.5c0 .4.05.79.15 1.16A4.5 4.5 0 0 0 3 11.5c0 1.63.87 3.06 2.18 3.84A4.5 4.5 0 0 0 9.5 22h.5V2h-.5zM14.5 2A4.5 4.5 0 0 1 19 6.5c0 .4-.05.79-.15 1.16A4.5 4.5 0 0 1 21 11.5c0 1.63-.87 3.06-2.18 3.84A4.5 4.5 0 0 1 14.5 22h-.5V2h.5z"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M10 6.5a2.5 2.5 0 0 0-2.5 2.5M10 11.5a2.5 2.5 0 0 0-2.5 2.5M14 6.5a2.5 2.5 0 0 1 2.5 2.5M14 11.5a2.5 2.5 0 0 1 2.5 2.5"
+      stroke={color}
+      strokeWidth={1.5}
+      strokeLinecap="round"
+    />
   </Svg>
 );
 
-const AccessibilityIcon = ({ size = 20, color = '#C0503B' }) => (
+/** Display Over Other Apps Overlay Icon (Window with notch) */
+const DisplayOverlayIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 22,
+  color = '#FA8572',
+}) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Circle cx="12" cy="4.5" r="2" stroke={color} strokeWidth={2} />
+    <Rect x="3" y="3" width="18" height="18" rx="4.5" stroke={color} strokeWidth={2} />
     <Path
-      d="M5 8.5h14M12 8.5v6.5M9 20l3-5 3 5"
+      d="M8 17v-4a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v4"
       stroke={color}
       strokeWidth={2}
       strokeLinecap="round"
@@ -49,11 +63,32 @@ const AccessibilityIcon = ({ size = 20, color = '#C0503B' }) => (
   </Svg>
 );
 
-const QuestionCircleIcon = ({ size = 18, color = '#C0503B' }) => (
+/** Accessibility Person Figure Icon */
+const AccessibilityPersonIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 22,
+  color = '#FA8572',
+}) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth={2} />
+    <Circle cx={12} cy={4.5} r={2.2} fill={color} />
     <Path
-      d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"
+      d="M5 8.5h14M12 8.5v6M8.5 20.5l3.5-6 3.5 6"
+      stroke={color}
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+/** Question Circle Icon */
+const QuestionCircleIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 20,
+  color = '#DE5642',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx={12} cy={12} r={9.5} stroke={color} strokeWidth={1.8} />
+    <Path
+      d="M9.2 9.2a3 3 0 0 1 5.6 1.1c0 1.8-2.8 2.2-2.8 3.7M12 17h.01"
       stroke={color}
       strokeWidth={2}
       strokeLinecap="round"
@@ -61,12 +96,16 @@ const QuestionCircleIcon = ({ size = 18, color = '#C0503B' }) => (
   </Svg>
 );
 
-const ChevronDownIcon = ({ size = 14, color = '#6B7280' }) => (
+/** Chevron Down Icon */
+const ChevronDownIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 14,
+  color = '#FFFFFF',
+}) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Path
       d="M6 9l6 6 6-6"
       stroke={color}
-      strokeWidth={2}
+      strokeWidth={2.2}
       strokeLinecap="round"
       strokeLinejoin="round"
     />
@@ -83,7 +122,6 @@ interface PermissionConfig {
   title: string;
   subtitle: string;
   guideHeader: string;
-  guideSubheader?: string;
   guideToggleTitle: string;
   guideToggleDesc: string;
   steps: GuideStep[];
@@ -95,7 +133,7 @@ const PERMISSIONS: PermissionConfig[] = [
   {
     id: 'overlay',
     title: 'Display over other apps',
-    subtitle: 'To show your reel count over other apps',
+    subtitle: 'To show usage time stats over other apps.',
     guideHeader: 'Display over other apps',
     guideToggleTitle: 'Display over other apps',
     guideToggleDesc:
@@ -111,9 +149,8 @@ const PERMISSIONS: PermissionConfig[] = [
   {
     id: 'accessibility',
     title: 'Accessibility service',
-    subtitle: 'To detect scrolling reels & shorts',
+    subtitle: 'To access activity data & show insights.',
     guideHeader: 'Accessibility',
-    guideSubheader: 'Downloaded apps',
     guideToggleTitle: 'Use BRAINUSE',
     guideToggleDesc:
       'Detects vertical scrolling gestures inside Instagram, Facebook, and YouTube Shorts. Zero personal messages or data are ever collected.',
@@ -136,7 +173,7 @@ export const OnboardingScreen: React.FC = () => {
   const [overlayGranted, setOverlayGranted] = useState(false);
   const [accessibilityGranted, setAccessibilityGranted] = useState(false);
   const [activeGuideItem, setActiveGuideItem] = useState<PermissionConfig | null>(null);
-  const [whyModalVisible, setWhyModalVisible] = useState(false);
+  const [whyExpanded, setWhyExpanded] = useState(false);
 
   // AppState listener for auto-refreshing permission status
   useEffect(() => {
@@ -173,10 +210,6 @@ export const OnboardingScreen: React.FC = () => {
 
   const allGranted = isGranted('overlay') && isGranted('accessibility');
 
-  const handleOpenGuide = (perm: PermissionConfig) => {
-    setActiveGuideItem(perm);
-  };
-
   const handleAllowClick = (item: PermissionConfig) => {
     try {
       if (item.id === 'overlay') {
@@ -206,41 +239,43 @@ export const OnboardingScreen: React.FC = () => {
   };
 
   const handleFinish = () => {
-    // Navigate to Widget Prompt screen (Image 3)
     navigation.replace('WidgetPrompt');
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar
-        barStyle="dark-content"
-        backgroundColor="#FAF8F5"
+        barStyle="light-content"
+        backgroundColor="#000000"
         translucent={Platform.OS === 'android'}
       />
       <View style={styles.container}>
-        {/* Brand Header */}
-        <BrandHeader />
-
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          {/* Awareness Overline */}
-          <Text style={styles.overline}>SCROLL WITH AWARENESS</Text>
-
-          {/* Dual-Tone Title */}
-          <View style={styles.titleRow}>
-            <Text style={styles.titleDark}>Enable </Text>
-            <Text style={styles.titleAccent}>permissions</Text>
+          {/* ── Top Bar: Logo ── */}
+          <View style={styles.brandRow}>
+            <BrainOutlineIcon size={28} color="#DE5642" />
+            <Text style={styles.brandTitle}>BRAINUSE</Text>
           </View>
 
-          {/* Subtitle */}
+          {/* ── Eyebrow Tag ── */}
+          <Text style={styles.eyebrow}>STORE APP PERMISSIONS</Text>
+
+          {/* ── Headline: Enable permissions ── */}
+          <View style={styles.headlineSection}>
+            <Text style={styles.headingWhite}>Enable</Text>
+            <Text style={styles.headingAccent}>permissions</Text>
+          </View>
+
+          {/* ── Subtitle ── */}
           <Text style={styles.subtitle}>
-            Allow these permissions to track your reels and screen time in real time.
+            Allow these permissions to track your media and screen time in real time.
           </Text>
 
-          {/* Permission Cards */}
+          {/* ── Permission Cards ── */}
           <View style={styles.cardsContainer}>
             {PERMISSIONS.map((item) => {
               const granted = isGranted(item.id);
@@ -250,9 +285,9 @@ export const OnboardingScreen: React.FC = () => {
                   <View style={styles.cardHeaderRow}>
                     <View style={styles.cardIconBox}>
                       {item.id === 'overlay' ? (
-                        <WindowLayoutIcon size={20} color="#C0503B" />
+                        <DisplayOverlayIcon size={20} color="#FA8572" />
                       ) : (
-                        <AccessibilityIcon size={20} color="#C0503B" />
+                        <AccessibilityPersonIcon size={20} color="#FA8572" />
                       )}
                     </View>
                     <Text style={styles.cardTitle}>{item.title}</Text>
@@ -264,7 +299,8 @@ export const OnboardingScreen: React.FC = () => {
 
                     {granted ? (
                       <View style={styles.grantedPill}>
-                        <Text style={styles.grantedText}>✓ Granted</Text>
+                        <Icon name="check" size={13} color="#75D89B" style={{ marginRight: 5 }} />
+                        <Text style={styles.grantedText}>Granted</Text>
                       </View>
                     ) : (
                       <TouchableOpacity
@@ -281,35 +317,48 @@ export const OnboardingScreen: React.FC = () => {
             })}
           </View>
 
-          {/* "Why do we need these permissions?" Accordion Pill */}
+          {/* ── "Why do we need these permissions?" Accordion ── */}
           <TouchableOpacity
             style={styles.whyPill}
-            onPress={() => setWhyModalVisible(true)}
+            onPress={() => setWhyExpanded(!whyExpanded)}
             activeOpacity={0.85}
           >
             <View style={styles.whyLeftGroup}>
-              <QuestionCircleIcon size={18} color="#C0503B" />
+              <QuestionCircleIcon size={20} color="#DE5642" />
               <Text style={styles.whyPillText}>Why do we need these permissions?</Text>
             </View>
-            <ChevronDownIcon size={14} color="#6B7280" />
+            <ChevronDownIcon size={14} color="#FFFFFF" />
           </TouchableOpacity>
 
-          {/* If all granted, show large Next CTA */}
+          {/* Expanded Explanation */}
+          {whyExpanded && (
+            <View style={styles.whyExpandedBox}>
+              {PERMISSIONS.map((p) => (
+                <View key={p.id} style={styles.whyItem}>
+                  <Text style={styles.whyItemTitle}>{p.title}</Text>
+                  <Text style={styles.whyItemDesc}>{p.whyExplanation}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* ── If all granted, show large primary CTA ── */}
           {allGranted && (
             <TouchableOpacity
               style={styles.continueBtn}
               onPress={handleFinish}
               activeOpacity={0.88}
             >
-              <Text style={styles.continueBtnText}>Continue to Widget Setup →</Text>
+              <Text style={styles.continueBtnText}>Continue →</Text>
             </TouchableOpacity>
           )}
 
-          {/* Skip Option */}
+          {/* ── Skip for now Option ── */}
           <TouchableOpacity
             style={styles.skipBtn}
             onPress={handleFinish}
             activeOpacity={0.7}
+            hitSlop={{ top: 12, bottom: 12, left: 20, right: 20 }}
           >
             <Text style={styles.skipText}>Skip for now</Text>
           </TouchableOpacity>
@@ -327,9 +376,7 @@ export const OnboardingScreen: React.FC = () => {
           <View style={styles.guideCard}>
             <View style={styles.guidePhoneMockup}>
               <View style={styles.mockupHeader}>
-                <Text style={styles.mockupTitle}>
-                  {activeGuideItem?.guideHeader}
-                </Text>
+                <Text style={styles.mockupTitle}>{activeGuideItem?.guideHeader}</Text>
               </View>
 
               <View style={styles.mockupAppSection}>
@@ -350,9 +397,7 @@ export const OnboardingScreen: React.FC = () => {
                 </View>
               </View>
 
-              <Text style={styles.mockupToggleDesc}>
-                {activeGuideItem?.guideToggleDesc}
-              </Text>
+              <Text style={styles.mockupToggleDesc}>{activeGuideItem?.guideToggleDesc}</Text>
             </View>
 
             {/* Instruction Steps */}
@@ -377,38 +422,6 @@ export const OnboardingScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
-
-      {/* Why Permissions Modal */}
-      <Modal
-        visible={whyModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setWhyModalVisible(false)}
-      >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setWhyModalVisible(false)}
-        >
-          <View style={styles.whyCard}>
-            <Text style={styles.whyHeading}>Why we need these permissions</Text>
-            <ScrollView style={{ maxHeight: 340 }}>
-              {PERMISSIONS.map((p) => (
-                <View key={p.id} style={styles.whyBox}>
-                  <Text style={styles.whyBoxTitle}>{p.title}</Text>
-                  <Text style={styles.whyBoxDesc}>{p.whyExplanation}</Text>
-                </View>
-              ))}
-            </ScrollView>
-            <TouchableOpacity
-              style={styles.whyCloseBtn}
-              onPress={() => setWhyModalVisible(false)}
-            >
-              <Text style={styles.whyCloseText}>Got It</Text>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-      </Modal>
     </SafeAreaView>
   );
 };
@@ -416,11 +429,11 @@ export const OnboardingScreen: React.FC = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FAF8F5',
+    backgroundColor: '#000000',
   },
   container: {
     flex: 1,
-    backgroundColor: '#FAF8F5',
+    backgroundColor: '#000000',
     paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 36) : 4,
   },
   scrollContent: {
@@ -428,92 +441,122 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 36,
   },
-  overline: {
-    color: '#C0503B',
-    fontSize: 11,
+
+  // ── Top Brand Header ──
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 28,
+  },
+  brandTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: 2,
+  },
+
+  // ── Eyebrow Tag ──
+  eyebrow: {
+    color: '#DE5642',
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 2.2,
     textTransform: 'uppercase',
-    marginBottom: 8,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  titleDark: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: '#1E2022',
-    letterSpacing: -0.5,
-  },
-  titleAccent: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: '#C0503B',
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#6B7280',
-    lineHeight: 20,
-    marginBottom: 24,
+    marginBottom: 10,
   },
 
-  // ── Permission Cards ──────────────────────────────────────────
+  // ── Main Headline ──
+  headlineSection: {
+    marginBottom: 8,
+  },
+  headingWhite: {
+    fontSize: 34,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: -0.5,
+    lineHeight: 40,
+  },
+  headingAccent: {
+    fontSize: 34,
+    fontWeight: '800',
+    color: '#DE5642',
+    letterSpacing: -0.5,
+    lineHeight: 40,
+  },
+
+  // ── Subtitle ──
+  subtitle: {
+    fontSize: 14,
+    color: '#8E8E93',
+    lineHeight: 20,
+    marginTop: 8,
+    marginBottom: 32,
+  },
+
+  // ── Permission Cards ──
   cardsContainer: {
-    gap: 14,
+    gap: 16,
     marginBottom: 20,
   },
   permCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    backgroundColor: '#121212',
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F0ECE4',
-    padding: 16,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
-    elevation: 2,
+    borderColor: '#222222',
+    padding: 18,
   },
   cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginBottom: 10,
+    marginBottom: 12,
   },
   cardIconBox: {
-    width: 38,
-    height: 38,
+    width: 42,
+    height: 42,
     borderRadius: 12,
-    backgroundColor: '#FBEBE6',
+    backgroundColor: 'rgba(222, 86, 66, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardTitle: {
-    fontSize: 15.5,
+    fontSize: 16.5,
     fontWeight: '700',
-    color: '#1E2022',
+    color: '#FFFFFF',
   },
   cardBottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingLeft: 50,
   },
   cardSubtitle: {
-    fontSize: 13,
-    color: '#6B7280',
     flex: 1,
-    paddingRight: 10,
+    fontSize: 13,
+    color: '#8E8E93',
     lineHeight: 18,
+    paddingRight: 16,
+  },
+
+  // ── Action Buttons ──
+  grantedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1C2E24',
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 20,
+  },
+  grantedText: {
+    color: '#75D89B',
+    fontSize: 14,
+    fontWeight: '600',
   },
   allowBtn: {
-    backgroundColor: '#C0503B',
-    borderRadius: 14,
-    paddingHorizontal: 20,
+    backgroundColor: '#DE5642',
+    paddingHorizontal: 24,
     paddingVertical: 9,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -522,138 +565,145 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  grantedPill: {
-    backgroundColor: '#EBF5ED',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  grantedText: {
-    color: '#3B6B4C',
-    fontSize: 13,
-    fontWeight: '700',
-  },
 
-  // ── Why Accordion Pill ────────────────────────────────────────
+  // ── "Why do we need these permissions?" Accordion ──
   whyPill: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#E8E5DF',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOpacity: 0.02,
-    elevation: 1,
+    backgroundColor: '#121212',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#222222',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    marginBottom: 16,
   },
   whyLeftGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flex: 1,
   },
   whyPillText: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '600',
-    color: '#1E2022',
-  },
-
-  // ── Actions ───────────────────────────────────────────────────
-  continueBtn: {
-    backgroundColor: '#C0503B',
-    borderRadius: 16,
-    height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  continueBtnText: {
     color: '#FFFFFF',
-    fontSize: 15,
+  },
+  whyExpandedBox: {
+    backgroundColor: '#161616',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#262626',
+    padding: 16,
+    marginBottom: 16,
+    gap: 12,
+  },
+  whyItem: {
+    gap: 4,
+  },
+  whyItemTitle: {
+    color: '#FA8572',
+    fontSize: 13.5,
     fontWeight: '700',
   },
-  skipBtn: {
-    alignItems: 'center',
-    paddingVertical: 8,
-  },
-  skipText: {
-    color: '#6B7280',
-    fontSize: 14,
-    fontWeight: '500',
+  whyItemDesc: {
+    color: '#A0A0A0',
+    fontSize: 12.5,
+    lineHeight: 18,
   },
 
-  // ── Guide Modal ───────────────────────────────────────────────
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  // ── Continue CTA ──
+  continueBtn: {
+    backgroundColor: '#FA8572',
+    height: 54,
+    borderRadius: 27,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
-  },
-  guideCard: {
-    width: '94%',
-    maxWidth: 360,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#F0ECE4',
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 10,
-  },
-  guidePhoneMockup: {
-    backgroundColor: '#F8F6F2',
-    borderRadius: 16,
-    padding: 14,
+    marginTop: 8,
     marginBottom: 16,
   },
-  mockupHeader: {
+  continueBtnText: {
+    color: '#000000',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+
+  // ── Skip Button ──
+  skipBtn: {
+    alignSelf: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    marginTop: 8,
+  },
+  skipText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#8E8E93',
+  },
+
+  // ── Modal Styles ──
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.82)',
+    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 10,
+    padding: 20,
+  },
+  guideCard: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: '#161616',
+    borderRadius: 24,
+    padding: 22,
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
+  },
+  guidePhoneMockup: {
+    backgroundColor: '#101010',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#262626',
+    marginBottom: 20,
+  },
+  mockupHeader: {
+    marginBottom: 12,
   },
   mockupTitle: {
-    fontSize: 13,
+    color: '#FFFFFF',
+    fontSize: 14,
     fontWeight: '700',
-    color: '#1E2022',
   },
   mockupAppSection: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 10,
+    gap: 10,
+    marginBottom: 14,
   },
   mockupAppName: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#1E2022',
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
   },
   mockupToggleRow: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
-    padding: 10,
-    borderRadius: 10,
+    alignItems: 'center',
     marginBottom: 8,
   },
   mockupToggleTitle: {
+    color: '#E0E0E0',
     fontSize: 13,
     fontWeight: '600',
-    color: '#1E2022',
   },
   mockupToggleActive: {
-    width: 38,
+    width: 40,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#C0503B',
+    backgroundColor: '#DE5642',
     justifyContent: 'center',
+    alignItems: 'flex-end',
     paddingHorizontal: 2,
   },
   mockupToggleThumb: {
@@ -661,95 +711,49 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     backgroundColor: '#FFFFFF',
-    alignSelf: 'flex-end',
   },
   mockupToggleDesc: {
-    fontSize: 11,
-    color: '#6B7280',
-    lineHeight: 15,
+    color: '#888888',
+    fontSize: 11.5,
+    lineHeight: 16,
   },
   instructionsContainer: {
-    gap: 8,
-    marginBottom: 16,
+    gap: 10,
+    marginBottom: 20,
   },
   instructionStep: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   stepNumBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#FBEBE6',
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(222, 86, 66, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepNumText: {
+    color: '#FA8572',
     fontSize: 12,
     fontWeight: '700',
-    color: '#C0503B',
   },
   instructionText: {
+    color: '#D0D0D0',
     fontSize: 13,
-    color: '#1E2022',
     flex: 1,
   },
   gotItBtn: {
-    backgroundColor: '#C0503B',
-    borderRadius: 14,
+    backgroundColor: '#FA8572',
     height: 48,
-    alignItems: 'center',
+    borderRadius: 24,
     justifyContent: 'center',
+    alignItems: 'center',
   },
   gotItText: {
-    color: '#FFFFFF',
+    color: '#000000',
     fontSize: 15,
     fontWeight: '700',
-  },
-  whyCard: {
-    width: '90%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  whyHeading: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#1E2022',
-    marginBottom: 14,
-  },
-  whyBox: {
-    marginBottom: 14,
-  },
-  whyBoxTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#C0503B',
-    marginBottom: 4,
-  },
-  whyBoxDesc: {
-    fontSize: 13,
-    color: '#6B7280',
-    lineHeight: 18,
-  },
-  whyCloseBtn: {
-    backgroundColor: '#FAF8F5',
-    borderWidth: 1,
-    borderColor: '#E8E5DF',
-    borderRadius: 12,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
-  whyCloseText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1E2022',
   },
 });

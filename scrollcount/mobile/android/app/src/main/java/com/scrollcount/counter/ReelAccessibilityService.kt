@@ -93,6 +93,7 @@ class ReelAccessibilityService : AccessibilityService() {
                     if (isReel) {
                         isCurrentlyInReelScreen = true
                         lastReelDetectedTimestamp = now
+                        notifyForegroundAppChanged(foregroundPkg)
                     } else if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
                         // Reset state if a major new window state opened that is clearly not a reel
                         if (now - lastReelDetectedTimestamp > REEL_GRACE_PERIOD_MS) {

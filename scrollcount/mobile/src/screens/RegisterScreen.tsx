@@ -10,20 +10,227 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  StatusBar,
+  Image,
+  Modal,
 } from 'react-native';
+import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useForm, Controller } from 'react-hook-form';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList, RegisterForm } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
-import { AppBackground } from '../components/AppBackground';
-import { colors, spacing, borderRadius, fontSize, fontWeight, useTheme } from '../theme/theme';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { Icon } from '../components/Icon';
+
+// ──────────────────────────────────────────────
+// SVG Icons
+// ──────────────────────────────────────────────
+
+const GlobeIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 14,
+  color = '#FFFFFF',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx={12} cy={12} r={10} stroke={color} strokeWidth={2} />
+    <Path
+      d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const ChevronDownIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 10,
+  color = '#B0B0B0',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M6 9l6 6 6-6"
+      stroke={color}
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const BackArrowIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 22,
+  color = '#FFFFFF',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M19 12H5M12 19l-7-7 7-7"
+      stroke={color}
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const UserOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 19,
+  color = '#8E8E93',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Circle cx={12} cy={7} r={4} stroke={color} strokeWidth={1.8} />
+  </Svg>
+);
+
+const MailOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 19,
+  color = '#8E8E93',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect
+      x="3"
+      y="5"
+      width="18"
+      height="14"
+      rx="2.5"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M3 7l9 6 9-6"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const LockOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 19,
+  color = '#8E8E93',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect
+      x="5"
+      y="11"
+      width="14"
+      height="10"
+      rx="2.5"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M8 11V7a4 4 0 0 1 8 0v4"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const EyeOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 20,
+  color = '#8E8E93',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Circle cx={12} cy={12} r={3} stroke={color} strokeWidth={1.8} />
+  </Svg>
+);
+
+const EyeOffOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 20,
+  color = '#8E8E93',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M1 1l22 22"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const GoogleIcon: React.FC<{ size?: number }> = ({ size = 22 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      fill="#FFFFFF"
+    />
+    <Path
+      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      fill="#FFFFFF"
+    />
+    <Path
+      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+      fill="#FFFFFF"
+    />
+    <Path
+      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+      fill="#FFFFFF"
+    />
+  </Svg>
+);
+
+const FacebookIcon: React.FC<{ size?: number }> = ({ size = 25 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx={12} cy={12} r={11} fill="#FFFFFF" />
+    <Path
+      d="M13.5 21v-7.5h2.5l.4-3h-2.9v-1.9c0-.9.2-1.5 1.5-1.5h1.6V4.4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.5v3h2.4V21h3.6z"
+      fill="#000000"
+    />
+  </Svg>
+);
+
+const LANGUAGES = [
+  { code: 'EN', label: 'English' },
+  { code: 'ES', label: 'Español' },
+  { code: 'FR', label: 'Français' },
+  { code: 'DE', label: 'Deutsch' },
+  { code: 'HI', label: 'हिन्दी' },
+];
 
 export const RegisterScreen: React.FC = () => {
-  const { isDark, colors: themeColors } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { register, isLoading, error, clearError } = useAuthStore();
+  const { checkPermissions } = useSettingsStore();
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [selectedLang, setSelectedLang] = useState(LANGUAGES[0]);
+  const [langModalVisible, setLangModalVisible] = useState(false);
+
+  React.useEffect(() => {
+    clearError();
+    setAuthError(null);
+  }, []);
 
   const {
     control,
@@ -44,56 +251,95 @@ export const RegisterScreen: React.FC = () => {
     }
   };
 
-  const inputDynamicStyle = [
-    styles.input,
-    {
-      backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : '#F8FAFC',
-      color: themeColors.textPrimary,
-      borderColor: themeColors.borderCard,
-    },
-  ];
+  const handleSkip = async () => {
+    try {
+      const perms = await checkPermissions();
+      if (!perms.accessibility || !perms.overlay || !perms.usageAccess) {
+        navigation.replace('Onboarding');
+      } else {
+        navigation.replace('MainTabs');
+      }
+    } catch {
+      navigation.replace('Onboarding');
+    }
+  };
+
+  const handleBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Welcome');
+    }
+  };
 
   return (
-    <AppBackground>
+    <View style={styles.root}>
+      <StatusBar
+        barStyle="light-content"
+        backgroundColor="#000000"
+        translucent={Platform.OS === 'android'}
+      />
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={{ flex: 1 }}
         >
-          <ScrollView contentContainerStyle={styles.container}>
-            <View style={styles.header}>
-              <Text style={styles.logoBadge}>CREATE ACCOUNT</Text>
-              <Text style={[styles.title, { color: themeColors.textPrimary }]}>Join ScrollCount</Text>
-              <Text style={[styles.subtitle, { color: themeColors.textSecondary }]}>
-                Keep your reel tracking stats safe across all your devices
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* ── Top Bar: Logo & Language Selector ── */}
+            <View style={styles.topBar}>
+              <View style={styles.brandRow}>
+                <Image
+                  source={require('../brain_health/brain_1.png')}
+                  style={styles.brandLogo}
+                  resizeMode="contain"
+                />
+                <Text style={styles.brandTitle}>BRAINUSE</Text>
+              </View>
+
+              <TouchableOpacity
+                style={styles.langPill}
+                onPress={() => setLangModalVisible(true)}
+                activeOpacity={0.75}
+              >
+                <GlobeIcon size={14} color="#FFFFFF" />
+                <Text style={styles.langPillText}>{selectedLang.code}</Text>
+                <ChevronDownIcon size={10} color="#B0B0B0" />
+              </TouchableOpacity>
+            </View>
+
+            {/* ── Back Navigation Button ── */}
+            <TouchableOpacity
+              style={styles.backBtn}
+              onPress={handleBack}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              activeOpacity={0.7}
+            >
+              <BackArrowIcon size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+
+            {/* ── Heading & Subtitle ── */}
+            <View style={styles.headingSection}>
+              <Text style={styles.title}>Create an account</Text>
+              <Text style={styles.subtitle}>
+                Keep your reel tracking stats safe across all your devices.
               </Text>
             </View>
 
+            {/* ── Error Banner ── */}
             {(authError || error) && (
-              <View
-                style={[
-                  styles.errorBox,
-                  {
-                    backgroundColor: isDark ? 'rgba(40, 10, 20, 0.85)' : 'rgba(255, 255, 255, 0.92)',
-                    borderColor: themeColors.error,
-                  },
-                ]}
-              >
+              <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{authError || error}</Text>
               </View>
             )}
 
-            <View
-              style={[
-                styles.form,
-                {
-                  backgroundColor: themeColors.card,
-                  borderColor: themeColors.borderCard,
-                },
-              ]}
-            >
-              {/* Name */}
-              <Text style={[styles.label, { color: themeColors.textSecondary }]}>Full Name</Text>
+            {/* ── Input Fields ── */}
+            <View style={styles.form}>
+              {/* Full name */}
+              <Text style={styles.inputLabel}>Full name</Text>
               <Controller
                 control={control}
                 rules={{
@@ -101,23 +347,25 @@ export const RegisterScreen: React.FC = () => {
                   minLength: { value: 2, message: 'Name must be at least 2 characters' },
                 }}
                 render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    style={[inputDynamicStyle, errors.name && styles.inputError]}
-                    placeholder="Alex Rivera"
-                    placeholderTextColor={isDark ? 'rgba(255, 255, 255, 0.35)' : '#94A3B8'}
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                  />
+                  <View style={[styles.inputContainer, errors.name && styles.inputErrorBorder]}>
+                    <UserOutlineIcon size={19} color="#8E8E93" />
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="Alex Rivera"
+                      placeholderTextColor="#666666"
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                      autoCapitalize="words"
+                    />
+                  </View>
                 )}
                 name="name"
               />
               {errors.name && <Text style={styles.fieldError}>{errors.name.message}</Text>}
 
-              {/* Email */}
-              <Text style={[styles.label, { color: themeColors.textSecondary, marginTop: spacing.md }]}>
-                Email Address
-              </Text>
+              {/* Email address */}
+              <Text style={styles.inputLabel}>Email address</Text>
               <Controller
                 control={control}
                 rules={{
@@ -125,25 +373,26 @@ export const RegisterScreen: React.FC = () => {
                   pattern: { value: /\S+@\S+\.\S+/, message: 'Invalid email address' },
                 }}
                 render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    style={[inputDynamicStyle, errors.email && styles.inputError]}
-                    placeholder="alex@example.com"
-                    placeholderTextColor={isDark ? 'rgba(255, 255, 255, 0.35)' : '#94A3B8'}
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                  />
+                  <View style={[styles.inputContainer, errors.email && styles.inputErrorBorder]}>
+                    <MailOutlineIcon size={19} color="#8E8E93" />
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="alex@example.com"
+                      placeholderTextColor="#666666"
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                    />
+                  </View>
                 )}
                 name="email"
               />
               {errors.email && <Text style={styles.fieldError}>{errors.email.message}</Text>}
 
               {/* Password */}
-              <Text style={[styles.label, { color: themeColors.textSecondary, marginTop: spacing.md }]}>
-                Password
-              </Text>
+              <Text style={styles.inputLabel}>Password</Text>
               <Controller
                 control={control}
                 rules={{
@@ -151,181 +400,468 @@ export const RegisterScreen: React.FC = () => {
                   minLength: { value: 6, message: 'Password must be at least 6 characters' },
                 }}
                 render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    style={[inputDynamicStyle, errors.password && styles.inputError]}
-                    placeholder="••••••••"
-                    placeholderTextColor={isDark ? 'rgba(255, 255, 255, 0.35)' : '#94A3B8'}
-                    secureTextEntry
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                  />
+                  <View style={[styles.inputContainer, errors.password && styles.inputErrorBorder]}>
+                    <LockOutlineIcon size={19} color="#8E8E93" />
+                    <TextInput
+                      style={styles.textInput}
+                      placeholder="••••••••"
+                      placeholderTextColor="#666666"
+                      secureTextEntry={!showPassword}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                    />
+                    <TouchableOpacity
+                      onPress={() => setShowPassword(!showPassword)}
+                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                      activeOpacity={0.7}
+                    >
+                      {showPassword ? (
+                        <EyeOffOutlineIcon size={20} color="#8E8E93" />
+                      ) : (
+                        <EyeOutlineIcon size={20} color="#8E8E93" />
+                      )}
+                    </TouchableOpacity>
+                  </View>
                 )}
                 name="password"
               />
               {errors.password && <Text style={styles.fieldError}>{errors.password.message}</Text>}
 
-              {/* Submit */}
+              {/* ── Submit CTA Button ── */}
               <TouchableOpacity
-                style={[styles.submitBtn, { backgroundColor: themeColors.primary }]}
+                style={styles.submitBtn}
                 onPress={handleSubmit(onSubmit)}
                 disabled={isLoading}
-                activeOpacity={0.8}
+                activeOpacity={0.85}
               >
                 {isLoading ? (
-                  <ActivityIndicator color={colors.white} />
+                  <ActivityIndicator color="#000000" />
                 ) : (
                   <Text style={styles.submitBtnText}>Create Account</Text>
                 )}
               </TouchableOpacity>
 
-              {/* Switch to Login */}
-              <View style={styles.footerRow}>
-                <Text style={[styles.footerText, { color: themeColors.textSecondary }]}>
-                  Already have an account?{' '}
-                </Text>
-                <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-                  <Text style={[styles.linkText, { color: themeColors.primary }]}>Sign In</Text>
+              {/* ── Switch to Login ── */}
+              <TouchableOpacity
+                style={styles.switchRow}
+                onPress={() => navigation.navigate('Login')}
+                activeOpacity={0.7}
+                hitSlop={{ top: 10, bottom: 10, left: 20, right: 20 }}
+              >
+                <Text style={styles.switchText}>Already have an account? </Text>
+                <Text style={styles.switchLink}>Sign In</Text>
+              </TouchableOpacity>
+
+              {/* ── Skip for now button ── */}
+              <TouchableOpacity
+                style={styles.skipBtn}
+                onPress={handleSkip}
+                activeOpacity={0.7}
+                hitSlop={{ top: 10, bottom: 10, left: 20, right: 20 }}
+              >
+                <Text style={styles.skipBtnText}>Skip for now</Text>
+              </TouchableOpacity>
+
+              {/* ── Divider: Or continue with ── */}
+              <View style={styles.dividerRow}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>Or continue with</Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              {/* ── Social Auth Buttons (Google & Facebook) ── */}
+              <View style={styles.socialRow}>
+                <TouchableOpacity style={styles.socialBtn} activeOpacity={0.75}>
+                  <GoogleIcon size={22} />
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.socialBtn} activeOpacity={0.75}>
+                  <FacebookIcon size={25} />
                 </TouchableOpacity>
               </View>
 
-              {/* Skip option */}
-              <TouchableOpacity
-                style={styles.skipBtn}
-                onPress={() => navigation.replace('Onboarding')}
-              >
-                <Text style={[styles.skipText, { color: themeColors.textMuted }]}>Skip for now</Text>
-              </TouchableOpacity>
+              {/* ── Footer Tagline ── */}
+              <Text style={styles.footerTagline}>Your time. Your intention.</Text>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
+
+        {/* ── Language Selection Modal ── */}
+        <Modal
+          visible={langModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setLangModalVisible(false)}
+        >
+          <TouchableOpacity
+            style={styles.modalOverlay}
+            activeOpacity={1}
+            onPress={() => setLangModalVisible(false)}
+          >
+            <View style={styles.modalCard}>
+              <Text style={styles.modalHeading}>Select Language</Text>
+              <ScrollView bounces={false}>
+                {LANGUAGES.map((lang) => {
+                  const isSelected = selectedLang.code === lang.code;
+                  return (
+                    <TouchableOpacity
+                      key={lang.code}
+                      style={[styles.langOption, isSelected && styles.langOptionSelected]}
+                      onPress={() => {
+                        setSelectedLang(lang);
+                        setLangModalVisible(false);
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <View style={[styles.langCodeBadge, isSelected && styles.langCodeBadgeSelected]}>
+                        <Text
+                          style={[
+                            styles.langCodeBadgeText,
+                            isSelected && styles.langCodeBadgeTextSelected,
+                          ]}
+                        >
+                          {lang.code}
+                        </Text>
+                      </View>
+                      <Text
+                        style={[
+                          styles.langOptionText,
+                          isSelected && styles.langOptionTextSelected,
+                        ]}
+                      >
+                        {lang.label}
+                      </Text>
+                      {isSelected && (
+                        <View style={styles.checkCircle}>
+                          <Icon name="check" size={11} color="#FFFFFF" />
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          </TouchableOpacity>
+        </Modal>
       </SafeAreaView>
-    </AppBackground>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
   safeArea: {
     flex: 1,
+    backgroundColor: '#000000',
   },
-  container: {
-    padding: spacing.lg,
-    justifyContent: 'center',
+  scrollContent: {
     flexGrow: 1,
+    paddingHorizontal: 22,
+    paddingTop:
+      Platform.OS === 'android'
+        ? (StatusBar.currentHeight ? StatusBar.currentHeight + 8 : 42)
+        : 8,
+    paddingBottom: 24,
   },
-  header: {
-    marginBottom: spacing.xl,
+
+  // ── Top Bar ──
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
+    marginBottom: 16,
   },
-  logoBadge: {
-    color: colors.white,
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.bold,
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  brandLogo: {
+    width: 28,
+    height: 28,
+  },
+  brandTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '800',
     letterSpacing: 2,
-    marginBottom: spacing.xs,
-    opacity: 0.9,
   },
-  title: {
-    color: colors.white,
-    fontSize: fontSize.xxl,
-    fontWeight: fontWeight.bold,
-    marginBottom: spacing.xs,
-    textShadowColor: 'rgba(0, 0, 0, 0.12)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
-  },
-  subtitle: {
-    color: 'rgba(255, 255, 255, 0.88)',
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-  },
-  form: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    borderRadius: borderRadius.xl,
-    padding: spacing.lg,
+  langPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#161616',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.9)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
+    borderColor: '#2A2A2A',
+    gap: 6,
   },
-  label: {
-    color: colors.textSecondary,
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.bold,
-    marginBottom: spacing.xs,
-    textTransform: 'uppercase',
+  langPillText: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: '600',
     letterSpacing: 0.5,
   },
-  input: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    color: colors.textPrimary,
-    fontSize: fontSize.md,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.08)',
+
+  // ── Back Button ──
+  backBtn: {
+    alignSelf: 'flex-start',
+    paddingVertical: 8,
+    paddingRight: 16,
+    marginBottom: 14,
   },
-  inputError: {
-    borderColor: colors.error,
+
+  // ── Heading ──
+  headingSection: {
+    marginBottom: 24,
   },
-  fieldError: {
-    color: colors.error,
-    fontSize: fontSize.xs,
-    marginTop: 4,
+  title: {
+    color: '#FFFFFF',
+    fontSize: 30,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+    marginBottom: 8,
   },
+  subtitle: {
+    color: '#8E8E93',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '400',
+  },
+
+  // ── Error Banner ──
   errorBox: {
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    marginBottom: spacing.md,
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
     borderWidth: 1,
-    borderColor: colors.error,
+    borderColor: '#EF4444',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
   },
   errorText: {
-    color: colors.error,
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
+    color: '#F87171',
+    fontSize: 13,
+    fontWeight: '500',
+    textAlign: 'center',
   },
-  submitBtn: {
-    backgroundColor: colors.c1,
-    borderRadius: borderRadius.md,
-    paddingVertical: spacing.md,
+
+  // ── Form ──
+  form: {
+    flex: 1,
+  },
+  inputLabel: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  inputContainer: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: spacing.lg,
-    shadowColor: colors.c1,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 3,
+    backgroundColor: '#121212',
+    borderWidth: 1,
+    borderColor: '#222222',
+    borderRadius: 14,
+    height: 54,
+    paddingHorizontal: 16,
+    marginBottom: 16,
+  },
+  inputErrorBorder: {
+    borderColor: '#EF4444',
+  },
+  textInput: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 14.5,
+    paddingLeft: 12,
+    paddingRight: 8,
+    paddingVertical: 0,
+  },
+  fieldError: {
+    color: '#F87171',
+    fontSize: 12,
+    marginTop: -10,
+    marginBottom: 12,
+    marginLeft: 4,
+  },
+
+  // ── CTA Button ──
+  submitBtn: {
+    backgroundColor: '#FA8572',
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 18,
   },
   submitBtnText: {
-    color: colors.white,
-    fontSize: fontSize.md,
-    fontWeight: fontWeight.bold,
+    color: '#000000',
+    fontSize: 16.5,
+    fontWeight: '800',
+    letterSpacing: 0.2,
   },
-  footerRow: {
+
+  // ── Switch Link ──
+  switchRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: spacing.lg,
-  },
-  footerText: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
-  },
-  linkText: {
-    color: colors.c1,
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.bold,
-  },
-  skipBtn: {
     alignItems: 'center',
-    marginTop: spacing.md,
-    paddingVertical: spacing.xs,
+    marginBottom: 14,
   },
-  skipText: {
-    color: colors.textMuted,
-    fontSize: fontSize.xs,
+  switchText: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '400',
+  },
+  switchLink: {
+    color: '#FA8572',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+
+  // ── Skip Button ──
+  skipBtn: {
+    alignSelf: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 14,
+    marginBottom: 20,
+  },
+  skipBtnText: {
+    color: '#8E8E93',
+    fontSize: 13,
+    fontWeight: '500',
+    textDecorationLine: 'underline',
+  },
+
+  // ── Divider ──
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+    paddingHorizontal: 12,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#222222',
+  },
+  dividerText: {
+    color: '#777777',
+    fontSize: 12,
+    fontWeight: '500',
+    marginHorizontal: 14,
+  },
+
+  // ── Social Row ──
+  socialRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 16,
+    marginBottom: 36,
+  },
+  socialBtn: {
+    width: 90,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: '#121212',
+    borderWidth: 1,
+    borderColor: '#222222',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  // ── Footer ──
+  footerTagline: {
+    color: '#666666',
+    fontSize: 12,
+    textAlign: 'center',
+    paddingBottom: 10,
+  },
+
+  // ── Modal Styles ──
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalCard: {
+    width: '88%',
+    maxWidth: 340,
+    backgroundColor: '#161616',
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  modalHeading: {
+    color: '#FAF9F6',
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 14,
+    paddingHorizontal: 4,
+  },
+  langOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    marginBottom: 4,
+  },
+  langOptionSelected: {
+    backgroundColor: 'rgba(219, 122, 102, 0.14)',
+  },
+  langCodeBadge: {
+    width: 32,
+    height: 24,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  langCodeBadgeSelected: {
+    backgroundColor: 'rgba(219, 122, 102, 0.25)',
+  },
+  langCodeBadgeText: {
+    color: '#8E8E93',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  langCodeBadgeTextSelected: {
+    color: '#DB7A66',
+  },
+  langOptionText: {
+    flex: 1,
+    color: '#CCCCCC',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  langOptionTextSelected: {
+    color: '#DB7A66',
+    fontWeight: '700',
+  },
+  checkCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#DB7A66',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

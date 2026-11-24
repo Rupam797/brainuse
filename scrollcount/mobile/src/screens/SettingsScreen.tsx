@@ -156,7 +156,7 @@ export const SettingsScreen: React.FC = () => {
                     {themePreference === 'system'
                       ? 'Following your device theme'
                       : themePreference === 'dark'
-                      ? 'Obsidian midnight active'
+                      ? 'Pure black active'
                       : 'Warm ivory daylight active'}
                   </Text>
                 </View>
@@ -170,19 +170,20 @@ export const SettingsScreen: React.FC = () => {
             ]}>
               {(
                 [
-                  { pref: 'system' as ThemePreference, label: '⚙ System' },
-                  { pref: 'light'  as ThemePreference, label: '☀ Light'  },
-                  { pref: 'dark'   as ThemePreference, label: '🌙 Dark'   },
-                ] as { pref: ThemePreference; label: string }[]
-              ).map(({ pref, label }) => {
+                  { pref: 'system' as ThemePreference, label: 'System', icon: 'settings' as const },
+                  { pref: 'light'  as ThemePreference, label: 'Light',  icon: 'sun' as const },
+                  { pref: 'dark'   as ThemePreference, label: 'Dark',   icon: 'moon' as const },
+                ]
+              ).map(({ pref, label, icon }) => {
                 const active = themePreference === pref;
+                const iconColor = active ? colors.c1 : colors.textSecondary;
                 return (
                   <TouchableOpacity
                     key={pref}
                     style={[
                       styles.themeSegmentBtn,
                       active && {
-                        backgroundColor: isDark ? '#1E0D22' : '#FFFFFF',
+                        backgroundColor: isDark ? '#121212' : '#FFFFFF',
                         borderColor: active ? colors.c1 : 'transparent',
                         borderWidth: 1.5,
                         shadowColor: '#000',
@@ -195,6 +196,7 @@ export const SettingsScreen: React.FC = () => {
                     onPress={() => setThemePreference(pref)}
                     activeOpacity={0.7}
                   >
+                    <Icon name={icon} size={12} color={iconColor} style={{ marginRight: 5 }} />
                     <Text
                       style={[
                         styles.themeSegmentText,
@@ -654,6 +656,7 @@ const styles = StyleSheet.create({
   },
   themeSegmentBtn: {
     flex: 1,
+    flexDirection: 'row',
     paddingVertical: 9,
     borderRadius: borderRadius.sm,
     alignItems: 'center',
