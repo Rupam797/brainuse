@@ -18,6 +18,7 @@ import { AppBackground } from '../components/AppBackground';
 import { Icon } from '../components/Icon';
 import { formatDuration, daysAgo, getTodayStr } from '../utils/format';
 import ScrollCounterModule from '../native/ScrollCounterModule';
+import { useTheme } from '../theme/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -91,6 +92,7 @@ type RangeOption = 'day' | 'week' | 'month';
 type SortMetric = 'reels' | 'time';
 
 export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
+  const { isDark, colors } = useTheme();
   const {
     todayStats,
     streaks,
@@ -103,6 +105,20 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
     isLoading,
   } = useStatsStore();
   const { settings } = useSettingsStore();
+
+  const bgColor = colors.bgSolid;
+  const textColor = colors.textPrimary;
+  const subTextColor = colors.textSecondary;
+  const cardBg = isDark ? '#101010' : '#FFFFFF';
+  const cardBorder = isDark ? '#1C1C1C' : '#F0ECE4';
+  const segmentBg = isDark ? '#121212' : '#EFECE6';
+  const segmentBorder = isDark ? '#1E1E1E' : '#E5E0D8';
+  const iconSquareBg = isDark ? '#181818' : '#FAF8F5';
+  const iconSquareBorder = isDark ? '#242424' : '#E8E5DF';
+  const innerRowBg = isDark ? '#161616' : '#FAF8F5';
+  const innerRowBorder = isDark ? '#222222' : '#E8E5DF';
+  const trackBg = isDark ? '#1E1E1E' : '#EFECE6';
+  const goalTrackBg = isDark ? '#262626' : '#E5E0D8';
 
   const [selectedRange, setSelectedRange] = useState<RangeOption>('week');
   const [sortMetric, setSortMetric] = useState<SortMetric>('reels');
@@ -252,9 +268,13 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
   const streakDays = Math.max(streaks?.currentStreak || 1, 1);
 
   return (
-    <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" translucent={Platform.OS === 'android'} />
-      <SafeAreaView style={styles.safeArea}>
+    <View style={[styles.root, { backgroundColor: bgColor }]}>
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={bgColor}
+        translucent={Platform.OS === 'android'}
+      />
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: bgColor }]}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
@@ -267,17 +287,17 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
                 onPress={() => navigation.goBack()}
                 activeOpacity={0.7}
               >
-                <BackArrowSvg size={22} color="#FFFFFF" />
+                <BackArrowSvg size={22} color={textColor} />
               </TouchableOpacity>
             )}
-            <Text style={styles.pageTitle}>Usage Analytics</Text>
-            <Text style={styles.pageSubtitle}>
+            <Text style={[styles.pageTitle, { color: textColor }]}>Usage Analytics</Text>
+            <Text style={[styles.pageSubtitle, { color: subTextColor }]}>
               Detailed view of your scrolling habits
             </Text>
           </View>
 
           {/* ── Range Selector Segment Control ────────────────── */}
-          <View style={styles.rangeSelector}>
+          <View style={[styles.rangeSelector, { backgroundColor: segmentBg, borderColor: segmentBorder }]}>
             {(
               [
                 { key: 'day', label: 'Today' },
@@ -293,7 +313,7 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
                   onPress={() => setSelectedRange(item.key)}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.rangeTabText, active && styles.rangeTabTextActive]}>
+                  <Text style={[styles.rangeTabText, { color: subTextColor }, active && styles.rangeTabTextActive]}>
                     {item.label}
                   </Text>
                 </TouchableOpacity>
@@ -302,7 +322,7 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
           </View>
 
           {/* ── Overview Main Card ────────────────────────────── */}
-          <View style={styles.overviewCard}>
+          <View style={[styles.overviewCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
             <View style={styles.overviewTopRow}>
               {/* Circular Gauge */}
               <View style={styles.gaugeContainer}>
@@ -312,7 +332,7 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
                     cx={arcSize / 2}
                     cy={arcSize / 2}
                     r={radius}
-                    stroke="#1E1E1E"
+                    stroke={trackBg}
                     strokeWidth={strokeWidth}
                     fill="none"
                     strokeDasharray={`${arcLength} ${circumference}`}
@@ -336,8 +356,8 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
                   />
                 </Svg>
                 <View style={styles.gaugeCenterText}>
-                  <Text style={styles.gaugeNumber}>{totalReelsInRange}</Text>
-                  <Text style={styles.gaugeLabel}>reels</Text>
+                  <Text style={[styles.gaugeNumber, { color: textColor }]}>{totalReelsInRange}</Text>
+                  <Text style={[styles.gaugeLabel, { color: subTextColor }]}>reels</Text>
                 </View>
               </View>
 
@@ -345,45 +365,45 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
               <View style={styles.statsColumn}>
                 {/* Total time */}
                 <View style={styles.statRow}>
-                  <View style={styles.statIconSquare}>
+                  <View style={[styles.statIconSquare, { backgroundColor: iconSquareBg, borderColor: iconSquareBorder }]}>
                     <ClockSvg size={16} color="#FA8572" />
                   </View>
                   <View style={styles.statTextWrap}>
-                    <Text style={styles.statValueText}>{formatTotalTime(totalSecondsInRange)}</Text>
-                    <Text style={styles.statLabelText}>total time</Text>
+                    <Text style={[styles.statValueText, { color: textColor }]}>{formatTotalTime(totalSecondsInRange)}</Text>
+                    <Text style={[styles.statLabelText, { color: subTextColor }]}>total time</Text>
                   </View>
                 </View>
 
                 {/* Reels/day avg */}
                 <View style={styles.statRow}>
-                  <View style={styles.statIconSquare}>
+                  <View style={[styles.statIconSquare, { backgroundColor: iconSquareBg, borderColor: iconSquareBorder }]}>
                     <ChartBarsSvg size={16} color="#4ADE80" />
                   </View>
                   <View style={styles.statTextWrap}>
-                    <Text style={styles.statValueText}>{avgReelsPerDay}</Text>
-                    <Text style={styles.statLabelText}>reels/day avg</Text>
+                    <Text style={[styles.statValueText, { color: textColor }]}>{avgReelsPerDay}</Text>
+                    <Text style={[styles.statLabelText, { color: subTextColor }]}>reels/day avg</Text>
                   </View>
                 </View>
 
                 {/* Active streak */}
                 <View style={styles.statRow}>
-                  <View style={styles.statIconSquare}>
+                  <View style={[styles.statIconSquare, { backgroundColor: iconSquareBg, borderColor: iconSquareBorder }]}>
                     <FlameSvg size={16} color="#FA8572" />
                   </View>
                   <View style={styles.statTextWrap}>
-                    <Text style={styles.statValueText}>{streakDays}d</Text>
-                    <Text style={styles.statLabelText}>active streak</Text>
+                    <Text style={[styles.statValueText, { color: textColor }]}>{streakDays}d</Text>
+                    <Text style={[styles.statLabelText, { color: subTextColor }]}>active streak</Text>
                   </View>
                 </View>
               </View>
             </View>
 
             {/* Bottom Goal Bar */}
-            <View style={styles.cardGoalRow}>
-              <Text style={styles.cardGoalText}>
+            <View style={[styles.cardGoalRow, { backgroundColor: innerRowBg, borderColor: innerRowBorder }]}>
+              <Text style={[styles.cardGoalText, { color: subTextColor }]}>
                 {goalPercent}% of {selectedRange === 'day' ? 'daily' : selectedRange === 'week' ? 'weekly' : 'monthly'} limit ({rangeGoal} reels)
               </Text>
-              <View style={styles.goalTrack}>
+              <View style={[styles.goalTrack, { backgroundColor: goalTrackBg }]}>
                 <View style={[styles.goalFill, { width: `${Math.min(goalPercent, 100)}%` }]} />
               </View>
             </View>
@@ -393,7 +413,7 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionHeaderLeft}>
               <ChartBarsSvg size={18} color="#FA8572" />
-              <Text style={styles.sectionTitle}>App Breakdown</Text>
+              <Text style={[styles.sectionTitle, { color: textColor }]}>App Breakdown</Text>
             </View>
 
             <TouchableOpacity
@@ -401,16 +421,16 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
               onPress={() => setSortMetric(sortMetric === 'reels' ? 'time' : 'reels')}
               activeOpacity={0.7}
             >
-              <Text style={styles.sortPillText}>
+              <Text style={[styles.sortPillText, { color: subTextColor }]}>
                 {sortMetric === 'reels' ? 'By reels' : 'By time'}
               </Text>
-              <ChevronDownSvg size={10} color="#8E8E93" />
+              <ChevronDownSvg size={10} color={subTextColor} />
             </TouchableOpacity>
           </View>
 
           {/* ── App Cards ─────────────────────────────────────── */}
           {appBreakdown.map((app) => (
-            <View key={app.id} style={styles.appCard}>
+            <View key={app.id} style={[styles.appCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
               <View style={styles.appCardTop}>
                 {/* App Favicon */}
                 <View style={styles.appIconWrap}>
@@ -419,21 +439,21 @@ export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) 
 
                 {/* Name & Time */}
                 <View style={styles.appInfoWrap}>
-                  <Text style={styles.appName}>{app.name}</Text>
-                  <Text style={styles.appSubText}>
+                  <Text style={[styles.appName, { color: textColor }]}>{app.name}</Text>
+                  <Text style={[styles.appSubText, { color: subTextColor }]}>
                     {formatTotalTime(app.seconds)} • {app.percent}% of total
                   </Text>
                 </View>
 
                 {/* Count & Unit */}
                 <View style={styles.appCountWrap}>
-                  <Text style={styles.appCountNumber}>{app.reels}</Text>
-                  <Text style={styles.appCountUnit}>reels</Text>
+                  <Text style={[styles.appCountNumber, { color: textColor }]}>{app.reels}</Text>
+                  <Text style={[styles.appCountUnit, { color: subTextColor }]}>reels</Text>
                 </View>
               </View>
 
               {/* Progress Bar */}
-              <View style={styles.appProgressBarTrack}>
+              <View style={[styles.appProgressBarTrack, { backgroundColor: trackBg }]}>
                 <View style={[styles.appProgressBarFill, { width: `${Math.max(app.percent, app.reels > 0 ? 4 : 0)}%` }]} />
               </View>
             </View>

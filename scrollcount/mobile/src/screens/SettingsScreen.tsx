@@ -112,7 +112,17 @@ export const SettingsScreen: React.FC = () => {
               >
                 <Icon name="chevronLeft" size={20} color={colors.textPrimary} strokeWidth={2.4} />
               </TouchableOpacity>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>Settings</Text>
+              <Text
+                style={[
+                  styles.title,
+                  {
+                    color: colors.textPrimary,
+                    textShadowColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'transparent',
+                  },
+                ]}
+              >
+                Settings
+              </Text>
             </View>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
               Customize your tracking preferences & goals
@@ -239,7 +249,7 @@ export const SettingsScreen: React.FC = () => {
               <Switch
                 value={settings.trackedApps.instagram}
                 onValueChange={() => toggleAppTracking('instagram')}
-                trackColor={{ false: 'rgba(255,255,255,0.18)', true: colors.c1 }}
+                trackColor={{ false: isDark ? 'rgba(255,255,255,0.18)' : '#D1D5DB', true: colors.c1 }}
                 thumbColor={colors.white}
               />
             </View>
@@ -259,7 +269,7 @@ export const SettingsScreen: React.FC = () => {
               <Switch
                 value={settings.trackedApps.facebook}
                 onValueChange={() => toggleAppTracking('facebook')}
-                trackColor={{ false: 'rgba(255,255,255,0.18)', true: colors.c1 }}
+                trackColor={{ false: isDark ? 'rgba(255,255,255,0.18)' : '#D1D5DB', true: colors.c1 }}
                 thumbColor={colors.white}
               />
             </View>
@@ -279,7 +289,7 @@ export const SettingsScreen: React.FC = () => {
               <Switch
                 value={settings.trackedApps.youtube}
                 onValueChange={() => toggleAppTracking('youtube')}
-                trackColor={{ false: 'rgba(255,255,255,0.18)', true: colors.c1 }}
+                trackColor={{ false: isDark ? 'rgba(255,255,255,0.18)' : '#D1D5DB', true: colors.c1 }}
                 thumbColor={colors.white}
               />
             </View>
@@ -364,7 +374,7 @@ export const SettingsScreen: React.FC = () => {
               <Switch
                 value={settings.overlayEnabled}
                 onValueChange={toggleOverlay}
-                trackColor={{ false: 'rgba(255,255,255,0.18)', true: colors.c1 }}
+                trackColor={{ false: isDark ? 'rgba(255,255,255,0.18)' : '#D1D5DB', true: colors.c1 }}
                 thumbColor={colors.white}
               />
             </View>
@@ -465,8 +475,18 @@ export const SettingsScreen: React.FC = () => {
           <View style={styles.accountSection}>
             {isAuthenticated ? (
               <>
-                <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
-                  <Text style={styles.logoutBtnText}>Sign Out</Text>
+                <TouchableOpacity
+                  style={[
+                    styles.logoutBtn,
+                    {
+                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#FFFFFF',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.22)' : '#E8E5DF',
+                    },
+                  ]}
+                  onPress={handleLogout}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.logoutBtnText, { color: colors.textPrimary }]}>Sign Out</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteAccount} activeOpacity={0.8}>
@@ -475,11 +495,13 @@ export const SettingsScreen: React.FC = () => {
               </>
             ) : (
               <TouchableOpacity
-                style={styles.loginBtn}
+                style={[styles.loginBtn, { backgroundColor: isDark ? '#FFFFFF' : colors.c1 }]}
                 onPress={() => navigation.replace('Auth')}
                 activeOpacity={0.8}
               >
-                <Text style={styles.loginBtnText}>Sign In / Register</Text>
+                <Text style={[styles.loginBtnText, { color: isDark ? '#F43F6F' : '#FFFFFF' }]}>
+                  Sign In / Register
+                </Text>
               </TouchableOpacity>
             )}
           </View>

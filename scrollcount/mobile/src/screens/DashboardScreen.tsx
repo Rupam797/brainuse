@@ -206,7 +206,7 @@ export const DashboardScreen: React.FC = () => {
                 style={styles.headerMascotImg}
                 resizeMode="contain"
               />
-              <Text style={styles.brandTitle}>
+              <Text style={[styles.brandTitle, { color: textPrimary }]}>
                 BRAINUSE
               </Text>
             </View>
@@ -214,12 +214,18 @@ export const DashboardScreen: React.FC = () => {
             <View style={styles.topRightActions}>
               {/* Help Pill */}
               <TouchableOpacity
-                style={styles.helpPill}
+                style={[
+                  styles.helpPill,
+                  {
+                    backgroundColor: isDark ? '#161616' : '#FFFFFF',
+                    borderColor: isDark ? '#2A2A2A' : '#E8E5DF',
+                  },
+                ]}
                 onPress={() => setHelpModalVisible(true)}
                 activeOpacity={0.8}
               >
-                <LifebuoyHelpIcon size={14} color="#FFFFFF" />
-                <Text style={styles.helpPillText}>
+                <LifebuoyHelpIcon size={14} color={textPrimary} />
+                <Text style={[styles.helpPillText, { color: textPrimary }]}>
                   Help
                 </Text>
               </TouchableOpacity>
@@ -440,10 +446,10 @@ export const DashboardScreen: React.FC = () => {
               </View>
 
               <View style={styles.proTextGroup}>
-                <Text style={styles.proOfferText}>
+                <Text style={[styles.proOfferText, { color: textPrimary }]}>
                   Claim 70% Off
                 </Text>
-                <Text style={styles.proSubOfferText}>
+                <Text style={[styles.proSubOfferText, { color: textSecondary }]}>
                   Unlock all premium features
                 </Text>
               </View>

@@ -5,12 +5,13 @@ import { AppNavigator } from './navigation/AppNavigator';
 import { useAuthStore } from './store/useAuthStore';
 import { useSettingsStore } from './store/useSettingsStore';
 import { useLeaderboardStore } from './store/useLeaderboardStore';
-import { colors } from './theme/theme';
+import { useTheme } from './theme/theme';
 import type { RootStackParamList } from './types';
 
 export default function App() {
   const { initAuth, isAuthenticated, isLoading: authLoading } = useAuthStore();
   const { loadSettings, checkPermissions } = useSettingsStore();
+  const { isDark, colors } = useTheme();
   const initDeepLinking = useLeaderboardStore((s) => s.initDeepLinking);
   const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList | null>(null);
 
@@ -46,19 +47,27 @@ export default function App() {
       <View
         style={{
           flex: 1,
-          backgroundColor: colors.c1,
+          backgroundColor: colors.bgSolid,
           justifyContent: 'center',
           alignItems: 'center',
         }}
       >
-        <ActivityIndicator size="large" color={colors.white} />
+        <StatusBar
+          barStyle={isDark ? 'light-content' : 'dark-content'}
+          backgroundColor={colors.bgSolid}
+        />
+        <ActivityIndicator size="large" color={colors.c1} />
       </View>
     );
   }
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor="transparent"
+        translucent
+      />
       <AppNavigator initialRouteName={initialRoute} />
     </SafeAreaProvider>
   );

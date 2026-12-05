@@ -21,31 +21,12 @@ import {
   useLeaderboardStore,
   type LeaderboardFriend,
 } from '../store/useLeaderboardStore';
+import { useTheme } from '../theme/theme';
+import { Icon } from '../components/Icon';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // ── SVG Icons ────────────────────────────────────────────────────────
-const CrossedSwordsSvg: React.FC<{ size?: number; color?: string }> = ({
-  size = 20,
-  color = '#FA8572',
-}) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M14.5 4.5l5 5-9 9-3 1-1-1 1-3 9-9zM4.5 19.5l2-2M17.5 7.5l-2-2"
-      stroke={color}
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <Path
-      d="M9.5 4.5l-5 5 9 9 3 1 1-1-1-3-9-9zM19.5 19.5l-2-2M6.5 7.5l2-2"
-      stroke={color}
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
 
 const UserPlusSvg: React.FC<{ size?: number; color?: string }> = ({
   size = 15,
@@ -168,6 +149,7 @@ const ChartBarIconSvg: React.FC<{ size?: number; color?: string }> = ({
 );
 
 export const ShareScreen: React.FC = () => {
+  const { isDark, colors } = useTheme();
   const { todayStats } = useStatsStore();
   const { user } = useAuthStore();
   const {
@@ -181,6 +163,17 @@ export const ShareScreen: React.FC = () => {
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [newFriendName, setNewFriendName] = useState('');
+
+  const bgColor = colors.bgSolid;
+  const textColor = colors.textPrimary;
+  const subTextColor = colors.textSecondary;
+  const cardBg = isDark ? '#101010' : '#FFFFFF';
+  const cardBorder = isDark ? '#1C1C1C' : '#F0ECE4';
+  const pillBg = isDark ? '#161616' : '#FFFFFF';
+  const pillBorder = isDark ? '#262626' : '#E8E5DF';
+  const avatarBg = isDark ? '#161616' : '#FFFFFF';
+  const stepIconBg = isDark ? '#181818' : '#FAF8F5';
+  const stepIconBorder = isDark ? '#242424' : '#E8E5DF';
 
   useEffect(() => {
     loadLeaderboard();
@@ -242,9 +235,13 @@ export const ShareScreen: React.FC = () => {
   ];
 
   return (
-    <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" translucent={Platform.OS === 'android'} />
-      <SafeAreaView style={styles.safeArea}>
+    <View style={[styles.root, { backgroundColor: bgColor }]}>
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={bgColor}
+        translucent={Platform.OS === 'android'}
+      />
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: bgColor }]}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
           {/* ── Top Header ────────────────────────────────────── */}
@@ -252,28 +249,33 @@ export const ShareScreen: React.FC = () => {
             <View style={styles.headerRow}>
               <View style={styles.headerLeft}>
                 <View style={styles.headerIconSquare}>
-                  <CrossedSwordsSvg size={18} color="#FA8572" />
+                  <Icon name="swords" size={18} color="#FA8572" strokeWidth={2} />
                 </View>
-                <Text style={styles.headerTitle}>Battle</Text>
+                <Text style={[styles.headerTitle, { color: textColor }]}>Battle</Text>
               </View>
 
               <TouchableOpacity
-                style={styles.addBtn}
+                style={[styles.addBtn, { backgroundColor: pillBg, borderColor: pillBorder }]}
                 onPress={() => setShowAddModal(true)}
                 activeOpacity={0.8}
               >
-                <UserPlusSvg size={14} color="#FFFFFF" />
-                <Text style={styles.addBtnText}>Add</Text>
+                <UserPlusSvg size={14} color={textColor} />
+                <Text style={[styles.addBtnText, { color: textColor }]}>Add</Text>
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.headerSubtitle}>
+            <Text style={[styles.headerSubtitle, { color: subTextColor }]}>
               See who's the biggest reel addict
             </Text>
           </View>
 
-          {/* ── WhatsApp Invite Card (Clean Dark Green, NO GLOW) ─ */}
-          <View style={styles.inviteCard}>
+          {/* ── WhatsApp Invite Card (Clean Green, NO GLOW) ───── */}
+          <View
+            style={[
+              styles.inviteCard,
+              !isDark && { backgroundColor: '#ECFDF5', borderColor: '#86EFAC' },
+            ]}
+          >
             <TouchableOpacity
               style={styles.whatsAppIconBox}
               onPress={shareViaWhatsApp}
@@ -283,21 +285,30 @@ export const ShareScreen: React.FC = () => {
             </TouchableOpacity>
 
             <View style={styles.inviteTextBox}>
-              <Text style={styles.inviteHeading}>Invite Friends via WhatsApp</Text>
+              <Text style={[styles.inviteHeading, !isDark && { color: '#065F46' }]}>
+                Invite Friends via WhatsApp
+              </Text>
               <View style={styles.inviteCodeRow}>
-                <Text style={styles.inviteCodeLabel}>Share your code: </Text>
-                <View style={styles.codeBadge}>
-                  <Text style={styles.codeBadgeText}>{inviteCode}</Text>
+                <Text style={[styles.inviteCodeLabel, !isDark && { color: '#047857' }]}>
+                  Share your code:{' '}
+                </Text>
+                <View style={[styles.codeBadge, !isDark && { backgroundColor: '#D1FAE5' }]}>
+                  <Text style={[styles.codeBadgeText, !isDark && { color: '#047857' }]}>
+                    {inviteCode}
+                  </Text>
                 </View>
               </View>
             </View>
 
             <TouchableOpacity
-              style={styles.copyBtn}
+              style={[
+                styles.copyBtn,
+                !isDark && { backgroundColor: 'rgba(4, 120, 87, 0.12)' },
+              ]}
               onPress={handleCopyCode}
               activeOpacity={0.7}
             >
-              <CopySvg size={16} color="#FFFFFF" />
+              <CopySvg size={16} color={isDark ? '#FFFFFF' : '#065F46'} />
             </TouchableOpacity>
           </View>
 
@@ -305,12 +316,15 @@ export const ShareScreen: React.FC = () => {
           <View style={styles.leaderboardHeader}>
             <View style={styles.leaderboardTitleGroup}>
               <TrophySvg size={18} color="#FA8572" />
-              <Text style={styles.leaderboardTitle}>Leaderboard</Text>
+              <Text style={[styles.leaderboardTitle, { color: textColor }]}>Leaderboard</Text>
             </View>
 
-            <TouchableOpacity style={styles.timeDropdown} activeOpacity={0.8}>
-              <Text style={styles.timeDropdownText}>This Week</Text>
-              <ChevronDownSvg size={11} color="#8E8E93" />
+            <TouchableOpacity
+              style={[styles.timeDropdown, { backgroundColor: pillBg, borderColor: pillBorder }]}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.timeDropdownText, { color: subTextColor }]}>This Week</Text>
+              <ChevronDownSvg size={11} color={subTextColor} />
             </TouchableOpacity>
           </View>
 
@@ -319,20 +333,26 @@ export const ShareScreen: React.FC = () => {
             {/* 2nd Place (Priya Patel) */}
             <View style={[styles.podiumColumn, styles.podiumCol2]}>
               <View style={styles.avatarWrap}>
-                <View style={[styles.avatarCircle, styles.avatarCircle2]}>
-                  <Text style={styles.avatarLetter}>P</Text>
+                <View style={[styles.avatarCircle, styles.avatarCircle2, { backgroundColor: avatarBg }]}>
+                  <Text style={[styles.avatarLetter, { color: textColor }]}>P</Text>
                 </View>
                 <View style={[styles.rankBadge, styles.rankBadge2]}>
                   <Text style={styles.rankBadgeText}>2</Text>
                 </View>
               </View>
-              <Text style={styles.podiumName} numberOfLines={1}>Priya Patel</Text>
-              <Text style={styles.podiumScore}>42</Text>
-              <Text style={styles.podiumScoreUnit}>reels</Text>
+              <Text style={[styles.podiumName, { color: textColor }]} numberOfLines={1}>Priya Patel</Text>
+              <Text style={[styles.podiumScore, { color: textColor }]}>42</Text>
+              <Text style={[styles.podiumScoreUnit, { color: subTextColor }]}>reels</Text>
 
               {/* Pedestal Block 2 */}
-              <View style={[styles.podiumBlock, styles.podiumBlock2]}>
-                <LaurelWreathSvg size={24} color="#8A92A6" />
+              <View
+                style={[
+                  styles.podiumBlock,
+                  styles.podiumBlock2,
+                  !isDark && { backgroundColor: '#F3F4F6', borderColor: '#D1D5DB' },
+                ]}
+              >
+                <LaurelWreathSvg size={24} color={isDark ? '#8A92A6' : '#6B7280'} />
               </View>
             </View>
 
@@ -340,20 +360,26 @@ export const ShareScreen: React.FC = () => {
             <View style={[styles.podiumColumn, styles.podiumCol1]}>
               <CrownCrownSvg size={24} color="#F59E0B" />
               <View style={styles.avatarWrap}>
-                <View style={[styles.avatarCircle, styles.avatarCircle1]}>
-                  <Text style={styles.avatarLetter}>R</Text>
+                <View style={[styles.avatarCircle, styles.avatarCircle1, { backgroundColor: avatarBg }]}>
+                  <Text style={[styles.avatarLetter, { color: textColor }]}>R</Text>
                 </View>
                 <View style={[styles.rankBadge, styles.rankBadge1]}>
                   <Text style={styles.rankBadgeText}>1</Text>
                 </View>
               </View>
-              <Text style={styles.podiumName} numberOfLines={1}>Rohan Sharma</Text>
+              <Text style={[styles.podiumName, { color: textColor }]} numberOfLines={1}>Rohan Sharma</Text>
               <Text style={[styles.podiumScore, { color: '#F59E0B' }]}>84</Text>
-              <Text style={styles.podiumScoreUnit}>reels</Text>
+              <Text style={[styles.podiumScoreUnit, { color: subTextColor }]}>reels</Text>
 
               {/* Pedestal Block 1 */}
-              <View style={[styles.podiumBlock, styles.podiumBlock1]}>
-                <LaurelWreathSvg size={28} color="#F59E0B" />
+              <View
+                style={[
+                  styles.podiumBlock,
+                  styles.podiumBlock1,
+                  !isDark && { backgroundColor: '#FEF3C7', borderColor: '#F59E0B' },
+                ]}
+              >
+                <LaurelWreathSvg size={28} color={isDark ? '#F59E0B' : '#D97706'} />
               </View>
             </View>
 
@@ -367,47 +393,53 @@ export const ShareScreen: React.FC = () => {
                   <Text style={styles.rankBadgeText}>3</Text>
                 </View>
               </View>
-              <Text style={styles.podiumName} numberOfLines={1}>You</Text>
-              <Text style={styles.podiumScore}>{myTotal}</Text>
-              <Text style={styles.podiumScoreUnit}>reels</Text>
+              <Text style={[styles.podiumName, { color: textColor }]} numberOfLines={1}>You</Text>
+              <Text style={[styles.podiumScore, { color: textColor }]}>{myTotal}</Text>
+              <Text style={[styles.podiumScoreUnit, { color: subTextColor }]}>reels</Text>
 
               {/* Pedestal Block 3 */}
-              <View style={[styles.podiumBlock, styles.podiumBlock3]}>
+              <View
+                style={[
+                  styles.podiumBlock,
+                  styles.podiumBlock3,
+                  !isDark && { backgroundColor: '#FEECE8', borderColor: '#F4A293' },
+                ]}
+              >
                 <LaurelWreathSvg size={24} color="#C47A5A" />
               </View>
             </View>
           </View>
 
           {/* ── How Battle Works Card ─────────────────────────── */}
-          <View style={styles.howCard}>
-            <Text style={styles.howTitle}>How Battle Works</Text>
+          <View style={[styles.howCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+            <Text style={[styles.howTitle, { color: textColor }]}>How Battle Works</Text>
 
             {/* Step 1 */}
             <View style={styles.howStepRow}>
-              <View style={styles.howIconBox}>
+              <View style={[styles.howIconBox, { backgroundColor: stepIconBg, borderColor: stepIconBorder }]}>
                 <LinkIconSvg size={16} color="#FA8572" />
               </View>
-              <Text style={styles.howStepText}>
+              <Text style={[styles.howStepText, { color: isDark ? '#D1D5DB' : '#4B5563' }]}>
                 Invite friends via WhatsApp using your unique link
               </Text>
             </View>
 
             {/* Step 2 */}
             <View style={styles.howStepRow}>
-              <View style={styles.howIconBox}>
+              <View style={[styles.howIconBox, { backgroundColor: stepIconBg, borderColor: stepIconBorder }]}>
                 <UsersIconSvg size={16} color="#FA8572" />
               </View>
-              <Text style={styles.howStepText}>
+              <Text style={[styles.howStepText, { color: isDark ? '#D1D5DB' : '#4B5563' }]}>
                 Friends join with your invite code automatically
               </Text>
             </View>
 
             {/* Step 3 */}
             <View style={styles.howStepRow}>
-              <View style={styles.howIconBox}>
+              <View style={[styles.howIconBox, { backgroundColor: stepIconBg, borderColor: stepIconBorder }]}>
                 <ChartBarIconSvg size={16} color="#FA8572" />
               </View>
-              <Text style={styles.howStepText}>
+              <Text style={[styles.howStepText, { color: isDark ? '#D1D5DB' : '#4B5563' }]}>
                 Everyone's reel count syncs to the leaderboard
               </Text>
             </View>
@@ -422,17 +454,24 @@ export const ShareScreen: React.FC = () => {
         animationType="fade"
         onRequestClose={() => setShowAddModal(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Add Friend</Text>
-            <Text style={styles.modalSubtitle}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.modalCard, { backgroundColor: pillBg, borderColor: pillBorder }]}>
+            <Text style={[styles.modalTitle, { color: textColor }]}>Add Friend</Text>
+            <Text style={[styles.modalSubtitle, { color: subTextColor }]}>
               Enter friend's name to add them to the leaderboard
             </Text>
 
             <TextInput
-              style={styles.modalInput}
+              style={[
+                styles.modalInput,
+                {
+                  backgroundColor: isDark ? '#101010' : '#FAF8F5',
+                  borderColor: pillBorder,
+                  color: textColor,
+                },
+              ]}
               placeholder="Friend's name..."
-              placeholderTextColor="#666666"
+              placeholderTextColor={isDark ? '#666666' : '#9CA3AF'}
               value={newFriendName}
               onChangeText={setNewFriendName}
               autoFocus
@@ -441,13 +480,13 @@ export const ShareScreen: React.FC = () => {
 
             <View style={styles.modalActions}>
               <TouchableOpacity
-                style={styles.modalCancelBtn}
+                style={[styles.modalCancelBtn, { backgroundColor: isDark ? '#202020' : '#F3F4F6' }]}
                 onPress={() => {
                   setNewFriendName('');
                   setShowAddModal(false);
                 }}
               >
-                <Text style={styles.modalCancelText}>Cancel</Text>
+                <Text style={[styles.modalCancelText, { color: subTextColor }]}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.modalAddBtn}

@@ -17,6 +17,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
 import { Icon } from '../components/Icon';
+import { useTheme } from '../theme/theme';
 
 const { width, height } = Dimensions.get('window');
 
@@ -168,8 +169,17 @@ const LANGUAGES = [
 
 export const WelcomeScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { isDark, colors } = useTheme();
   const [selectedLang, setSelectedLang] = useState(LANGUAGES[0]);
   const [langModalVisible, setLangModalVisible] = useState(false);
+
+  const bgColor = colors.bgSolid;
+  const textColor = colors.textPrimary;
+  const subTextColor = colors.textSecondary;
+  const pillBg = isDark ? '#161616' : '#FFFFFF';
+  const pillBorder = isDark ? '#2A2A2A' : '#E8E5DF';
+  const modalBg = isDark ? '#161616' : '#FFFFFF';
+  const modalBorder = isDark ? 'rgba(255, 255, 255, 0.12)' : '#F0ECE4';
 
   const handleGetStarted = () => {
     navigation.navigate('Register');
@@ -180,13 +190,13 @@ export const WelcomeScreen: React.FC = () => {
   const phoneHeight = Math.round(phoneWidth * 1.54);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: bgColor }]}>
       <StatusBar
-        barStyle="light-content"
-        backgroundColor="#000000"
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={bgColor}
         translucent={Platform.OS === 'android'}
       />
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: bgColor }]}>
         <View style={styles.container}>
           {/* ── Top Bar: Brand Logo & Language Switcher ── */}
           <View style={styles.topBar}>
@@ -196,23 +206,32 @@ export const WelcomeScreen: React.FC = () => {
                 style={styles.brandLogo}
                 resizeMode="contain"
               />
-              <Text style={styles.brandTitle}>BRAINUSE</Text>
+              <Text style={[styles.brandTitle, { color: textColor }]}>BRAINUSE</Text>
             </View>
 
             <TouchableOpacity
-              style={styles.langPill}
+              style={[styles.langPill, { backgroundColor: pillBg, borderColor: pillBorder }]}
               onPress={() => setLangModalVisible(true)}
               activeOpacity={0.75}
             >
-              <GlobeIcon size={14} color="#FFFFFF" />
-              <Text style={styles.langPillText}>{selectedLang.code}</Text>
-              <ChevronDownIcon size={10} color="#B0B0B0" />
+              <GlobeIcon size={14} color={textColor} />
+              <Text style={[styles.langPillText, { color: textColor }]}>{selectedLang.code}</Text>
+              <ChevronDownIcon size={10} color={isDark ? '#B0B0B0' : subTextColor} />
             </TouchableOpacity>
           </View>
 
           {/* ── Center Phone Mockup ── */}
           <View style={styles.mockupContainer}>
-            <View style={[styles.phoneFrame, { width: phoneWidth, height: phoneHeight }]}>
+            <View
+              style={[
+                styles.phoneFrame,
+                {
+                  width: phoneWidth,
+                  height: phoneHeight,
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.42)' : '#1E2022',
+                },
+              ]}
+            >
               {/* Clean Reel Video Frame */}
               <Image
                 source={require('../assets/reel_clean_video.png')}
@@ -250,13 +269,13 @@ export const WelcomeScreen: React.FC = () => {
 
           {/* ── Typography Section ── */}
           <View style={styles.textSection}>
-            <Text style={styles.headingWhite}>See your</Text>
+            <Text style={[styles.headingWhite, { color: textColor }]}>See your</Text>
             <Text style={styles.headingAccent}>reels count</Text>
-            <Text style={styles.subtitle}>Track your reel count on</Text>
+            <Text style={[styles.subtitle, { color: subTextColor }]}>Track your reel count on</Text>
             <View style={styles.socialRow}>
-              <InstagramOutlineIcon size={22} color="#FFFFFF" />
-              <YoutubeOutlineIcon size={22} color="#FFFFFF" />
-              <FacebookOutlineIcon size={22} color="#FFFFFF" />
+              <InstagramOutlineIcon size={22} color={textColor} />
+              <YoutubeOutlineIcon size={22} color={textColor} />
+              <FacebookOutlineIcon size={22} color={textColor} />
             </View>
           </View>
 
@@ -271,7 +290,7 @@ export const WelcomeScreen: React.FC = () => {
               <ArrowRightIcon size={20} color="#000000" />
             </TouchableOpacity>
 
-            <Text style={styles.footerTagline}>Your time. Your intention.</Text>
+            <Text style={[styles.footerTagline, { color: colors.textMuted }]}>Your time. Your intention.</Text>
           </View>
         </View>
 
@@ -283,12 +302,12 @@ export const WelcomeScreen: React.FC = () => {
           onRequestClose={() => setLangModalVisible(false)}
         >
           <TouchableOpacity
-            style={styles.modalOverlay}
+            style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
             activeOpacity={1}
             onPress={() => setLangModalVisible(false)}
           >
-            <View style={styles.modalCard}>
-              <Text style={styles.modalHeading}>Select Language</Text>
+            <View style={[styles.modalCard, { backgroundColor: modalBg, borderColor: modalBorder }]}>
+              <Text style={[styles.modalHeading, { color: textColor }]}>Select Language</Text>
               <ScrollView bounces={false}>
                 {LANGUAGES.map((lang) => {
                   const isSelected = selectedLang.code === lang.code;
@@ -305,7 +324,13 @@ export const WelcomeScreen: React.FC = () => {
                       }}
                       activeOpacity={0.7}
                     >
-                      <View style={[styles.langCodeBadge, isSelected && styles.langCodeBadgeSelected]}>
+                      <View
+                        style={[
+                          styles.langCodeBadge,
+                          { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F3F1EC' },
+                          isSelected && styles.langCodeBadgeSelected,
+                        ]}
+                      >
                         <Text style={[styles.langCodeBadgeText, isSelected && styles.langCodeBadgeTextSelected]}>
                           {lang.code}
                         </Text>
@@ -313,6 +338,7 @@ export const WelcomeScreen: React.FC = () => {
                       <Text
                         style={[
                           styles.langOptionText,
+                          { color: isDark ? '#CCCCCC' : textColor },
                           isSelected && styles.langOptionTextSelected,
                         ]}
                       >

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Icon, type IconName } from './Icon';
 import { SOCIAL_BRAND_COLORS } from '../lib/iconRegistry';
+import { useTheme } from '../theme/theme';
 
 export interface SocialLinkItem {
   name: IconName;
@@ -43,6 +44,7 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
   labelStyle,
   variant = 'pills',
 }) => {
+  const { colors: themeColors } = useTheme();
   const handlePress = async (item: SocialLinkItem) => {
     try {
       const supported = await Linking.canOpenURL(item.href);
@@ -72,7 +74,11 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
           return (
             <TouchableOpacity
               key={`${item.name}-${index}`}
-              style={[styles.cardItem, itemStyle]}
+              style={[
+                styles.cardItem,
+                { backgroundColor: themeColors.card, borderWidth: 1, borderColor: themeColors.borderCard },
+                itemStyle,
+              ]}
               onPress={() => handlePress(item)}
               activeOpacity={0.7}
               accessibilityRole="link"
@@ -87,7 +93,7 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
               >
                 <Icon name={item.name} size={size} color={brandColor} />
               </View>
-              <Text style={[styles.cardLabel, labelStyle]} numberOfLines={1}>
+              <Text style={[styles.cardLabel, { color: themeColors.textSecondary }, labelStyle]} numberOfLines={1}>
                 {displayName}
               </Text>
             </TouchableOpacity>

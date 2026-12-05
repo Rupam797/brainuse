@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { colors, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
+import { colors, spacing, borderRadius, fontSize, fontWeight, useTheme } from '../theme/theme';
 import { Icon } from './Icon';
 
 interface PermissionStepProps {
@@ -20,23 +20,36 @@ export const PermissionStep: React.FC<PermissionStepProps> = ({
   onGrantPress,
   iconText,
 }) => {
+  const { colors: themeColors } = useTheme();
   return (
-    <View style={[styles.card, isGranted && styles.cardGranted]}>
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: themeColors.bgCard, borderColor: themeColors.border },
+        isGranted && styles.cardGranted,
+      ]}
+    >
       <View style={styles.headerRow}>
-        <View style={[styles.iconBadge, isGranted && styles.iconBadgeGranted]}>
+        <View
+          style={[
+            styles.iconBadge,
+            { backgroundColor: themeColors.bgCardLight },
+            isGranted && styles.iconBadgeGranted,
+          ]}
+        >
           {isGranted ? (
             <Icon name="check" size={16} color="#FFFFFF" strokeWidth={2.5} />
           ) : (
-            <Text style={styles.iconText}>{iconText}</Text>
+            <Text style={[styles.iconText, { color: themeColors.textPrimary }]}>{iconText}</Text>
           )}
         </View>
         <View style={styles.titleContainer}>
-          <Text style={styles.stepLabel}>STEP {stepNumber}</Text>
-          <Text style={styles.title}>{title}</Text>
+          <Text style={[styles.stepLabel, { color: themeColors.primary }]}>STEP {stepNumber}</Text>
+          <Text style={[styles.title, { color: themeColors.textPrimary }]}>{title}</Text>
         </View>
       </View>
 
-      <Text style={styles.description}>{description}</Text>
+      <Text style={[styles.description, { color: themeColors.textSecondary }]}>{description}</Text>
 
       <TouchableOpacity
         style={[styles.button, isGranted ? styles.buttonGranted : styles.buttonPrimary]}

@@ -146,15 +146,31 @@ const renderCustomSvg = (
     case 'swords':
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          {/* Front blade (tip top-left, hilt bottom-right) */}
           <Path
-            d="M14.5 4.5l5 5-9 9-3 1-1-1 1-3 9-9zM4.5 19.5l2-2M17.5 7.5l-2-2"
+            d="M14.5 17.5L3 6V3h3l11.5 11.5"
             stroke={color}
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <Path
-            d="M9.5 4.5l-5 5 9 9 3 1 1-1-1-3-9-9zM19.5 19.5l-2-2M6.5 7.5l2-2"
+            d="M13 19l6-6M16 16l4 4M19 21l2-2"
+            stroke={color}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {/* Back blade (tip top-right, hilt bottom-left) */}
+          <Path
+            d="M14.5 6.5L18 3h3v3l-3.5 3.5"
+            stroke={color}
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <Path
+            d="M5 14l4 4M7 17l-3 3M3 19l2 2"
             stroke={color}
             strokeWidth={strokeWidth}
             strokeLinecap="round"

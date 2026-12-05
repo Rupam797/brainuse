@@ -20,6 +20,7 @@ import type { RootStackParamList } from '../types';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Icon } from '../components/Icon';
+import { useTheme } from '../theme/theme';
 
 const { width } = Dimensions.get('window');
 
@@ -122,7 +123,6 @@ interface GuideStep {
 interface PermissionConfig {
   id: 'overlay' | 'accessibility';
   title: string;
-  subtitle: string;
   guideHeader: string;
   guideSubheader?: string;
   guideToggleTitle: string;
@@ -136,7 +136,6 @@ const PERMISSIONS: PermissionConfig[] = [
   {
     id: 'overlay',
     title: 'Display over other apps',
-    subtitle: 'To show your reel count over other apps',
     guideHeader: 'Display over other apps',
     guideToggleTitle: 'Display over other apps',
     guideToggleDesc:
@@ -152,7 +151,6 @@ const PERMISSIONS: PermissionConfig[] = [
   {
     id: 'accessibility',
     title: 'Accessibility service',
-    subtitle: 'To detect scrolling reels & shorts',
     guideHeader: 'Accessibility',
     guideSubheader: 'Downloaded apps',
     guideToggleTitle: 'Use BRAINUSE',
@@ -181,6 +179,7 @@ const LANGUAGES = [
 export const OnboardingScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { checkPermissions, permissions } = useSettingsStore();
+  const { isDark, colors } = useTheme();
 
   const [overlayGranted, setOverlayGranted] = useState(false);
   const [accessibilityGranted, setAccessibilityGranted] = useState(false);
@@ -188,6 +187,16 @@ export const OnboardingScreen: React.FC = () => {
   const [whyModalVisible, setWhyModalVisible] = useState(false);
   const [selectedLang, setSelectedLang] = useState(LANGUAGES[0]);
   const [langModalVisible, setLangModalVisible] = useState(false);
+
+  const bgColor = colors.bgSolid;
+  const textColor = colors.textPrimary;
+  const subTextColor = colors.textSecondary;
+  const cardBg = colors.card;
+  const cardBorder = isDark ? '#222222' : '#E8E5DF';
+  const pillBg = isDark ? '#161616' : '#FFFFFF';
+  const pillBorder = isDark ? '#2A2A2A' : '#E8E5DF';
+  const modalBg = isDark ? '#161616' : '#FFFFFF';
+  const modalBorder = isDark ? 'rgba(255, 255, 255, 0.12)' : '#F0ECE4';
 
   // AppState listener for auto-refreshing permission status
   useEffect(() => {
@@ -265,13 +274,13 @@ export const OnboardingScreen: React.FC = () => {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: bgColor }]}>
       <StatusBar
-        barStyle="light-content"
-        backgroundColor="#000000"
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={bgColor}
         translucent={Platform.OS === 'android'}
       />
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: bgColor }]}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
@@ -285,17 +294,17 @@ export const OnboardingScreen: React.FC = () => {
                 style={styles.brandLogo}
                 resizeMode="contain"
               />
-              <Text style={styles.brandTitle}>BRAINUSE</Text>
+              <Text style={[styles.brandTitle, { color: textColor }]}>BRAINUSE</Text>
             </View>
 
             <TouchableOpacity
-              style={styles.langPill}
+              style={[styles.langPill, { backgroundColor: pillBg, borderColor: pillBorder }]}
               onPress={() => setLangModalVisible(true)}
               activeOpacity={0.75}
             >
-              <GlobeIcon size={14} color="#FFFFFF" />
-              <Text style={styles.langPillText}>{selectedLang.code}</Text>
-              <ChevronDownIcon size={10} color="#B0B0B0" />
+              <GlobeIcon size={14} color={textColor} />
+              <Text style={[styles.langPillText, { color: textColor }]}>{selectedLang.code}</Text>
+              <ChevronDownIcon size={10} color={isDark ? '#B0B0B0' : subTextColor} />
             </TouchableOpacity>
           </View>
 
@@ -304,12 +313,12 @@ export const OnboardingScreen: React.FC = () => {
 
           {/* ── Heading: Enable permissions ── */}
           <View style={styles.titleRow}>
-            <Text style={styles.titleWhite}>Enable </Text>
+            <Text style={[styles.titleWhite, { color: textColor }]}>Enable </Text>
             <Text style={styles.titleAccent}>permissions</Text>
           </View>
 
           {/* ── Subtitle ── */}
-          <Text style={styles.subtitle}>
+          <Text style={[styles.subtitle, { color: subTextColor }]}>
             Allow these permissions to track your reels and screen time in real time.
           </Text>
 
@@ -318,10 +327,18 @@ export const OnboardingScreen: React.FC = () => {
             {PERMISSIONS.map((item) => {
               const granted = isGranted(item.id);
               return (
-                <View key={item.id} style={styles.permCard}>
-                  {/* Top Header Row with Icon and Title */}
+                <View key={item.id} style={[styles.permCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                  {/* Row with Icon, Title, and Action */}
                   <View style={styles.cardHeaderRow}>
-                    <View style={styles.cardIconBox}>
+                    <View
+                      style={[
+                        styles.cardIconBox,
+                        {
+                          backgroundColor: isDark ? '#1C1C1C' : '#FAF8F5',
+                          borderColor: isDark ? '#2A2A2A' : '#E8E5DF',
+                        },
+                      ]}
+                    >
                       {item.id === 'overlay' ? (
                         <WindowLayoutIcon size={20} color="#FA8572" />
                       ) : (
@@ -329,13 +346,8 @@ export const OnboardingScreen: React.FC = () => {
                       )}
                     </View>
                     <View style={styles.cardTitleBox}>
-                      <Text style={styles.cardTitle}>{item.title}</Text>
+                      <Text style={[styles.cardTitle, { color: textColor }]}>{item.title}</Text>
                     </View>
-                  </View>
-
-                  {/* Bottom Row: Description on Left, Action on Right */}
-                  <View style={styles.cardBottomRow}>
-                    <Text style={styles.cardSubtitle}>{item.subtitle}</Text>
 
                     {granted ? (
                       <View style={styles.grantedPill}>
@@ -357,42 +369,45 @@ export const OnboardingScreen: React.FC = () => {
             })}
           </View>
 
-          {/* ── "Why do we need these permissions?" Accordion Pill ── */}
-          <TouchableOpacity
-            style={styles.whyPill}
-            onPress={() => setWhyModalVisible(true)}
-            activeOpacity={0.8}
-          >
-            <View style={styles.whyLeftGroup}>
-              <QuestionCircleIcon size={18} color="#FA8572" />
-              <Text style={styles.whyPillText}>Why do we need these permissions?</Text>
-            </View>
-            <ChevronDownIcon size={12} color="#8E8E93" />
-          </TouchableOpacity>
-
-          {/* ── Continue CTA Button ── */}
-          {allGranted && (
+          {/* ── Bottom Section: Why Pill, CTA, Skip, Tagline ── */}
+          <View style={styles.bottomSection}>
+            {/* ── "Why do we need these permissions?" Accordion Pill ── */}
             <TouchableOpacity
-              style={styles.continueBtn}
-              onPress={handleFinish}
-              activeOpacity={0.85}
+              style={[styles.whyPill, { backgroundColor: cardBg, borderColor: cardBorder }]}
+              onPress={() => setWhyModalVisible(true)}
+              activeOpacity={0.8}
             >
-              <Text style={styles.continueBtnText}>Continue to Widget Setup →</Text>
+              <View style={styles.whyLeftGroup}>
+                <QuestionCircleIcon size={18} color="#FA8572" />
+                <Text style={[styles.whyPillText, { color: textColor }]}>Why do we need these permissions?</Text>
+              </View>
+              <ChevronDownIcon size={12} color={subTextColor} />
             </TouchableOpacity>
-          )}
 
-          {/* ── Skip for now button ── */}
-          <TouchableOpacity
-            style={styles.skipBtn}
-            onPress={handleFinish}
-            activeOpacity={0.7}
-            hitSlop={{ top: 10, bottom: 10, left: 20, right: 20 }}
-          >
-            <Text style={styles.skipBtnText}>Skip for now</Text>
-          </TouchableOpacity>
+            {/* ── Continue CTA Button ── */}
+            {allGranted && (
+              <TouchableOpacity
+                style={styles.continueBtn}
+                onPress={handleFinish}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.continueBtnText}>Continue to Widget Setup →</Text>
+              </TouchableOpacity>
+            )}
 
-          {/* ── Footer Tagline ── */}
-          <Text style={styles.footerTagline}>Your time. Your intention.</Text>
+            {/* ── Skip for now button ── */}
+            <TouchableOpacity
+              style={styles.skipBtn}
+              onPress={handleFinish}
+              activeOpacity={0.7}
+              hitSlop={{ top: 10, bottom: 10, left: 20, right: 20 }}
+            >
+              <Text style={[styles.skipBtnText, { color: subTextColor }]}>Skip for now</Text>
+            </TouchableOpacity>
+
+            {/* ── Footer Tagline ── */}
+            <Text style={[styles.footerTagline, { color: colors.textMuted }]}>Your time. Your intention.</Text>
+          </View>
         </ScrollView>
 
         {/* ── Language Selection Modal ── */}
@@ -403,12 +418,12 @@ export const OnboardingScreen: React.FC = () => {
           onRequestClose={() => setLangModalVisible(false)}
         >
           <TouchableOpacity
-            style={styles.modalOverlay}
+            style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
             activeOpacity={1}
             onPress={() => setLangModalVisible(false)}
           >
-            <View style={styles.modalCard}>
-              <Text style={styles.modalHeading}>Select Language</Text>
+            <View style={[styles.modalCard, { backgroundColor: modalBg, borderColor: modalBorder }]}>
+              <Text style={[styles.modalHeading, { color: textColor }]}>Select Language</Text>
               <ScrollView bounces={false}>
                 {LANGUAGES.map((lang) => {
                   const isSelected = selectedLang.code === lang.code;
@@ -422,7 +437,13 @@ export const OnboardingScreen: React.FC = () => {
                       }}
                       activeOpacity={0.7}
                     >
-                      <View style={[styles.langCodeBadge, isSelected && styles.langCodeBadgeSelected]}>
+                      <View
+                        style={[
+                          styles.langCodeBadge,
+                          { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F3F1EC' },
+                          isSelected && styles.langCodeBadgeSelected,
+                        ]}
+                      >
                         <Text
                           style={[
                             styles.langCodeBadgeText,
@@ -435,6 +456,7 @@ export const OnboardingScreen: React.FC = () => {
                       <Text
                         style={[
                           styles.langOptionText,
+                          { color: isDark ? '#CCCCCC' : textColor },
                           isSelected && styles.langOptionTextSelected,
                         ]}
                       >
@@ -460,11 +482,19 @@ export const OnboardingScreen: React.FC = () => {
           animationType="fade"
           onRequestClose={() => setActiveGuideItem(null)}
         >
-          <View style={styles.modalOverlay}>
-            <View style={styles.guideCard}>
-              <View style={styles.guidePhoneMockup}>
+          <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+            <View style={[styles.guideCard, { backgroundColor: modalBg, borderColor: modalBorder }]}>
+              <View
+                style={[
+                  styles.guidePhoneMockup,
+                  {
+                    backgroundColor: isDark ? '#1E1E1E' : '#FAF8F5',
+                    borderColor: isDark ? '#2A2A2A' : '#E8E5DF',
+                  },
+                ]}
+              >
                 <View style={styles.mockupHeader}>
-                  <Text style={styles.mockupTitle}>{activeGuideItem?.guideHeader}</Text>
+                  <Text style={[styles.mockupTitle, { color: textColor }]}>{activeGuideItem?.guideHeader}</Text>
                 </View>
 
                 <View style={styles.mockupAppSection}>
@@ -473,11 +503,19 @@ export const OnboardingScreen: React.FC = () => {
                     style={{ width: 28, height: 28 }}
                     resizeMode="contain"
                   />
-                  <Text style={styles.mockupAppName}>BRAINUSE</Text>
+                  <Text style={[styles.mockupAppName, { color: textColor }]}>BRAINUSE</Text>
                 </View>
 
-                <View style={styles.mockupToggleRow}>
-                  <Text style={styles.mockupToggleTitle}>
+                <View
+                  style={[
+                    styles.mockupToggleRow,
+                    {
+                      backgroundColor: isDark ? '#141414' : '#FFFFFF',
+                      borderColor: isDark ? '#262626' : '#E8E5DF',
+                    },
+                  ]}
+                >
+                  <Text style={[styles.mockupToggleTitle, { color: textColor }]}>
                     {activeGuideItem?.guideToggleTitle}
                   </Text>
                   <View style={styles.mockupToggleActive}>
@@ -485,7 +523,7 @@ export const OnboardingScreen: React.FC = () => {
                   </View>
                 </View>
 
-                <Text style={styles.mockupToggleDesc}>
+                <Text style={[styles.mockupToggleDesc, { color: subTextColor }]}>
                   {activeGuideItem?.guideToggleDesc}
                 </Text>
               </View>
@@ -497,7 +535,7 @@ export const OnboardingScreen: React.FC = () => {
                     <View style={styles.stepNumBadge}>
                       <Text style={styles.stepNumText}>{st.num}</Text>
                     </View>
-                    <Text style={styles.instructionText}>{st.text}</Text>
+                    <Text style={[styles.instructionText, { color: isDark ? '#CCCCCC' : textColor }]}>{st.text}</Text>
                   </View>
                 ))}
               </View>
@@ -521,25 +559,25 @@ export const OnboardingScreen: React.FC = () => {
           onRequestClose={() => setWhyModalVisible(false)}
         >
           <TouchableOpacity
-            style={styles.modalOverlay}
+            style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
             activeOpacity={1}
             onPress={() => setWhyModalVisible(false)}
           >
-            <View style={styles.whyCard}>
-              <Text style={styles.whyHeading}>Why we need these permissions</Text>
+            <View style={[styles.whyCard, { backgroundColor: modalBg, borderColor: modalBorder }]}>
+              <Text style={[styles.whyHeading, { color: textColor }]}>Why we need these permissions</Text>
               <ScrollView style={{ maxHeight: 340 }}>
                 {PERMISSIONS.map((p) => (
                   <View key={p.id} style={styles.whyBox}>
                     <Text style={styles.whyBoxTitle}>{p.title}</Text>
-                    <Text style={styles.whyBoxDesc}>{p.whyExplanation}</Text>
+                    <Text style={[styles.whyBoxDesc, { color: subTextColor }]}>{p.whyExplanation}</Text>
                   </View>
                 ))}
               </ScrollView>
               <TouchableOpacity
-                style={styles.whyCloseBtn}
+                style={[styles.whyCloseBtn, { backgroundColor: isDark ? '#222222' : '#F3F1EC' }]}
                 onPress={() => setWhyModalVisible(false)}
               >
-                <Text style={styles.whyCloseText}>Got It</Text>
+                <Text style={[styles.whyCloseText, { color: textColor }]}>Got It</Text>
               </TouchableOpacity>
             </View>
           </TouchableOpacity>
@@ -666,7 +704,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginBottom: 12,
   },
   cardIconBox: {
     width: 40,
@@ -685,19 +722,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: '#FFFFFF',
-  },
-  cardBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: 52,
-  },
-  cardSubtitle: {
-    fontSize: 13,
-    color: '#8E8E93',
-    flex: 1,
-    paddingRight: 12,
-    lineHeight: 18,
   },
   allowBtn: {
     backgroundColor: '#FA8572',
@@ -727,6 +751,12 @@ const styles = StyleSheet.create({
     color: '#4ADE80',
     fontSize: 13,
     fontWeight: '700',
+  },
+
+  // ── Bottom Section ──
+  bottomSection: {
+    marginTop: 'auto',
+    paddingTop: 24,
   },
 
   // ── Why Pill ──

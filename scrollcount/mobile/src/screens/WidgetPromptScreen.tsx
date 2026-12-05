@@ -20,6 +20,7 @@ import type { RootStackParamList } from '../types';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Icon } from '../components/Icon';
+import { useTheme } from '../theme/theme';
 
 const { width } = Dimensions.get('window');
 
@@ -84,9 +85,22 @@ const LANGUAGES = [
 export const WidgetPromptScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { settings } = useSettingsStore();
+  const { isDark, colors } = useTheme();
   const [isAdding, setIsAdding] = useState(false);
   const [selectedLang, setSelectedLang] = useState(LANGUAGES[0]);
   const [langModalVisible, setLangModalVisible] = useState(false);
+
+  const bgColor = colors.bgSolid;
+  const textColor = colors.textPrimary;
+  const subTextColor = colors.textSecondary;
+  const pillBg = isDark ? '#161616' : '#FFFFFF';
+  const pillBorder = isDark ? '#2A2A2A' : '#E8E5DF';
+  const modalBg = isDark ? '#161616' : '#FFFFFF';
+  const modalBorder = isDark ? 'rgba(255, 255, 255, 0.12)' : '#F0ECE4';
+  const phoneFrameBg = isDark ? '#121212' : '#F4F1EA';
+  const phoneFrameBorder = isDark ? '#262626' : '#DDD8CE';
+  const placeholderBg = isDark ? '#1E1E1E' : '#E8E4DC';
+  const placeholderBorder = isDark ? '#262626' : '#DDD8CE';
 
   const handleNext = () => {
     navigation.replace('MainTabs');
@@ -126,13 +140,13 @@ export const WidgetPromptScreen: React.FC = () => {
   const frameWidth = Math.min(width * 0.76, 290);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: bgColor }]}>
       <StatusBar
-        barStyle="light-content"
-        backgroundColor="#000000"
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={bgColor}
         translucent={Platform.OS === 'android'}
       />
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: bgColor }]}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
@@ -146,17 +160,17 @@ export const WidgetPromptScreen: React.FC = () => {
                 style={styles.brandLogo}
                 resizeMode="contain"
               />
-              <Text style={styles.brandTitle}>BRAINUSE</Text>
+              <Text style={[styles.brandTitle, { color: textColor }]}>BRAINUSE</Text>
             </View>
 
             <TouchableOpacity
-              style={styles.langPill}
+              style={[styles.langPill, { backgroundColor: pillBg, borderColor: pillBorder }]}
               onPress={() => setLangModalVisible(true)}
               activeOpacity={0.75}
             >
-              <GlobeIcon size={14} color="#FFFFFF" />
-              <Text style={styles.langPillText}>{selectedLang.code}</Text>
-              <ChevronDownIcon size={10} color="#B0B0B0" />
+              <GlobeIcon size={14} color={textColor} />
+              <Text style={[styles.langPillText, { color: textColor }]}>{selectedLang.code}</Text>
+              <ChevronDownIcon size={10} color={isDark ? '#B0B0B0' : subTextColor} />
             </TouchableOpacity>
           </View>
 
@@ -165,30 +179,58 @@ export const WidgetPromptScreen: React.FC = () => {
 
           {/* ── Dual-Tone Title ── */}
           <View style={styles.titleRow}>
-            <Text style={styles.titleWhite}>Add a </Text>
+            <Text style={[styles.titleWhite, { color: textColor }]}>Add a </Text>
             <Text style={styles.titleAccent}>widget</Text>
           </View>
 
           {/* ── Subtitle ── */}
-          <Text style={styles.subtitle}>
+          <Text style={[styles.subtitle, { color: subTextColor }]}>
             Keep your reel count in sight and your streak going, right from your home screen.
           </Text>
 
           {/* ── Home Screen Phone Frame Mockup ── */}
-          <View style={[styles.phoneFrame, { width: frameWidth }]}>
+          <View
+            style={[
+              styles.phoneFrame,
+              {
+                width: frameWidth,
+                backgroundColor: phoneFrameBg,
+                borderColor: phoneFrameBorder,
+                shadowOpacity: isDark ? 0.6 : 0.12,
+              },
+            ]}
+          >
             {/* Top Speaker Bar */}
-            <View style={styles.phoneSpeakerBar} />
+            <View
+              style={[
+                styles.phoneSpeakerBar,
+                { backgroundColor: isDark ? '#262626' : '#D8D3CA' },
+              ]}
+            />
 
             {/* Widget Grid Layout */}
             <View style={styles.gridContainer}>
               <View style={styles.topRow}>
                 {/* 2x2 BRAINUSE Widget Card */}
-                <View style={styles.widgetCard}>
+                <View
+                  style={[
+                    styles.widgetCard,
+                    {
+                      backgroundColor: isDark ? '#1A1A1A' : '#FFFFFF',
+                      borderColor: isDark ? '#2E2E2E' : '#E8E5DF',
+                    },
+                  ]}
+                >
                   {/* Top Row: Circular Counter & Sparkles */}
                   <View style={styles.widgetTopRow}>
-                    <View style={styles.counterCircle}>
-                      <Text style={styles.counterNumber}>37</Text>
-                      <Text style={styles.counterLabel}>
+                    <View
+                      style={[
+                        styles.counterCircle,
+                        { backgroundColor: isDark ? '#121212' : '#FAF8F5' },
+                      ]}
+                    >
+                      <Text style={[styles.counterNumber, { color: textColor }]}>37</Text>
+                      <Text style={[styles.counterLabel, { color: subTextColor }]}>
                         of {dailyGoal} reels{'\n'}today
                       </Text>
                     </View>
@@ -202,7 +244,7 @@ export const WidgetPromptScreen: React.FC = () => {
                   {/* Bottom Row: Streak & Brain Mascot */}
                   <View style={styles.widgetBottomRow}>
                     <View style={styles.streakInfo}>
-                      <Text style={styles.streakTitle}>Keep the{'\n'}streak!</Text>
+                      <Text style={[styles.streakTitle, { color: textColor }]}>Keep the{'\n'}streak!</Text>
                       <View style={styles.streakBadgeRow}>
                         <Icon name="flame" size={14} color="#FA8572" style={{ marginRight: 4 }} />
                         <Text style={styles.streakDays}>3 days</Text>
@@ -219,23 +261,53 @@ export const WidgetPromptScreen: React.FC = () => {
 
                 {/* Right Column: Placeholder App Icons */}
                 <View style={styles.rightAppsCol}>
-                  <View style={styles.appPlaceholder} />
-                  <View style={styles.appPlaceholder} />
+                  <View
+                    style={[
+                      styles.appPlaceholder,
+                      { backgroundColor: placeholderBg, borderColor: placeholderBorder },
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.appPlaceholder,
+                      { backgroundColor: placeholderBg, borderColor: placeholderBorder },
+                    ]}
+                  />
                 </View>
               </View>
 
               {/* Bottom Row: 4 Placeholder App Icons (Dock) */}
               <View style={styles.bottomAppsRow}>
-                <View style={styles.dockAppPlaceholder} />
-                <View style={styles.dockAppPlaceholder} />
-                <View style={styles.dockAppPlaceholder} />
-                <View style={styles.dockAppPlaceholder} />
+                <View
+                  style={[
+                    styles.dockAppPlaceholder,
+                    { backgroundColor: placeholderBg, borderColor: placeholderBorder },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.dockAppPlaceholder,
+                    { backgroundColor: placeholderBg, borderColor: placeholderBorder },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.dockAppPlaceholder,
+                    { backgroundColor: placeholderBg, borderColor: placeholderBorder },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.dockAppPlaceholder,
+                    { backgroundColor: placeholderBg, borderColor: placeholderBorder },
+                  ]}
+                />
               </View>
             </View>
           </View>
 
           {/* ── Tagline below Mockup ── */}
-          <Text style={styles.tagline}>A little reminder. A more mindful day.</Text>
+          <Text style={[styles.tagline, { color: subTextColor }]}>A little reminder. A more mindful day.</Text>
 
           {/* ── Bottom Action Button ── */}
           <View style={styles.bottomSection}>
@@ -256,11 +328,11 @@ export const WidgetPromptScreen: React.FC = () => {
               activeOpacity={0.7}
               hitSlop={{ top: 10, bottom: 10, left: 20, right: 20 }}
             >
-              <Text style={styles.skipBtnText}>Skip for now</Text>
+              <Text style={[styles.skipBtnText, { color: subTextColor }]}>Skip for now</Text>
             </TouchableOpacity>
 
             {/* ── Footer Tagline ── */}
-            <Text style={styles.footerTagline}>Your time. Your intention.</Text>
+            <Text style={[styles.footerTagline, { color: colors.textMuted }]}>Your time. Your intention.</Text>
           </View>
         </ScrollView>
 
@@ -272,12 +344,12 @@ export const WidgetPromptScreen: React.FC = () => {
           onRequestClose={() => setLangModalVisible(false)}
         >
           <TouchableOpacity
-            style={styles.modalOverlay}
+            style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
             activeOpacity={1}
             onPress={() => setLangModalVisible(false)}
           >
-            <View style={styles.modalCard}>
-              <Text style={styles.modalHeading}>Select Language</Text>
+            <View style={[styles.modalCard, { backgroundColor: modalBg, borderColor: modalBorder }]}>
+              <Text style={[styles.modalHeading, { color: textColor }]}>Select Language</Text>
               <ScrollView bounces={false}>
                 {LANGUAGES.map((lang) => {
                   const isSelected = selectedLang.code === lang.code;
@@ -291,7 +363,13 @@ export const WidgetPromptScreen: React.FC = () => {
                       }}
                       activeOpacity={0.7}
                     >
-                      <View style={[styles.langCodeBadge, isSelected && styles.langCodeBadgeSelected]}>
+                      <View
+                        style={[
+                          styles.langCodeBadge,
+                          { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F3F1EC' },
+                          isSelected && styles.langCodeBadgeSelected,
+                        ]}
+                      >
                         <Text
                           style={[
                             styles.langCodeBadgeText,
@@ -304,6 +382,7 @@ export const WidgetPromptScreen: React.FC = () => {
                       <Text
                         style={[
                           styles.langOptionText,
+                          { color: isDark ? '#CCCCCC' : textColor },
                           isSelected && styles.langOptionTextSelected,
                         ]}
                       >
@@ -566,13 +645,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     alignSelf: 'center',
     marginTop: 14,
-    marginBottom: 20,
+    marginBottom: 8,
   },
 
   // ── Bottom Section ──
   bottomSection: {
     width: '100%',
-    marginTop: 6,
+    marginTop: 'auto',
+    paddingTop: 16,
   },
   addWidgetBtn: {
     backgroundColor: '#FA8572',

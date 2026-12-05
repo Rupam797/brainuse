@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, StyleProp, ViewStyle, TouchableOpacity, Image } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useTheme } from '../theme/theme';
 
 interface BrandHeaderProps {
   title?: string;
@@ -30,6 +31,7 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
   onPressLogo,
   style,
 }) => {
+  const { colors } = useTheme();
   return (
     <View style={[styles.headerContainer, style]}>
       <TouchableOpacity
@@ -43,7 +45,7 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
           style={styles.logoImage}
           resizeMode="contain"
         />
-        <Text style={styles.brandTitle}>{title}</Text>
+        <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>{title}</Text>
       </TouchableOpacity>
 
       {rightAction ? <View style={styles.rightGroup}>{rightAction}</View> : null}
