@@ -1,5 +1,7 @@
 package com.scrollcount.counter
 
+import android.content.res.Resources
+import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 
 /**
@@ -147,7 +149,9 @@ object ReelDetectionRules {
             "com.facebook.katana:id/warion_reel_viewer",
             "com.facebook.katana:id/fb_shorts_container",
             "com.facebook.katana:id/fb_shorts_viewer_view_pager",
-            "com.facebook.katana:id/reel_video_view"
+            "com.facebook.katana:id/reel_video_view",
+            "com.facebook.katana:id/reels_viewer",
+            "com.facebook.katana:id/reels_container"
         )
 
         val NON_REEL_FEED_IDS = listOf(
@@ -159,16 +163,284 @@ object ReelDetectionRules {
             "com.facebook.katana:id/comments_list"
         )
 
+        private val COMMENT_SHEET_KEYWORDS = listOf(
+            "write a comment",
+            "add a comment",
+            "most relevant",
+            "all comments"
+        )
+
+        private val HOME_FEED_KEYWORDS = listOf(
+            "what's on your mind",
+            "create story",
+            "add to story"
+        )
+
+        private val REEL_ONLY_KEYWORDS = listOf(
+            "remix this reel",
+            "create reel",
+            "create a reel",
+            "save reel",
+            "original audio",
+            "double tap to like"
+        )
+
+        private fun isVisibleOnScreen(node: AccessibilityNodeInfo): Boolean {
+            if (!node.isVisibleToUser) return false
+            val rect = Rect()
+            node.getBoundsInScreen(rect)
+            val dm = Resources.getSystem().displayMetrics
+            return rect.width() > 4 &&
+                rect.height() > 4 &&
+                rect.right > 0 &&
+                rect.bottom > 0 &&
+                rect.left < dm.widthPixels &&
+                rect.top < dm.heightPixels
+        }
+
+        private fun isFullScreenPagerNode(node: AccessibilityNodeInfo): Boolean {
+            val rect = Rect()
+            node.getBoundsInScreen(rect)
+            val dm = Resources.getSystem().displayMetrics
+            return rect.width() >= (dm.widthPixels * 0.85f) &&
+                rect.height() >= (dm.heightPixels * 0.68f)
+        }
+
+        private fun isVerticalPagerClass(className: String): Boolean {
+            return className.contains("ViewPager2")
+        }
+
+        /**
+         * Returns true if the scrolling source node itself is a Facebook Reels viewer
+         * or a full-screen ViewPager2 (or its internal RecyclerViewImpl child).
+         */
+        fun isReelPagerOrChild(node: AccessibilityNodeInfo?): Boolean {
+            if (node == null) return false
+            val sClass = node.className?.toString() ?: ""
+            val sId = node.viewIdResourceName?.lowercase() ?: ""
+
+            if (sId.contains("warion") || sId.contains("fb_shorts") ||
+                sId.contains("reel_video_view") || sId.contains("reels_viewer") ||
+                sId.contains("reels_container")
+            ) {
+                return true
+            }
+
+            if (isVerticalPagerClass(sClass) && isFullScreenPagerNode(node)) {
+                return true
+            }
+
+            try {
+                var parent = node.parent
+                var depth = 0
+                while (parent != null && depth < 3) {
+                    val pClass = parent.className?.toString() ?: ""
+                    val pId = parent.viewIdResourceName?.lowercase() ?: ""
+                    if (pId.contains("warion") || pId.contains("fb_shorts") ||
+                        pId.contains("reels_viewer") || pId.contains("reels_container") ||
+                        (isVerticalPagerClass(pClass) && isFullScreenPagerNode(parent))
+                    ) {
+                        parent.recycle()
+                        return true
+                    }
+                    val prev = parent
+                    parent = parent.parent
+                    prev.recycle()
+                    depth++
+                }
+                parent?.recycle()
+            } catch (_: Exception) {}
+
+            return false
+        }
+
+        /**
+         * Returns true if a Comments drawer/sheet is visibly open over Facebook Reels.
+         */
+        fun isCommentsOpen(rootNode: AccessibilityNodeInfo?): Boolean {
+            if (rootNode == null) return false
+
+            try {
+                val commentNodes = rootNode.findAccessibilityNodeInfosByViewId("com.facebook.katana:id/comments_list")
+                if (!commentNodes.isNullOrEmpty()) {
+                    var visible = false
+                    for (n in commentNodes) {
+                        if (isVisibleOnScreen(n)) visible = true
+                        n.recycle()
+                    }
+                    if (visible) return true
+                }
+            } catch (_: Exception) {}
+
+            val queue = ArrayDeque<AccessibilityNodeInfo>()
+            queue.add(rootNode)
+            var visited = 0
+            val maxNodes = 90
+            try {
+                while (queue.isNotEmpty() && visited < maxNodes) {
+                    val current = queue.removeFirst()
+                    visited++
+                    val shouldRecycle = current !== rootNode
+
+                    if (isVisibleOnScreen(current)) {
+                        val txt = current.text?.toString()?.lowercase() ?: ""
+                        val desc = current.contentDescription?.toString()?.lowercase() ?: ""
+                        for (kw in COMMENT_SHEET_KEYWORDS) {
+                            if (txt.contains(kw) || desc.contains(kw)) {
+                                if (shouldRecycle) current.recycle()
+                                return true
+                            }
+                        }
+                    }
+
+                    for (i in 0 until current.childCount) {
+                        val child = current.getChild(i) ?: continue
+                        queue.add(child)
+                    }
+                    if (shouldRecycle) current.recycle()
+                }
+            } finally {
+                while (queue.isNotEmpty()) {
+                    val rem = queue.removeFirst()
+                    if (rem !== rootNode) rem.recycle()
+                }
+            }
+            return false
+        }
+
         fun isNonReelScreen(rootNode: AccessibilityNodeInfo?): Boolean {
             if (rootNode == null) return false
+            if (isCommentsOpen(rootNode)) return true
+
             for (id in NON_REEL_FEED_IDS) {
                 try {
                     val nodes = rootNode.findAccessibilityNodeInfosByViewId(id)
                     if (!nodes.isNullOrEmpty()) {
-                        nodes.forEach { it.recycle() }
-                        return true
+                        var visibleMatch = false
+                        for (n in nodes) {
+                            if (isVisibleOnScreen(n)) {
+                                visibleMatch = true
+                            }
+                            n.recycle()
+                        }
+                        if (visibleMatch) return true
                     }
                 } catch (_: Exception) {}
+            }
+
+            val queue = ArrayDeque<AccessibilityNodeInfo>()
+            queue.add(rootNode)
+            var visited = 0
+            val maxNodes = 80
+            try {
+                while (queue.isNotEmpty() && visited < maxNodes) {
+                    val current = queue.removeFirst()
+                    visited++
+                    val shouldRecycle = current !== rootNode
+
+                    if (isVisibleOnScreen(current)) {
+                        val txt = current.text?.toString()?.lowercase() ?: ""
+                        val desc = current.contentDescription?.toString()?.lowercase() ?: ""
+                        for (kw in HOME_FEED_KEYWORDS) {
+                            if (txt.contains(kw) || desc.contains(kw)) {
+                                if (shouldRecycle) current.recycle()
+                                return true
+                            }
+                        }
+                    }
+
+                    for (i in 0 until current.childCount) {
+                        val child = current.getChild(i) ?: continue
+                        queue.add(child)
+                    }
+                    if (shouldRecycle) current.recycle()
+                }
+            } finally {
+                while (queue.isNotEmpty()) {
+                    val rem = queue.removeFirst()
+                    if (rem !== rootNode) rem.recycle()
+                }
+            }
+            return false
+        }
+
+        /**
+         * Scans up to 140 visible nodes in Facebook's Litho hierarchy for strict Reels
+         * indicators: Reels View IDs, Reels-only labels, or right-edge vertically
+         * stacked Like/Comment/Share buttons.
+         */
+        private fun scanVisibleReelsSignals(rootNode: AccessibilityNodeInfo): Boolean {
+            val dm = Resources.getSystem().displayMetrics
+            val rightEdgeThreshold = (dm.widthPixels * 0.65f).toInt()
+            var hasRightLike = false
+            var hasRightCommentOrShare = false
+            var likeY = -1
+            var otherY = -1
+
+            val queue = ArrayDeque<AccessibilityNodeInfo>()
+            queue.add(rootNode)
+            var visited = 0
+            val maxNodes = 140
+
+            try {
+                while (queue.isNotEmpty() && visited < maxNodes) {
+                    val current = queue.removeFirst()
+                    visited++
+                    val shouldRecycle = current !== rootNode
+
+                    val viewId = current.viewIdResourceName?.lowercase() ?: ""
+
+                    if (viewId.contains("warion_reel_viewer") ||
+                        viewId.contains("fb_shorts") ||
+                        viewId.contains("reel_video_view") ||
+                        viewId.contains("reels_viewer") ||
+                        viewId.contains("reels_container")
+                    ) {
+                        if (shouldRecycle) current.recycle()
+                        return true
+                    }
+
+                    if (isVisibleOnScreen(current)) {
+                        val desc = current.contentDescription?.toString()?.lowercase() ?: ""
+                        val txt = current.text?.toString()?.lowercase() ?: ""
+                        for (kw in REEL_ONLY_KEYWORDS) {
+                            if (desc.contains(kw) || txt.contains(kw)) {
+                                if (shouldRecycle) current.recycle()
+                                return true
+                            }
+                        }
+
+                        // Detect vertically stacked action buttons along the right edge
+                        val rect = Rect()
+                        current.getBoundsInScreen(rect)
+                        if (rect.left >= rightEdgeThreshold && rect.width() < dm.widthPixels * 0.35f) {
+                            if (desc == "like" || txt == "like" || desc.startsWith("like ")) {
+                                hasRightLike = true
+                                likeY = rect.centerY()
+                            } else if (desc == "comment" || txt == "comment" || desc.startsWith("comment") ||
+                                desc == "share" || txt == "share" || desc.startsWith("share")
+                            ) {
+                                hasRightCommentOrShare = true
+                                otherY = rect.centerY()
+                            }
+                            if (hasRightLike && hasRightCommentOrShare && kotlin.math.abs(likeY - otherY) > 40) {
+                                if (shouldRecycle) current.recycle()
+                                return true
+                            }
+                        }
+                    }
+
+                    for (i in 0 until current.childCount) {
+                        val child = current.getChild(i) ?: continue
+                        queue.add(child)
+                    }
+                    if (shouldRecycle) current.recycle()
+                }
+            } finally {
+                while (queue.isNotEmpty()) {
+                    val rem = queue.removeFirst()
+                    if (rem !== rootNode) rem.recycle()
+                }
             }
             return false
         }
@@ -176,11 +448,12 @@ object ReelDetectionRules {
         fun isReelScreen(rootNode: AccessibilityNodeInfo?, sourceNode: AccessibilityNodeInfo? = null): Boolean {
             if (rootNode == null && sourceNode == null) return false
 
-            if (rootNode != null && isNonReelScreen(rootNode)) {
+            // Comments drawer always disqualifies
+            if (rootNode != null && isCommentsOpen(rootNode)) {
                 return false
             }
 
-            if (sourceNode != null && isReelNode(sourceNode, "facebook")) {
+            if (sourceNode != null && (isReelNode(sourceNode, "facebook") || isReelPagerOrChild(sourceNode))) {
                 return true
             }
 
@@ -196,7 +469,12 @@ object ReelDetectionRules {
                 } catch (_: Exception) {}
             }
 
-            return scanNodeHierarchy(rootNode, "facebook")
+            // Positive Reels-only UI check takes precedence over covered Home Feed fragments
+            if (scanVisibleReelsSignals(rootNode)) {
+                return true
+            }
+
+            return false
         }
     }
 
@@ -316,12 +594,14 @@ object ReelDetectionRules {
             }
             "facebook" -> {
                 if (viewId.contains("warion_reel_viewer") ||
-                    viewId.contains("fb_shorts_container") ||
-                    viewId.contains("fb_shorts_viewer_view_pager") ||
-                    viewId.contains("reel_video_view")) {
+                    viewId.contains("fb_shorts") ||
+                    viewId.contains("reel_video_view") ||
+                    viewId.contains("reels_viewer") ||
+                    viewId.contains("reels_container")
+                ) {
                     return true
                 }
-                if (desc.contains("remix this reel")) {
+                if (desc.contains("remix this reel") || desc.contains("create reel") || desc.contains("save reel")) {
                     return true
                 }
             }
@@ -417,11 +697,11 @@ object ReelDetectionRules {
                     }
                 }
                 "facebook" -> {
-                    if (sId.contains("warion_reel_viewer") ||
-                        sId.contains("fb_shorts_viewer_view_pager") ||
-                        sId.contains("fb_shorts_container") ||
-                        sId.contains("reel_video_view")) {
-                        return true
+                    if (Facebook.isReelPagerOrChild(sourceNode)) {
+                        if (rootNode == null || !Facebook.isCommentsOpen(rootNode)) {
+                            return true
+                        }
+                        return false
                     }
                 }
                 "youtube" -> {
