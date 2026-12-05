@@ -16,4 +16,9 @@ export const authApi = {
     const res = await client.post('/auth/refresh', { refreshToken });
     return res.data;
   },
+
+  loginWithGoogle: async (idToken: string): Promise<AuthResponse> => {
+    const res = await client.post('/auth/google', { idToken });
+    return res.data;
+  },
 };

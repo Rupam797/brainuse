@@ -75,8 +75,8 @@ const TabIcon = ({
     }
   }, [badgePulse, hasBadge]);
 
-  const activeColor = isDark ? '#FFB45F' : themeColors.primary;
-  const inactiveColor = isDark ? 'rgba(255, 255, 255, 0.45)' : 'rgba(30, 20, 40, 0.42)';
+  const activeColor = '#FA8572';
+  const inactiveColor = '#777777';
 
   return (
     <Animated.View
@@ -155,16 +155,7 @@ const MainTabsNavigator = () => {
         component={DashboardScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon label="You" focused={focused} icon="brain" />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Share"
-        component={ShareScreen}
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabIcon label="Battle" focused={focused} icon="swords" hasBadge />
+            <TabIcon label="Home" focused={focused} icon="home" />
           ),
         }}
       />
@@ -173,7 +164,16 @@ const MainTabsNavigator = () => {
         component={AnalyticsScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <TabIcon label="Progress" focused={focused} icon="chart" />
+            <TabIcon label="Insights" focused={focused} icon="insightsChart" />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Share"
+        component={ShareScreen}
+        options={{
+          tabBarIcon: ({ focused }) => (
+            <TabIcon label="Battle" focused={focused} icon="swords" />
           ),
         }}
       />
@@ -181,7 +181,9 @@ const MainTabsNavigator = () => {
         name="Settings"
         component={SettingsScreen}
         options={{
-          tabBarButton: () => null, // Hidden from tab bar but accessible programmatically
+          tabBarIcon: ({ focused }) => (
+            <TabIcon label="Settings" focused={focused} icon="settingsGear" />
+          ),
         }}
       />
     </Tab.Navigator>

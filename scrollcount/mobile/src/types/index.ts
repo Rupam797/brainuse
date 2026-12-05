@@ -50,6 +50,7 @@ export interface AuthResponse {
   refreshToken: string;
   name: string;
   email: string;
+  picture?: string | null;
 }
 
 export interface LoginForm {

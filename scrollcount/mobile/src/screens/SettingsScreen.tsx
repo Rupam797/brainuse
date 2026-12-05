@@ -9,6 +9,7 @@ import {
   TextInput,
   SafeAreaView,
   Alert,
+  Image,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -121,9 +122,17 @@ export const SettingsScreen: React.FC = () => {
           {/* User Card */}
           {isAuthenticated && user && (
             <View style={[styles.userCard, { backgroundColor: colors.card, borderColor: colors.borderCard }]}>
-              <View style={styles.userAvatar}>
-                <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>
-              </View>
+              {user.picture ? (
+                <Image
+                  source={{ uri: user.picture }}
+                  style={styles.userAvatarImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={styles.userAvatar}>
+                  <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>
+                </View>
+              )}
               <View style={styles.userInfo}>
                 <Text style={[styles.userName, { color: colors.textPrimary }]}>{user.name}</Text>
                 <Text style={[styles.userEmail, { color: colors.textSecondary }]}>{user.email}</Text>
@@ -303,6 +312,42 @@ export const SettingsScreen: React.FC = () => {
                   <Text style={styles.saveGoalBtnText}>Set</Text>
                 </TouchableOpacity>
               </View>
+            </View>
+
+            {/* Quick Presets */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider }}>
+              {[25, 50, 75, 100, 150, 200, 300].map((val) => {
+                const isSelected = settings.dailyLimitGoal === val;
+                return (
+                  <TouchableOpacity
+                    key={val}
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      borderRadius: 14,
+                      backgroundColor: isSelected ? colors.c1 : colors.inputBg,
+                      borderWidth: 1,
+                      borderColor: isSelected ? colors.c1 : colors.inputBorder,
+                    }}
+                    onPress={() => {
+                      setGoalInput(val.toString());
+                      setDailyLimit(val);
+                      Alert.alert('Saved', `Daily limit set to ${val} reels.`);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={{
+                        color: isSelected ? '#FFFFFF' : colors.textPrimary,
+                        fontSize: 12,
+                        fontWeight: isSelected ? '700' : '500',
+                      }}
+                    >
+                      {val}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
 
@@ -503,6 +548,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: spacing.md,
+  },
+  userAvatarImage: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    marginRight: spacing.md,
+    backgroundColor: '#1E1E1E',
   },
   avatarText: {
     color: '#FFFFFF',

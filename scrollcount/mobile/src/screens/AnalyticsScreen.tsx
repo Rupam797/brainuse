@@ -8,34 +8,89 @@ import {
   SafeAreaView,
   ActivityIndicator,
   Dimensions,
+  Platform,
+  StatusBar,
 } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useStatsStore } from '../store/useStatsStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { ChartCard } from '../components/ChartCard';
 import { AppBackground } from '../components/AppBackground';
 import { Icon } from '../components/Icon';
-import { colors as staticColors, useTheme, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
-import { formatDuration, formatDateShort, daysAgo, getTodayStr, getLocalDateStr } from '../utils/format';
+import { formatDuration, daysAgo, getTodayStr } from '../utils/format';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-// ── Helpers ─────────────────────────────────────────────────────────
-const formatTimeCompact = (sec: number): string => {
-  if (!sec || sec <= 0) return '0m';
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
-  if (m > 0) return `${m}m`;
-  return `${s}s`;
-};
+// ── SVG Icons ────────────────────────────────────────────────────────
+const ChevronDownSvg: React.FC<{ size?: number; color?: string }> = ({
+  size = 12,
+  color = '#8E8E93',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M6 9l6 6 6-6"
+      stroke={color}
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const BackArrowSvg: React.FC<{ size?: number; color?: string }> = ({
+  size = 22,
+  color = '#FFFFFF',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M19 12H5M12 19l-7-7 7-7"
+      stroke={color}
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const ChartBarsSvg: React.FC<{ size?: number; color?: string }> = ({
+  size = 18,
+  color = '#FA8572',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M4 20h16" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    <Path d="M7 16v-4M12 16V8M17 16v-7" stroke={color} strokeWidth={2.5} strokeLinecap="round" />
+  </Svg>
+);
+
+const ClockSvg: React.FC<{ size?: number; color?: string }> = ({
+  size = 18,
+  color = '#FA8572',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
+    <Path d="M12 7v5l3 3" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
+const FlameSvg: React.FC<{ size?: number; color?: string }> = ({
+  size = 18,
+  color = '#FA8572',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M8.5 14.5A3.5 3.5 0 0 0 12 18a3.5 3.5 0 0 0 3.5-3.5C15.5 11 12 8 12 8s-3.5 3-3.5 6.5z"
+      stroke={color}
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
 type RangeOption = 'day' | 'week' | 'month';
+type SortMetric = 'reels' | 'time';
 
-export const AnalyticsScreen: React.FC = () => {
-  const { colors, isDark } = useTheme();
+export const AnalyticsScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const {
     todayStats,
     streaks,
@@ -48,12 +103,14 @@ export const AnalyticsScreen: React.FC = () => {
     isLoading,
   } = useStatsStore();
   const { settings } = useSettingsStore();
+
   const [selectedRange, setSelectedRange] = useState<RangeOption>('week');
+  const [sortMetric, setSortMetric] = useState<SortMetric>('reels');
 
   const dailyGoal = settings.dailyLimitGoal || 100;
   const todayDateStr = getTodayStr();
 
-  // Load stats whenever range changes, and listen for live scroll events
+  // Load stats on mount & range change
   useEffect(() => {
     fetchTodayStats();
     fetchStreaks();
@@ -64,7 +121,6 @@ export const AnalyticsScreen: React.FC = () => {
 
     const unsubscribe = ScrollCounterModule.onReelCountChanged((event) => {
       updateLiveReelCount(event.appName, event.reelCount, event.sessionSeconds);
-      // Refresh range stats as well
       fetchRangeStats(daysAgo(days - 1), todayDateStr);
     });
 
@@ -73,7 +129,7 @@ export const AnalyticsScreen: React.FC = () => {
     };
   }, [selectedRange]);
 
-  // ── Combine rangeStats with live todayStats ──────────────────────
+  // Combine rangeStats with live today stats
   const mergedStats = useMemo(() => {
     const list = [...rangeStats];
 
@@ -95,7 +151,6 @@ export const AnalyticsScreen: React.FC = () => {
         (s) => s.appName.toLowerCase().includes(app.name) && s.date === todayDateStr
       );
       if (idx !== -1) {
-        // Upgrade if live stats are higher
         if (app.reels > list[idx].reelsCount || app.seconds > list[idx].secondsSpent) {
           list[idx] = {
             ...list[idx],
@@ -117,7 +172,7 @@ export const AnalyticsScreen: React.FC = () => {
     return list;
   }, [rangeStats, todayStats, todayDateStr]);
 
-  // ── Per-App Aggregates ──────────────────────────────────────────
+  // Per-app aggregates
   let igReels = 0, igSeconds = 0;
   let ytReels = 0, ytSeconds = 0;
   let fbReels = 0, fbSeconds = 0;
@@ -142,881 +197,511 @@ export const AnalyticsScreen: React.FC = () => {
   const daysCount = selectedRange === 'day' ? 1 : selectedRange === 'week' ? 7 : 30;
   const avgReelsPerDay = Math.round(totalReelsInRange / daysCount);
 
-  // App breakdown sorted by reels count
-  const appBreakdown = [
+  // App breakdown sorted
+  const rawBreakdown = [
     {
+      id: 'instagram',
       name: 'Instagram',
       icon: 'instagramFavicon' as const,
-      color: colors.igPink,
-      bgTint: `${colors.igPink}14`,
       reels: igReels,
       seconds: igSeconds,
       percent: totalReelsInRange > 0 ? Math.round((igReels / totalReelsInRange) * 100) : (igSeconds > 0 ? 100 : 0),
     },
     {
+      id: 'youtube',
       name: 'YouTube',
       icon: 'youtubeFavicon' as const,
-      color: colors.ytRed,
-      bgTint: `${colors.ytRed}14`,
       reels: ytReels,
       seconds: ytSeconds,
       percent: totalReelsInRange > 0 ? Math.round((ytReels / totalReelsInRange) * 100) : 0,
     },
     {
+      id: 'facebook',
       name: 'Facebook',
       icon: 'facebookFavicon' as const,
-      color: colors.fbBlue,
-      bgTint: `${colors.fbBlue}14`,
       reels: fbReels,
       seconds: fbSeconds,
       percent: totalReelsInRange > 0 ? Math.round((fbReels / totalReelsInRange) * 100) : 0,
     },
-  ].sort((a, b) => b.reels - a.reels || b.seconds - a.seconds);
+  ];
 
-  const mostUsed = appBreakdown[0];
+  const appBreakdown = rawBreakdown
+    .sort((a, b) => (sortMetric === 'reels' ? b.reels - a.reels : b.seconds - a.seconds));
 
-  // ── Guaranteed Multi-Day Chart Data (Timeline) ──────────────────
-  const { barChartData, lineChartData } = useMemo(() => {
-    const numDays = selectedRange === 'day' ? 1 : selectedRange === 'week' ? 7 : 30;
-    const bars: Array<{ value: number; label: string; topLabelComponent?: () => React.ReactElement }> = [];
-    const lines: Array<{ value: number; label: string; dataPointText?: string }> = [];
-
-    if (selectedRange === 'day') {
-      // For single day, show per-app breakdown bars
-      appBreakdown.forEach((app) => {
-        bars.push({
-          value: app.reels,
-          label: app.name.slice(0, 4),
-          topLabelComponent: () => (
-            <Text style={{ color: colors.textSecondary, fontSize: 9 }}>{app.reels}</Text>
-          ),
-        });
-        lines.push({
-          value: Math.round(app.seconds / 60),
-          label: app.name.slice(0, 4),
-          dataPointText: `${Math.round(app.seconds / 60)}m`,
-        });
-      });
-    } else {
-      // For week or month, generate an entry for every calendar day
-      for (let i = numDays - 1; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const dateStr = getLocalDateStr(d);
-        const dayLabel = formatDateShort(dateStr);
-
-        const dayStats = mergedStats.filter((s) => s.date === dateStr);
-        const dayReels = dayStats.reduce((sum, s) => sum + s.reelsCount, 0);
-        const daySeconds = dayStats.reduce((sum, s) => sum + s.secondsSpent, 0);
-        const dayMinutes = Math.round(daySeconds / 60);
-
-        // For 30 days, thin out labels so it doesn't crowd
-        const showLabel = numDays <= 7 || i % 5 === 0 || i === 0;
-
-        bars.push({
-          value: dayReels,
-          label: showLabel ? dayLabel : '',
-          topLabelComponent: dayReels > 0 ? () => (
-            <Text style={{ color: colors.textSecondary, fontSize: 8 }}>{dayReels}</Text>
-          ) : undefined,
-        });
-
-        lines.push({
-          value: dayMinutes,
-          label: showLabel ? dayLabel : '',
-          dataPointText: dayMinutes > 0 ? `${dayMinutes}m` : undefined,
-        });
-      }
-    }
-
-    return { barChartData: bars, lineChartData: lines };
-  }, [selectedRange, mergedStats, appBreakdown, colors.textSecondary]);
-
-  // ── Circular Goal Ring ──────────────────────────────────────────
+  // Circular gauge calculations
   const rangeGoal = dailyGoal * daysCount;
-  const ringProgress = rangeGoal > 0 ? Math.min(totalReelsInRange / rangeGoal, 1) : 0;
-  const ringSize = 100;
-  const ringStroke = 7;
-  const ringRadius = (ringSize - ringStroke) / 2;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset = ringCircumference * (1 - ringProgress);
+  const goalPercent = rangeGoal > 0 ? Math.min(Math.round((totalReelsInRange / rangeGoal) * 100), 100) : 0;
 
-  const ringColor = ringProgress < 0.5
-    ? colors.success
-    : ringProgress < 0.8
-    ? colors.warning
-    : colors.c1;
+  // Arc Gauge Dimensions (240 degree circular arc)
+  const arcSize = 130;
+  const strokeWidth = 10;
+  const radius = (arcSize - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  // Arc length is ~75% of circle (270 degrees)
+  const arcLength = circumference * 0.75;
+  const progressOffset = arcLength * (1 - (goalPercent / 100));
 
-  const currentStreakDays = Math.max(streaks?.currentStreak || 1, 1);
-  const longestStreakDays = Math.max(streaks?.longestStreak || currentStreakDays, currentStreakDays);
-  const totalActiveDays = Math.max(streaks?.totalActiveDays || 1, 1);
+  const formatTotalTime = (sec: number): string => {
+    const m = Math.floor(sec / 60);
+    const h = Math.floor(m / 60);
+    const remM = m % 60;
+    if (h > 0) return `${h}h ${remM}m`;
+    return `${m}m`;
+  };
+
+  const streakDays = Math.max(streaks?.currentStreak || 1, 1);
 
   return (
-    <AppBackground>
-      <SafeAreaView style={s.safeArea}>
-        <ScrollView contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
-
-          {/* ── Header ───────────────────────────────────── */}
-          <View style={s.header}>
-            <Text style={[s.title, { color: colors.textPrimary }]}>Usage Analytics</Text>
-            <Text style={[s.subtitle, { color: colors.textSecondary }]}>
+    <View style={styles.root}>
+      <StatusBar barStyle="light-content" backgroundColor="#000000" translucent={Platform.OS === 'android'} />
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* ── Top Header ────────────────────────────────────── */}
+          <View style={styles.header}>
+            {navigation?.canGoBack?.() && (
+              <TouchableOpacity
+                style={styles.backBtn}
+                onPress={() => navigation.goBack()}
+                activeOpacity={0.7}
+              >
+                <BackArrowSvg size={22} color="#FFFFFF" />
+              </TouchableOpacity>
+            )}
+            <Text style={styles.pageTitle}>Usage Analytics</Text>
+            <Text style={styles.pageSubtitle}>
               Detailed view of your scrolling habits
             </Text>
           </View>
 
-          {/* ── Range Selector ────────────────────────────── */}
-          <View
-            style={[
-              s.rangeSelector,
-              {
-                backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#F5F3EF',
-                borderColor: isDark ? 'rgba(255,255,255,0.14)' : '#E8E5DF',
-              },
-            ]}
-          >
-            {(['day', 'week', 'month'] as RangeOption[]).map((r) => (
-              <TouchableOpacity
-                key={r}
-                style={[
-                  s.rangeTab,
-                  selectedRange === r && [
-                    s.rangeTabActive,
-                    { backgroundColor: isDark ? colors.c1 : '#FFFFFF' },
-                  ],
-                ]}
-                onPress={() => setSelectedRange(r)}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    s.rangeTabText,
-                    {
-                      color:
-                        selectedRange === r
-                          ? isDark ? '#FFFFFF' : colors.c1
-                          : colors.textSecondary,
-                    },
-                  ]}
+          {/* ── Range Selector Segment Control ────────────────── */}
+          <View style={styles.rangeSelector}>
+            {(
+              [
+                { key: 'day', label: 'Today' },
+                { key: 'week', label: 'Past 7 Days' },
+                { key: 'month', label: 'Past 30 Days' },
+              ] as const
+            ).map((item) => {
+              const active = selectedRange === item.key;
+              return (
+                <TouchableOpacity
+                  key={item.key}
+                  style={[styles.rangeTab, active && styles.rangeTabActive]}
+                  onPress={() => setSelectedRange(item.key)}
+                  activeOpacity={0.8}
                 >
-                  {r === 'day' ? 'Today' : r === 'week' ? 'Past 7 Days' : 'Past 30 Days'}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text style={[styles.rangeTabText, active && styles.rangeTabTextActive]}>
+                    {item.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
-          {isLoading && mergedStats.length === 0 ? (
-            <View style={s.loadingContainer}>
-              <ActivityIndicator size="large" color={colors.primary} />
+          {/* ── Overview Main Card ────────────────────────────── */}
+          <View style={styles.overviewCard}>
+            <View style={styles.overviewTopRow}>
+              {/* Circular Gauge */}
+              <View style={styles.gaugeContainer}>
+                <Svg width={arcSize} height={arcSize} style={styles.gaugeSvg}>
+                  {/* Background Track Arc */}
+                  <Circle
+                    cx={arcSize / 2}
+                    cy={arcSize / 2}
+                    r={radius}
+                    stroke="#1E1E1E"
+                    strokeWidth={strokeWidth}
+                    fill="none"
+                    strokeDasharray={`${arcLength} ${circumference}`}
+                    strokeLinecap="round"
+                    rotation="135"
+                    origin={`${arcSize / 2}, ${arcSize / 2}`}
+                  />
+                  {/* Progress Arc */}
+                  <Circle
+                    cx={arcSize / 2}
+                    cy={arcSize / 2}
+                    r={radius}
+                    stroke="#FA8572"
+                    strokeWidth={strokeWidth}
+                    fill="none"
+                    strokeDasharray={`${arcLength} ${circumference}`}
+                    strokeDashoffset={progressOffset}
+                    strokeLinecap="round"
+                    rotation="135"
+                    origin={`${arcSize / 2}, ${arcSize / 2}`}
+                  />
+                </Svg>
+                <View style={styles.gaugeCenterText}>
+                  <Text style={styles.gaugeNumber}>{totalReelsInRange}</Text>
+                  <Text style={styles.gaugeLabel}>reels</Text>
+                </View>
+              </View>
+
+              {/* Right Side Stats Column */}
+              <View style={styles.statsColumn}>
+                {/* Total time */}
+                <View style={styles.statRow}>
+                  <View style={styles.statIconSquare}>
+                    <ClockSvg size={16} color="#FA8572" />
+                  </View>
+                  <View style={styles.statTextWrap}>
+                    <Text style={styles.statValueText}>{formatTotalTime(totalSecondsInRange)}</Text>
+                    <Text style={styles.statLabelText}>total time</Text>
+                  </View>
+                </View>
+
+                {/* Reels/day avg */}
+                <View style={styles.statRow}>
+                  <View style={styles.statIconSquare}>
+                    <ChartBarsSvg size={16} color="#4ADE80" />
+                  </View>
+                  <View style={styles.statTextWrap}>
+                    <Text style={styles.statValueText}>{avgReelsPerDay}</Text>
+                    <Text style={styles.statLabelText}>reels/day avg</Text>
+                  </View>
+                </View>
+
+                {/* Active streak */}
+                <View style={styles.statRow}>
+                  <View style={styles.statIconSquare}>
+                    <FlameSvg size={16} color="#FA8572" />
+                  </View>
+                  <View style={styles.statTextWrap}>
+                    <Text style={styles.statValueText}>{streakDays}d</Text>
+                    <Text style={styles.statLabelText}>active streak</Text>
+                  </View>
+                </View>
+              </View>
             </View>
-          ) : (
-            <>
-              {/* ═══════════════════════════════════════════ */}
-              {/* SECTION 1: Summary Hero Card               */}
-              {/* ═══════════════════════════════════════════ */}
-              <View
-                style={[
-                  s.summaryCard,
-                  {
-                    backgroundColor: colors.card,
-                    borderColor: colors.borderCard,
-                  },
-                ]}
-              >
-                <View style={s.summaryRow}>
-                  {/* Circular Progress Ring */}
-                  <View style={s.ringWrapper}>
-                    <Svg width={ringSize} height={ringSize}>
-                      {/* Track */}
-                      <Circle
-                        cx={ringSize / 2}
-                        cy={ringSize / 2}
-                        r={ringRadius}
-                        stroke={isDark ? 'rgba(255,255,255,0.08)' : '#F0ECE4'}
-                        strokeWidth={ringStroke}
-                        fill="none"
-                      />
-                      {/* Fill */}
-                      <Circle
-                        cx={ringSize / 2}
-                        cy={ringSize / 2}
-                        r={ringRadius}
-                        stroke={ringColor}
-                        strokeWidth={ringStroke}
-                        fill="none"
-                        strokeDasharray={`${ringCircumference}`}
-                        strokeDashoffset={ringOffset}
-                        strokeLinecap="round"
-                        rotation="-90"
-                        origin={`${ringSize / 2}, ${ringSize / 2}`}
-                      />
-                    </Svg>
-                    {/* Inner Label */}
-                    <View style={s.ringInner}>
-                      <Text style={[s.ringNumber, { color: colors.textPrimary }]}>
-                        {totalReelsInRange}
-                      </Text>
-                      <Text style={[s.ringLabel, { color: colors.textSecondary }]}>reels</Text>
-                    </View>
-                  </View>
 
-                  {/* Quick Stats Column */}
-                  <View style={s.summaryStatsCol}>
-                    <View style={s.summaryStatRow}>
-                      <View
-                        style={[
-                          s.summaryStatIcon,
-                          { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FFF4EC' },
-                        ]}
-                      >
-                        <Icon name="clock" size={14} color={isDark ? '#FFD4B8' : colors.c2} />
-                      </View>
-                      <View style={s.summaryStatText}>
-                        <Text style={[s.summaryStatValue, { color: colors.textPrimary }]}>
-                          {formatDuration(totalSecondsInRange)}
-                        </Text>
-                        <Text style={[s.summaryStatLabel, { color: colors.textSecondary }]}>
-                          total time
-                        </Text>
-                      </View>
-                    </View>
+            {/* Bottom Goal Bar */}
+            <View style={styles.cardGoalRow}>
+              <Text style={styles.cardGoalText}>
+                {goalPercent}% of {selectedRange === 'day' ? 'daily' : selectedRange === 'week' ? 'weekly' : 'monthly'} limit ({rangeGoal} reels)
+              </Text>
+              <View style={styles.goalTrack}>
+                <View style={[styles.goalFill, { width: `${Math.min(goalPercent, 100)}%` }]} />
+              </View>
+            </View>
+          </View>
 
-                    <View style={s.summaryStatRow}>
-                      <View
-                        style={[
-                          s.summaryStatIcon,
-                          { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#EBF5ED' },
-                        ]}
-                      >
-                        <Icon name="chart" size={14} color={isDark ? '#A7F3D0' : colors.success} />
-                      </View>
-                      <View style={s.summaryStatText}>
-                        <Text style={[s.summaryStatValue, { color: colors.textPrimary }]}>
-                          {avgReelsPerDay}
-                        </Text>
-                        <Text style={[s.summaryStatLabel, { color: colors.textSecondary }]}>
-                          reels/day avg
-                        </Text>
-                      </View>
-                    </View>
+          {/* ── Section: App Breakdown ────────────────────────── */}
+          <View style={styles.sectionHeaderRow}>
+            <View style={styles.sectionHeaderLeft}>
+              <ChartBarsSvg size={18} color="#FA8572" />
+              <Text style={styles.sectionTitle}>App Breakdown</Text>
+            </View>
 
-                    <View style={s.summaryStatRow}>
-                      <View
-                        style={[
-                          s.summaryStatIcon,
-                          { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#FBEBE6' },
-                        ]}
-                      >
-                        <Icon name="flame" size={14} color={isDark ? '#FCA5A5' : colors.c1} />
-                      </View>
-                      <View style={s.summaryStatText}>
-                        <Text style={[s.summaryStatValue, { color: colors.textPrimary }]}>
-                          {currentStreakDays}d
-                        </Text>
-                        <Text style={[s.summaryStatLabel, { color: colors.textSecondary }]}>
-                          active streak
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
+            <TouchableOpacity
+              style={styles.sortPill}
+              onPress={() => setSortMetric(sortMetric === 'reels' ? 'time' : 'reels')}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.sortPillText}>
+                {sortMetric === 'reels' ? 'By reels' : 'By time'}
+              </Text>
+              <ChevronDownSvg size={10} color="#8E8E93" />
+            </TouchableOpacity>
+          </View>
+
+          {/* ── App Cards ─────────────────────────────────────── */}
+          {appBreakdown.map((app) => (
+            <View key={app.id} style={styles.appCard}>
+              <View style={styles.appCardTop}>
+                {/* App Favicon */}
+                <View style={styles.appIconWrap}>
+                  <Icon name={app.icon} size={28} />
                 </View>
 
-                {/* Goal Progress Subtitle */}
-                <View
-                  style={[
-                    s.goalRow,
-                    {
-                      backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#FAF8F5',
-                      borderColor: isDark ? 'rgba(255,255,255,0.08)' : '#F0ECE4',
-                    },
-                  ]}
-                >
-                  <Text style={[s.goalText, { color: colors.textSecondary }]}>
-                    {Math.round(ringProgress * 100)}% of{' '}
-                    {selectedRange === 'day' ? 'daily' : selectedRange === 'week' ? 'weekly' : 'monthly'}{' '}
-                    limit ({rangeGoal} reels)
-                  </Text>
-                </View>
-              </View>
-
-              {/* ═══════════════════════════════════════════ */}
-              {/* SECTION 2: App Breakdown                   */}
-              {/* ═══════════════════════════════════════════ */}
-              <View style={s.sectionHeader}>
-                <Icon name="chart" size={16} color={colors.c1} strokeWidth={2.4} />
-                <Text style={[s.sectionTitle, { color: colors.textPrimary }]}>App Breakdown</Text>
-              </View>
-
-              {appBreakdown.map((app) => (
-                <View
-                  key={app.name}
-                  style={[
-                    s.appCard,
-                    {
-                      backgroundColor: colors.card,
-                      borderColor: colors.borderCard,
-                      borderLeftColor: app.color,
-                    },
-                  ]}
-                >
-                  {/* Top: Icon + Name | Reels */}
-                  <View style={s.appCardTop}>
-                    <View style={s.appCardLeft}>
-                      <View style={[s.appIconBox, { backgroundColor: app.bgTint }]}>
-                        <Icon name={app.icon} size={22} />
-                      </View>
-                      <Text style={[s.appCardName, { color: colors.textPrimary }]}>
-                        {app.name}
-                      </Text>
-                    </View>
-                    <View style={s.appCardRight}>
-                      <Text style={[s.appCardCount, { color: colors.textPrimary }]}>
-                        {app.reels}
-                      </Text>
-                      <Text style={[s.appCardCountUnit, { color: colors.textSecondary }]}>
-                        reels
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Meta: Time + Percent */}
-                  <View style={s.appCardMeta}>
-                    <Text style={[s.appCardMetaText, { color: colors.textSecondary }]}>
-                      {formatTimeCompact(app.seconds)} spent
-                    </Text>
-                    <View style={[s.dotSeparator, { backgroundColor: colors.textMuted }]} />
-                    <Text style={[s.appCardPercentText, { color: app.color }]}>
-                      {app.percent}% of total
-                    </Text>
-                  </View>
-
-                  {/* Progress Bar */}
-                  <View
-                    style={[
-                      s.progressTrack,
-                      { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#F5F3EF' },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        s.progressFill,
-                        {
-                          width: `${Math.max(app.percent, totalReelsInRange === 0 && app.seconds === 0 ? 0 : 3)}%`,
-                          backgroundColor: app.color,
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
-              ))}
-
-              {/* ═══════════════════════════════════════════ */}
-              {/* SECTION 3: Streaks & Highlights Grid       */}
-              {/* ═══════════════════════════════════════════ */}
-              <View style={s.sectionHeader}>
-                <Icon name="flame" size={16} color={colors.c2} strokeWidth={2.4} />
-                <Text style={[s.sectionTitle, { color: colors.textPrimary }]}>
-                  Streaks & Highlights
-                </Text>
-              </View>
-
-              <View style={s.statsGrid}>
-                {/* Row 1 */}
-                <View style={s.statsRow}>
-                  <View
-                    style={[
-                      s.statMiniCard,
-                      {
-                        backgroundColor: colors.card,
-                        borderColor: colors.borderCard,
-                      },
-                    ]}
-                  >
-                    <View style={[s.statMiniIconBox, { backgroundColor: `${colors.c2}18` }]}>
-                      <Icon name="flame" size={18} color={colors.c2} strokeWidth={2.2} />
-                    </View>
-                    <Text style={[s.statMiniValue, { color: colors.textPrimary }]}>
-                      {currentStreakDays}d
-                    </Text>
-                    <Text style={[s.statMiniLabel, { color: colors.textSecondary }]}>
-                      Current Streak
-                    </Text>
-                  </View>
-
-                  <View
-                    style={[
-                      s.statMiniCard,
-                      {
-                        backgroundColor: colors.card,
-                        borderColor: colors.borderCard,
-                      },
-                    ]}
-                  >
-                    <View style={[s.statMiniIconBox, { backgroundColor: `${colors.c4}18` }]}>
-                      <Icon name="trophy" size={18} color={colors.c4} strokeWidth={2.2} />
-                    </View>
-                    <Text style={[s.statMiniValue, { color: colors.textPrimary }]}>
-                      {longestStreakDays}d
-                    </Text>
-                    <Text style={[s.statMiniLabel, { color: colors.textSecondary }]}>
-                      Best Streak
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Row 2 */}
-                <View style={s.statsRow}>
-                  <View
-                    style={[
-                      s.statMiniCard,
-                      {
-                        backgroundColor: colors.card,
-                        borderColor: colors.borderCard,
-                      },
-                    ]}
-                  >
-                    <View style={[s.statMiniIconBox, { backgroundColor: `${colors.c3}18` }]}>
-                      <Icon name="chart" size={18} color={colors.c3} strokeWidth={2.2} />
-                    </View>
-                    <Text style={[s.statMiniValue, { color: colors.textPrimary }]}>
-                      {avgReelsPerDay}
-                    </Text>
-                    <Text style={[s.statMiniLabel, { color: colors.textSecondary }]}>
-                      Avg Reels / Day
-                    </Text>
-                  </View>
-
-                  <View
-                    style={[
-                      s.statMiniCard,
-                      {
-                        backgroundColor: colors.card,
-                        borderColor: colors.borderCard,
-                      },
-                    ]}
-                  >
-                    <View style={[s.statMiniIconBox, { backgroundColor: `${colors.success}18` }]}>
-                      <Icon name="bolt" size={18} color={colors.success} strokeWidth={2.2} />
-                    </View>
-                    <Text style={[s.statMiniValue, { color: colors.textPrimary }]}>
-                      {totalActiveDays}
-                    </Text>
-                    <Text style={[s.statMiniLabel, { color: colors.textSecondary }]}>
-                      Active Days
-                    </Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* ═══════════════════════════════════════════ */}
-              {/* SECTION 4: Trends Charts                   */}
-              {/* ═══════════════════════════════════════════ */}
-              <View style={s.sectionHeader}>
-                <Icon name="chart" size={16} color={colors.c3} strokeWidth={2.4} />
-                <Text style={[s.sectionTitle, { color: colors.textPrimary }]}>Trends</Text>
-              </View>
-
-              <ChartCard
-                title="Reels Watched"
-                subtitle={`Total: ${totalReelsInRange} reels in this period`}
-                type="bar"
-                data={barChartData}
-              />
-              <ChartCard
-                title="Time Spent (Minutes)"
-                subtitle={`Total: ${formatDuration(totalSecondsInRange)}`}
-                type="line"
-                data={lineChartData}
-                isSeconds
-              />
-
-              {/* ═══════════════════════════════════════════ */}
-              {/* SECTION 5: Performance Insights            */}
-              {/* ═══════════════════════════════════════════ */}
-              <View
-                style={[
-                  s.insightsCard,
-                  {
-                    backgroundColor: colors.card,
-                    borderColor: colors.borderCard,
-                  },
-                ]}
-              >
-                <View style={s.insightsHeader}>
-                  <View
-                    style={[
-                      s.insightsIconBox,
-                      { backgroundColor: isDark ? 'rgba(192,80,59,0.15)' : '#FBEBE6' },
-                    ]}
-                  >
-                    <Icon name="bolt" size={14} color={colors.c1} strokeWidth={2.4} />
-                  </View>
-                  <Text style={[s.insightsTitle, { color: colors.c1 }]}>
-                    Performance Insights
+                {/* Name & Time */}
+                <View style={styles.appInfoWrap}>
+                  <Text style={styles.appName}>{app.name}</Text>
+                  <Text style={styles.appSubText}>
+                    {formatTotalTime(app.seconds)} • {app.percent}% of total
                   </Text>
                 </View>
 
-                <View style={s.insightsList}>
-                  <View style={s.insightItem}>
-                    <View style={[s.insightBullet, { backgroundColor: colors.c1 }]} />
-                    <Text style={[s.insightText, { color: colors.textSecondary }]}>
-                      You average{' '}
-                      <Text style={[s.insightBold, { color: colors.textPrimary }]}>
-                        {avgReelsPerDay} reels
-                      </Text>{' '}
-                      per day in this timeframe.
-                    </Text>
-                  </View>
-
-                  <View style={s.insightItem}>
-                    <View style={[s.insightBullet, { backgroundColor: mostUsed.color }]} />
-                    <Text style={[s.insightText, { color: colors.textSecondary }]}>
-                      <Text style={[s.insightBold, { color: colors.textPrimary }]}>
-                        {mostUsed.name}
-                      </Text>{' '}
-                      accounts for{' '}
-                      <Text style={[s.insightBold, { color: mostUsed.color }]}>
-                        {mostUsed.percent}%
-                      </Text>{' '}
-                      of your short-form video activity.
-                    </Text>
-                  </View>
-
-                  <View style={s.insightItem}>
-                    <View style={[s.insightBullet, { backgroundColor: colors.success }]} />
-                    <Text style={[s.insightText, { color: colors.textSecondary }]}>
-                      Active tracking across{' '}
-                      <Text style={[s.insightBold, { color: colors.textPrimary }]}>
-                        {totalActiveDays} {totalActiveDays === 1 ? 'day' : 'days'}
-                      </Text>{' '}
-                      recorded on this device.
-                    </Text>
-                  </View>
-
-                  {totalSecondsInRange > 0 && (
-                    <View style={s.insightItem}>
-                      <View style={[s.insightBullet, { backgroundColor: colors.warning }]} />
-                      <Text style={[s.insightText, { color: colors.textSecondary }]}>
-                        You spent{' '}
-                        <Text style={[s.insightBold, { color: colors.textPrimary }]}>
-                          {formatDuration(totalSecondsInRange)}
-                        </Text>{' '}
-                        on short-form content this period.
-                      </Text>
-                    </View>
-                  )}
+                {/* Count & Unit */}
+                <View style={styles.appCountWrap}>
+                  <Text style={styles.appCountNumber}>{app.reels}</Text>
+                  <Text style={styles.appCountUnit}>reels</Text>
                 </View>
               </View>
-            </>
-          )}
+
+              {/* Progress Bar */}
+              <View style={styles.appProgressBarTrack}>
+                <View style={[styles.appProgressBarFill, { width: `${Math.max(app.percent, app.reels > 0 ? 4 : 0)}%` }]} />
+              </View>
+            </View>
+          ))}
         </ScrollView>
       </SafeAreaView>
-    </AppBackground>
+    </View>
   );
 };
 
-// ═══════════════════════════════════════════════════════════════════
-//  STYLES
-// ═══════════════════════════════════════════════════════════════════
-const s = StyleSheet.create({
-  safeArea: { flex: 1 },
-  container: { padding: spacing.md, paddingBottom: spacing.xxl + 20 },
-
-  header: { marginVertical: spacing.sm },
-  title: {
-    fontSize: fontSize.xxl,
-    fontWeight: fontWeight.bold,
-    textShadowColor: 'rgba(0,0,0,0.08)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
+// ── Stylesheet (Dark AMOLED #000000 Matching Screenshot Exactly) ──────
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#000000',
   },
-  subtitle: {
-    fontSize: fontSize.sm,
-    marginTop: 2,
-    fontWeight: fontWeight.medium,
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ? StatusBar.currentHeight + 10 : 36) : 12,
+    paddingBottom: 40,
   },
 
+  // ── Header ──
+  header: {
+    marginBottom: 20,
+  },
+  backBtn: {
+    alignSelf: 'flex-start',
+    marginBottom: 12,
+    paddingVertical: 4,
+    paddingRight: 12,
+  },
+  pageTitle: {
+    color: '#FFFFFF',
+    fontSize: 30,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+    marginBottom: 4,
+  },
+  pageSubtitle: {
+    color: '#8E8E93',
+    fontSize: 14,
+    fontWeight: '400',
+  },
+
+  // ── Range Selector ──
   rangeSelector: {
     flexDirection: 'row',
-    borderRadius: borderRadius.md,
+    backgroundColor: '#121212',
+    borderRadius: 14,
     padding: 4,
-    marginVertical: spacing.md,
+    marginBottom: 20,
     borderWidth: 1,
+    borderColor: '#1E1E1E',
   },
   rangeTab: {
     flex: 1,
-    paddingVertical: spacing.sm,
+    paddingVertical: 10,
     alignItems: 'center',
-    borderRadius: borderRadius.sm,
+    justifyContent: 'center',
+    borderRadius: 11,
   },
   rangeTabActive: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    backgroundColor: '#E7705B',
   },
   rangeTabText: {
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.bold,
+    color: '#8E8E93',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  rangeTabTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
 
-  loadingContainer: { height: 300, justifyContent: 'center', alignItems: 'center' },
-
-  summaryCard: {
+  // ── Overview Card ──
+  overviewCard: {
+    backgroundColor: '#101010',
     borderRadius: 20,
-    padding: spacing.md,
     borderWidth: 1,
-    marginBottom: spacing.md,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
+    borderColor: '#1C1C1C',
+    padding: 18,
+    marginBottom: 24,
   },
-  summaryRow: {
+  overviewTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
   },
-  ringWrapper: {
-    width: 100,
-    height: 100,
-    alignItems: 'center',
+  gaugeContainer: {
+    position: 'relative',
+    width: 130,
+    height: 130,
     justifyContent: 'center',
-    marginRight: spacing.md,
+    alignItems: 'center',
   },
-  ringInner: {
+  gaugeSvg: {
     position: 'absolute',
+  },
+  gaugeCenterText: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ringNumber: {
-    fontSize: 26,
+  gaugeNumber: {
+    color: '#FFFFFF',
+    fontSize: 32,
     fontWeight: '900',
-    lineHeight: 30,
+    letterSpacing: -0.5,
   },
-  ringLabel: {
-    fontSize: 10,
-    fontWeight: '600',
+  gaugeLabel: {
+    color: '#8E8E93',
+    fontSize: 13,
+    fontWeight: '500',
     marginTop: -2,
   },
-
-  summaryStatsCol: {
+  statsColumn: {
     flex: 1,
-    gap: 10,
+    marginLeft: 20,
+    gap: 14,
   },
-  summaryStatRow: {
+  statRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
-  summaryStatIcon: {
-    width: 32,
-    height: 32,
+  statIconSquare: {
+    width: 36,
+    height: 36,
     borderRadius: 10,
+    backgroundColor: '#181818',
+    justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#242424',
+  },
+  statTextWrap: {
     justifyContent: 'center',
   },
-  summaryStatText: {},
-  summaryStatValue: {
-    fontSize: 14,
+  statValueText: {
+    color: '#FFFFFF',
+    fontSize: 16,
     fontWeight: '800',
   },
-  summaryStatLabel: {
-    fontSize: 10,
-    fontWeight: '500',
-    marginTop: -1,
+  statLabelText: {
+    color: '#8E8E93',
+    fontSize: 12,
+    fontWeight: '400',
   },
 
-  goalRow: {
-    marginTop: 14,
-    borderRadius: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  goalText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-
-  sectionHeader: {
+  // Card Bottom Goal Row
+  cardGoalRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
+    justifyContent: 'space-between',
+    backgroundColor: '#161616',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#222222',
+    gap: 10,
   },
-  sectionTitle: {
-    fontSize: fontSize.md,
-    fontWeight: fontWeight.bold,
-    letterSpacing: 0.2,
+  cardGoalText: {
+    color: '#8E8E93',
+    fontSize: 11.5,
+    fontWeight: '500',
+    flex: 1,
+  },
+  goalTrack: {
+    width: 100,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#262626',
+    overflow: 'hidden',
+  },
+  goalFill: {
+    height: '100%',
+    backgroundColor: '#E7705B',
+    borderRadius: 4,
   },
 
+  // ── Section Header ──
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  sectionHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sectionTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  sortPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  sortPillText: {
+    color: '#8E8E93',
+    fontSize: 13,
+    fontWeight: '500',
+  },
+
+  // ── App Card ──
   appCard: {
-    borderRadius: 16,
-    padding: 14,
+    backgroundColor: '#101010',
+    borderRadius: 18,
     borderWidth: 1,
-    borderLeftWidth: 4,
-    marginBottom: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    borderColor: '#1C1C1C',
+    padding: 16,
+    marginBottom: 12,
   },
   appCardTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 12,
   },
-  appCardLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+  appIconWrap: {
+    marginRight: 12,
   },
-  appIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+  appInfoWrap: {
+    flex: 1,
   },
-  appCardName: {
-    fontSize: 15,
+  appName: {
+    color: '#FFFFFF',
+    fontSize: 16,
     fontWeight: '700',
+    marginBottom: 3,
   },
-  appCardRight: {
+  appSubText: {
+    color: '#8E8E93',
+    fontSize: 12,
+    fontWeight: '400',
+  },
+  appCountWrap: {
     alignItems: 'flex-end',
   },
-  appCardCount: {
-    fontSize: 24,
-    fontWeight: '900',
-    lineHeight: 28,
+  appCountNumber: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '800',
   },
-  appCardCountUnit: {
-    fontSize: 10,
-    fontWeight: '600',
-    marginTop: -2,
-  },
-  appCardMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 10,
-  },
-  appCardMetaText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  dotSeparator: {
-    width: 3,
-    height: 3,
-    borderRadius: 1.5,
-  },
-  appCardPercentText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  progressTrack: {
-    height: 5,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: 5,
-    borderRadius: 3,
-  },
-
-  statsGrid: {
-    gap: 10,
-    marginBottom: spacing.xs,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  statMiniCard: {
-    flex: 1,
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  statMiniIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  statMiniValue: {
-    fontSize: 22,
-    fontWeight: '900',
-    marginBottom: 2,
-  },
-  statMiniLabel: {
+  appCountUnit: {
+    color: '#8E8E93',
     fontSize: 11,
-    fontWeight: '600',
-    textAlign: 'center',
+    fontWeight: '400',
   },
-
-  insightsCard: {
-    borderRadius: 18,
-    padding: spacing.md,
-    borderWidth: 1,
-    marginTop: spacing.xs,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  insightsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 14,
-  },
-  insightsIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  insightsTitle: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.bold,
-    letterSpacing: 0.2,
-  },
-  insightsList: {
-    gap: 12,
-  },
-  insightItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-  },
-  insightBullet: {
-    width: 6,
+  appProgressBarTrack: {
     height: 6,
     borderRadius: 3,
-    marginTop: 6,
+    backgroundColor: '#1E1E1E',
+    overflow: 'hidden',
   },
-  insightText: {
-    flex: 1,
-    fontSize: 12.5,
-    lineHeight: 18,
-  },
-  insightBold: {
-    fontWeight: '700',
+  appProgressBarFill: {
+    height: '100%',
+    backgroundColor: '#E7705B',
+    borderRadius: 3,
   },
 });

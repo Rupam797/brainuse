@@ -9,6 +9,9 @@ import com.scrollcount.backend.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,6 +63,47 @@ public class AuthService {
         return buildAuthResponse(user);
     }
 
+    @Transactional
+    public AuthResponse loginWithGoogle(String idToken) {
+        RestTemplate restTemplate = new RestTemplate();
+        String url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + idToken;
+        Map<String, Object> payload;
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> resp = restTemplate.getForObject(url, Map.class);
+            payload = resp;
+        } catch (Exception e) {
+            throw new AppException(HttpStatus.UNAUTHORIZED, "Invalid or expired Google token");
+        }
+
+        if (payload == null || !payload.containsKey("email")) {
+            throw new AppException(HttpStatus.UNAUTHORIZED, "Google token missing email");
+        }
+
+        String email = (String) payload.get("email");
+        String name = (String) payload.getOrDefault("name", email.split("@")[0]);
+        String picture = (String) payload.get("picture");
+
+        User user = userRepository.findByEmail(email).map(existingUser -> {
+            if (picture != null && !picture.equals(existingUser.getPicture())) {
+                existingUser.setPicture(picture);
+                if (name != null) existingUser.setName(name);
+                return userRepository.save(existingUser);
+            }
+            return existingUser;
+        }).orElseGet(() -> {
+            User newUser = User.builder()
+                    .name(name)
+                    .email(email)
+                    .picture(picture)
+                    .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))
+                    .build();
+            return userRepository.save(newUser);
+        });
+
+        return buildAuthResponse(user);
+    }
+
     public AuthResponse refresh(RefreshRequest request) {
         String refreshToken = request.getRefreshToken();
 
@@ -87,6 +131,7 @@ public class AuthService {
                 .refreshToken(tokenProvider.generateRefreshToken(user.getId(), user.getEmail()))
                 .name(user.getName())
                 .email(user.getEmail())
+                .picture(user.getPicture())
                 .build();
     }
 }

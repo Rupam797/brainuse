@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, StyleProp, ViewStyle, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, StyleProp, ViewStyle, TouchableOpacity, Image } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 interface BrandHeaderProps {
@@ -38,9 +38,11 @@ export const BrandHeader: React.FC<BrandHeaderProps> = ({
         disabled={!onPressLogo}
         activeOpacity={0.8}
       >
-        <View style={styles.logoBadge}>
-          <BrainLogoIcon size={20} color="#C0503B" />
-        </View>
+        <Image
+          source={require('../brain_health/brain_1.png')}
+          style={styles.logoImage}
+          resizeMode="contain"
+        />
         <Text style={styles.brandTitle}>{title}</Text>
       </TouchableOpacity>
 
@@ -61,23 +63,17 @@ const styles = StyleSheet.create({
   brandGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
-  logoBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#F9ECE7',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(192, 80, 59, 0.1)',
+  logoImage: {
+    width: 28,
+    height: 28,
   },
   brandTitle: {
-    fontSize: 16.5,
+    fontSize: 18,
     fontWeight: '800',
-    color: '#1E2022',
-    letterSpacing: 1.2,
+    color: '#FFFFFF',
+    letterSpacing: 2,
   },
   rightGroup: {
     flexDirection: 'row',
@@ -85,4 +81,3 @@ const styles = StyleSheet.create({
     gap: 10,
   },
 });
-

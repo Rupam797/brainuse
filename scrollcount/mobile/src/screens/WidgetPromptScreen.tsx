@@ -10,24 +10,94 @@ import {
   Alert,
   StatusBar,
   Platform,
+  ScrollView,
+  Modal,
 } from 'react-native';
+import Svg, { Path, Circle } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
-import { BrandHeader } from '../components/BrandHeader';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Icon } from '../components/Icon';
 
 const { width } = Dimensions.get('window');
 
+// ──────────────────────────────────────────────
+// SVG Icons
+// ──────────────────────────────────────────────
+
+const GlobeIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 14,
+  color = '#FFFFFF',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx={12} cy={12} r={10} stroke={color} strokeWidth={2} />
+    <Path
+      d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const ChevronDownIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 10,
+  color = '#B0B0B0',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M6 9l6 6 6-6"
+      stroke={color}
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const BackArrowIcon: React.FC<{ size?: number; color?: string }> = ({
+  size = 22,
+  color = '#FFFFFF',
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M19 12H5M12 19l-7-7 7-7"
+      stroke={color}
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+const LANGUAGES = [
+  { code: 'EN', label: 'English' },
+  { code: 'ES', label: 'Español' },
+  { code: 'FR', label: 'Français' },
+  { code: 'DE', label: 'Deutsch' },
+  { code: 'HI', label: 'हिन्दी' },
+];
+
 export const WidgetPromptScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { settings } = useSettingsStore();
   const [isAdding, setIsAdding] = useState(false);
+  const [selectedLang, setSelectedLang] = useState(LANGUAGES[0]);
+  const [langModalVisible, setLangModalVisible] = useState(false);
 
   const handleNext = () => {
     navigation.replace('MainTabs');
+  };
+
+  const handleBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Onboarding');
+    }
   };
 
   const handleAddWidget = async () => {
@@ -56,46 +126,71 @@ export const WidgetPromptScreen: React.FC = () => {
   const frameWidth = Math.min(width * 0.76, 290);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.root}>
       <StatusBar
-        barStyle="dark-content"
-        backgroundColor="#FAF8F5"
+        barStyle="light-content"
+        backgroundColor="#000000"
         translucent={Platform.OS === 'android'}
       />
-      <View style={styles.container}>
-        {/* Brand Header */}
-        <BrandHeader />
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
+          {/* ── Top Bar: Logo & Language Selector ── */}
+          <View style={styles.topBar}>
+            <View style={styles.brandRow}>
+              <Image
+                source={require('../brain_health/brain_1.png')}
+                style={styles.brandLogo}
+                resizeMode="contain"
+              />
+              <Text style={styles.brandTitle}>BRAINUSE</Text>
+            </View>
 
-        <View style={styles.content}>
-          {/* Awareness Overline */}
+            <TouchableOpacity
+              style={styles.langPill}
+              onPress={() => setLangModalVisible(true)}
+              activeOpacity={0.75}
+            >
+              <GlobeIcon size={14} color="#FFFFFF" />
+              <Text style={styles.langPillText}>{selectedLang.code}</Text>
+              <ChevronDownIcon size={10} color="#B0B0B0" />
+            </TouchableOpacity>
+          </View>
+
+          {/* ── Awareness Overline ── */}
           <Text style={styles.overline}>SCROLL WITH AWARENESS</Text>
 
-          {/* Dual-Tone Title */}
+          {/* ── Dual-Tone Title ── */}
           <View style={styles.titleRow}>
-            <Text style={styles.titleDark}>Add a </Text>
+            <Text style={styles.titleWhite}>Add a </Text>
             <Text style={styles.titleAccent}>widget</Text>
           </View>
 
-          {/* Subtitle */}
+          {/* ── Subtitle ── */}
           <Text style={styles.subtitle}>
             Keep your reel count in sight and your streak going, right from your home screen.
           </Text>
 
-          {/* Home Screen Frame Mockup */}
+          {/* ── Home Screen Phone Frame Mockup ── */}
           <View style={[styles.phoneFrame, { width: frameWidth }]}>
-            {/* Top Notch / Speaker Bar */}
+            {/* Top Speaker Bar */}
             <View style={styles.phoneSpeakerBar} />
 
             {/* Widget Grid Layout */}
             <View style={styles.gridContainer}>
               <View style={styles.topRow}>
-                {/* 2x2 BRAINUSE Widget */}
+                {/* 2x2 BRAINUSE Widget Card */}
                 <View style={styles.widgetCard}>
                   {/* Top Row: Circular Counter & Sparkles */}
                   <View style={styles.widgetTopRow}>
                     <View style={styles.counterCircle}>
                       <Text style={styles.counterNumber}>37</Text>
-                      <Text style={styles.counterLabel}>of {dailyGoal} reels{'\n'}today</Text>
+                      <Text style={styles.counterLabel}>
+                        of {dailyGoal} reels{'\n'}today
+                      </Text>
                     </View>
 
                     <View style={styles.sparklesColumn}>
@@ -109,7 +204,7 @@ export const WidgetPromptScreen: React.FC = () => {
                     <View style={styles.streakInfo}>
                       <Text style={styles.streakTitle}>Keep the{'\n'}streak!</Text>
                       <View style={styles.streakBadgeRow}>
-                        <Icon name="flame" size={14} color="#EA580C" style={{ marginRight: 4 }} />
+                        <Icon name="flame" size={14} color="#FA8572" style={{ marginRight: 4 }} />
                         <Text style={styles.streakDays}>3 days</Text>
                       </View>
                     </View>
@@ -139,105 +234,221 @@ export const WidgetPromptScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Tagline below Mockup */}
+          {/* ── Tagline below Mockup ── */}
           <Text style={styles.tagline}>A little reminder. A more mindful day.</Text>
-        </View>
 
-        {/* Bottom Actions */}
-        <View style={styles.bottomSection}>
-          <TouchableOpacity
-            style={styles.addWidgetBtn}
-            onPress={handleAddWidget}
-            activeOpacity={0.88}
-            disabled={isAdding}
-          >
-            <Text style={styles.addWidgetText}>Add Widget</Text>
-            <Text style={styles.plusIcon}>+</Text>
-          </TouchableOpacity>
+          {/* ── Bottom Action Button ── */}
+          <View style={styles.bottomSection}>
+            <TouchableOpacity
+              style={styles.addWidgetBtn}
+              onPress={handleAddWidget}
+              activeOpacity={0.85}
+              disabled={isAdding}
+            >
+              <Text style={styles.addWidgetText}>Add Widget</Text>
+              <Text style={styles.plusIcon}>+</Text>
+            </TouchableOpacity>
 
+            {/* ── Skip for now button ── */}
+            <TouchableOpacity
+              style={styles.skipBtn}
+              onPress={handleNext}
+              activeOpacity={0.7}
+              hitSlop={{ top: 10, bottom: 10, left: 20, right: 20 }}
+            >
+              <Text style={styles.skipBtnText}>Skip for now</Text>
+            </TouchableOpacity>
+
+            {/* ── Footer Tagline ── */}
+            <Text style={styles.footerTagline}>Your time. Your intention.</Text>
+          </View>
+        </ScrollView>
+
+        {/* ── Language Selection Modal ── */}
+        <Modal
+          visible={langModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setLangModalVisible(false)}
+        >
           <TouchableOpacity
-            style={styles.skipBtn}
-            onPress={handleNext}
-            activeOpacity={0.7}
+            style={styles.modalOverlay}
+            activeOpacity={1}
+            onPress={() => setLangModalVisible(false)}
           >
-            <Text style={styles.skipText}>Skip for now</Text>
+            <View style={styles.modalCard}>
+              <Text style={styles.modalHeading}>Select Language</Text>
+              <ScrollView bounces={false}>
+                {LANGUAGES.map((lang) => {
+                  const isSelected = selectedLang.code === lang.code;
+                  return (
+                    <TouchableOpacity
+                      key={lang.code}
+                      style={[styles.langOption, isSelected && styles.langOptionSelected]}
+                      onPress={() => {
+                        setSelectedLang(lang);
+                        setLangModalVisible(false);
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <View style={[styles.langCodeBadge, isSelected && styles.langCodeBadgeSelected]}>
+                        <Text
+                          style={[
+                            styles.langCodeBadgeText,
+                            isSelected && styles.langCodeBadgeTextSelected,
+                          ]}
+                        >
+                          {lang.code}
+                        </Text>
+                      </View>
+                      <Text
+                        style={[
+                          styles.langOptionText,
+                          isSelected && styles.langOptionTextSelected,
+                        ]}
+                      >
+                        {lang.label}
+                      </Text>
+                      {isSelected && (
+                        <View style={styles.checkCircle}>
+                          <Icon name="check" size={11} color="#FFFFFF" />
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
           </TouchableOpacity>
-        </View>
-      </View>
-    </SafeAreaView>
+        </Modal>
+      </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
   safeArea: {
     flex: 1,
-    backgroundColor: '#FAF8F5',
+    backgroundColor: '#000000',
   },
-  container: {
-    flex: 1,
-    backgroundColor: '#FAF8F5',
-    justifyContent: 'space-between',
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 36) : 4,
-    paddingBottom: Platform.OS === 'ios' ? 12 : 24,
-  },
-  content: {
+  scrollContent: {
+    flexGrow: 1,
     paddingHorizontal: 22,
-    alignItems: 'flex-start',
-    width: '100%',
+    paddingTop:
+      Platform.OS === 'android'
+        ? (StatusBar.currentHeight ? StatusBar.currentHeight + 8 : 42)
+        : 8,
+    paddingBottom: 24,
   },
+
+  // ── Top Bar ──
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
+    marginBottom: 16,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  brandLogo: {
+    width: 28,
+    height: 28,
+  },
+  brandTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: 2,
+  },
+  langPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#161616',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
+    gap: 6,
+  },
+  langPillText: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: '600',
+    letterSpacing: 0.5,
+  },
+
+  // ── Back Button ──
+  backBtn: {
+    alignSelf: 'flex-start',
+    paddingVertical: 8,
+    paddingRight: 16,
+    marginBottom: 14,
+  },
+
+  // ── Typography ──
   overline: {
-    color: '#C0503B',
-    fontSize: 11,
+    color: '#FA8572',
+    fontSize: 11.5,
     fontWeight: '700',
-    letterSpacing: 2.2,
+    letterSpacing: 2,
     textTransform: 'uppercase',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 8,
   },
-  titleDark: {
-    fontSize: 32,
+  titleWhite: {
+    fontSize: 30,
     fontWeight: '800',
-    color: '#1E2022',
-    letterSpacing: -0.5,
+    color: '#FFFFFF',
+    letterSpacing: -0.4,
   },
   titleAccent: {
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: '800',
-    color: '#C0503B',
-    letterSpacing: -0.5,
+    color: '#FA8572',
+    letterSpacing: -0.4,
   },
   subtitle: {
     fontSize: 14,
-    color: '#6B7280',
+    color: '#8E8E93',
     lineHeight: 20,
     marginBottom: 20,
   },
 
-  // ── Phone Frame Mockup ────────────────────────────────────────
+  // ── Phone Frame Mockup ──
   phoneFrame: {
     alignSelf: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#121212',
     borderRadius: 36,
-    borderWidth: 8,
-    borderColor: '#EFECE6',
+    borderWidth: 6,
+    borderColor: '#262626',
     padding: 14,
+    marginVertical: 4,
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.6,
+    shadowRadius: 16,
+    elevation: 6,
   },
   phoneSpeakerBar: {
     width: 60,
-    height: 8,
+    height: 7,
     borderRadius: 4,
-    backgroundColor: '#E5E2DC',
+    backgroundColor: '#262626',
     alignSelf: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   gridContainer: {
     gap: 12,
@@ -247,11 +458,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
 
-  // ── Brainuse Widget Card (2x2) ────────────────────────────────
+  // ── Brainuse Widget Card (2x2) ──
   widgetCard: {
     flex: 2,
-    backgroundColor: '#FBECE5',
+    backgroundColor: '#1A1A1A',
     borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#2E2E2E',
     padding: 12,
     justifyContent: 'space-between',
     height: 155,
@@ -265,16 +478,16 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 4,
-    borderColor: '#E8DBD5',
+    backgroundColor: '#121212',
+    borderWidth: 3,
+    borderColor: '#FA8572',
     alignItems: 'center',
     justifyContent: 'center',
   },
   counterNumber: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#1E2022',
+    color: '#FFFFFF',
     lineHeight: 20,
   },
   counterLabel: {
@@ -290,14 +503,6 @@ const styles = StyleSheet.create({
     paddingRight: 4,
     paddingTop: 2,
   },
-  sparkleOne: {
-    color: '#C0503B',
-    fontSize: 14,
-  },
-  sparkleTwo: {
-    color: '#C0503B',
-    fontSize: 12,
-  },
   widgetBottomRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -309,7 +514,7 @@ const styles = StyleSheet.create({
   streakTitle: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#1E2022',
+    color: '#FFFFFF',
     lineHeight: 15,
   },
   streakBadgeRow: {
@@ -317,20 +522,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 3,
   },
-  flameIcon: {
-    fontSize: 11,
-  },
   streakDays: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#C0503B',
+    color: '#FA8572',
   },
   mascotImg: {
     width: 48,
     height: 48,
   },
 
-  // ── Placeholders ──────────────────────────────────────────────
+  // ── Placeholders ──
   rightAppsCol: {
     flex: 1,
     gap: 12,
@@ -340,7 +542,9 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 68,
     borderRadius: 18,
-    backgroundColor: '#EAE7E1',
+    backgroundColor: '#1E1E1E',
+    borderWidth: 1,
+    borderColor: '#262626',
   },
   bottomAppsRow: {
     flexDirection: 'row',
@@ -352,52 +556,140 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#EAE7E1',
+    backgroundColor: '#1E1E1E',
+    borderWidth: 1,
+    borderColor: '#262626',
   },
   tagline: {
-    fontSize: 12,
+    fontSize: 12.5,
     color: '#8E8E93',
     textAlign: 'center',
     alignSelf: 'center',
     marginTop: 14,
+    marginBottom: 20,
   },
 
-  // ── Bottom Section ────────────────────────────────────────────
+  // ── Bottom Section ──
   bottomSection: {
-    paddingHorizontal: 22,
-    gap: 10,
+    width: '100%',
+    marginTop: 6,
   },
   addWidgetBtn: {
-    backgroundColor: '#C0503B',
-    borderRadius: 18,
-    height: 54,
+    backgroundColor: '#FA8572',
+    borderRadius: 28,
+    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: '#C0503B',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    marginBottom: 16,
   },
   addWidgetText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
+    color: '#000000',
+    fontSize: 16.5,
+    fontWeight: '800',
   },
   plusIcon: {
-    color: '#FFFFFF',
+    color: '#000000',
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   skipBtn: {
-    alignItems: 'center',
+    alignSelf: 'center',
     paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginBottom: 18,
   },
-  skipText: {
-    color: '#6B7280',
+  skipBtnText: {
+    color: '#8E8E93',
+    fontSize: 13.5,
+    fontWeight: '500',
+    textDecorationLine: 'underline',
+  },
+  footerTagline: {
+    color: '#666666',
+    fontSize: 12,
+    textAlign: 'center',
+    paddingBottom: 8,
+  },
+
+  // ── Modal Styles ──
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 22,
+  },
+  modalCard: {
+    width: '88%',
+    maxWidth: 340,
+    backgroundColor: '#161616',
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  modalHeading: {
+    color: '#FAF9F6',
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 14,
+    paddingHorizontal: 4,
+  },
+  langOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    marginBottom: 4,
+  },
+  langOptionSelected: {
+    backgroundColor: 'rgba(219, 122, 102, 0.14)',
+  },
+  langCodeBadge: {
+    width: 32,
+    height: 24,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  langCodeBadgeSelected: {
+    backgroundColor: 'rgba(219, 122, 102, 0.25)',
+  },
+  langCodeBadgeText: {
+    color: '#8E8E93',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  langCodeBadgeTextSelected: {
+    color: '#DB7A66',
+  },
+  langOptionText: {
+    flex: 1,
+    color: '#CCCCCC',
     fontSize: 14,
     fontWeight: '500',
+  },
+  langOptionTextSelected: {
+    color: '#DB7A66',
+    fontWeight: '700',
+  },
+  checkCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#DB7A66',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

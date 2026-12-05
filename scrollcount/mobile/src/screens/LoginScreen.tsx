@@ -13,6 +13,7 @@ import {
   StatusBar,
   Image,
   Modal,
+  Alert,
 } from 'react-native';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useForm, Controller } from 'react-hook-form';
@@ -22,6 +23,7 @@ import type { RootStackParamList, LoginForm } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Icon } from '../components/Icon';
+import { promptGoogleSignIn } from '../services/googleAuth';
 
 // ──────────────────────────────────────────────
 // SVG Icons
@@ -204,7 +206,7 @@ const LANGUAGES = [
 
 export const LoginScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { login, isLoading, error, clearError } = useAuthStore();
+  const { login, loginWithGoogle, isLoading, error, clearError } = useAuthStore();
   const { checkPermissions } = useSettingsStore();
   const [authError, setAuthError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -237,6 +239,25 @@ export const LoginScreen: React.FC = () => {
       }
     } catch (err: any) {
       setAuthError(err.message || 'Login failed');
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthError(null);
+    clearError();
+    try {
+      const idToken = await promptGoogleSignIn();
+      await loginWithGoogle(idToken);
+      const perms = await checkPermissions();
+      if (!perms.accessibility || !perms.overlay || !perms.usageAccess) {
+        navigation.replace('Onboarding');
+      } else {
+        navigation.replace('MainTabs');
+      }
+    } catch (err: any) {
+      if (err.message && !err.message.includes('cancelled')) {
+        setAuthError(err.message || 'Google Sign-In failed');
+      }
     }
   };
 
@@ -299,16 +320,6 @@ export const LoginScreen: React.FC = () => {
                 <ChevronDownIcon size={10} color="#B0B0B0" />
               </TouchableOpacity>
             </View>
-
-            {/* ── Back Navigation Button ── */}
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={handleBack}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              activeOpacity={0.7}
-            >
-              <BackArrowIcon size={24} color="#FFFFFF" />
-            </TouchableOpacity>
 
             {/* ── Heading & Subtitle ── */}
             <View style={styles.headingSection}>
@@ -435,11 +446,20 @@ export const LoginScreen: React.FC = () => {
 
               {/* ── Social Auth Buttons (Google & Facebook) ── */}
               <View style={styles.socialRow}>
-                <TouchableOpacity style={styles.socialBtn} activeOpacity={0.75}>
+                <TouchableOpacity
+                  style={styles.socialBtn}
+                  activeOpacity={0.75}
+                  onPress={handleGoogleSignIn}
+                  disabled={isLoading}
+                >
                   <GoogleIcon size={22} />
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.socialBtn} activeOpacity={0.75}>
+                <TouchableOpacity
+                  style={styles.socialBtn}
+                  activeOpacity={0.75}
+                  onPress={() => Alert.alert('Coming Soon', 'Facebook sign-in will be available soon.')}
+                >
                   <FacebookIcon size={25} />
                 </TouchableOpacity>
               </View>

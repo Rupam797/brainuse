@@ -44,3 +44,10 @@ Thumbs.db
 .env.development.local
 .env.test.local
 .env.production.local
+
+
+# Production Keystore (NEVER commit these)
+keystore.properties
+*.keystore
+!debug.keystore
+brainuse-release.keystore

@@ -69,6 +69,9 @@ export type IconName =
   | 'moon'
   | 'sun'
   | 'palette'
+  | 'goalsTarget'
+  | 'insightsChart'
+  | 'settingsGear'
   // Social / Brand (outline / standard FontAwesome glyphs)
   | 'instagram'
   | 'facebook'
@@ -139,6 +142,9 @@ export const ICON_REGISTRY: Record<IconName, IconRegistryEntry> = {
   logout:       { type: 'vector', glyph: 'sign-out' },
   swords:       { type: 'custom' },
   crown:        { type: 'custom' },
+  goalsTarget:  { type: 'custom' },
+  insightsChart:{ type: 'custom' },
+  settingsGear: { type: 'custom' },
   medal:        { type: 'custom' },
   sparkles:     { type: 'custom' },
   moon:         { type: 'vector', glyph: 'moon-o' },

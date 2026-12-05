@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">ScrollCount</string>
+    <string name="app_name">Brainuse</string>
     <string name="accessibility_service_description">ScrollCount detects scroll swipes in Instagram and Facebook to update your floating counter in real-time. No screen content or personal text is ever read or recorded.</string>
     <string name="notification_channel_name">ScrollCount Tracking</string>
     <string name="notification_channel_desc">Active while tracking reels in target apps</string>

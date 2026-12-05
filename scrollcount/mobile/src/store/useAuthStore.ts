@@ -4,7 +4,7 @@ import { authApi } from '../api/auth';
 import type { LoginForm, RegisterForm, AuthResponse } from '../types';
 
 interface AuthState {
-  user: { name: string; email: string } | null;
+  user: { name: string; email: string; picture?: string | null } | null;
   accessToken: string | null;
   refreshToken: string | null;
   isAuthenticated: boolean;
@@ -14,6 +14,7 @@ interface AuthState {
   initAuth: () => Promise<void>;
   login: (data: LoginForm) => Promise<void>;
   register: (data: RegisterForm) => Promise<void>;
+  loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
 }
@@ -54,7 +55,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const res: AuthResponse = await authApi.login(data);
       await AsyncStorage.setItem('accessToken', res.accessToken);
       await AsyncStorage.setItem('refreshToken', res.refreshToken);
-      const user = { name: res.name, email: res.email };
+      const user = { name: res.name, email: res.email, picture: res.picture };
       await AsyncStorage.setItem('user', JSON.stringify(user));
 
       set({
@@ -81,7 +82,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const res: AuthResponse = await authApi.register(data);
       await AsyncStorage.setItem('accessToken', res.accessToken);
       await AsyncStorage.setItem('refreshToken', res.refreshToken);
-      const user = { name: res.name, email: res.email };
+      const user = { name: res.name, email: res.email, picture: res.picture };
       await AsyncStorage.setItem('user', JSON.stringify(user));
 
       set({
@@ -94,6 +95,33 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch (err: any) {
       let message =
         err.response?.data?.message || err.message || 'Registration failed. Please try again.';
+      if (err.message === 'Network Error' || !err.response) {
+        message = 'Cannot reach backend server. Ensure backend is running and phone is on the same network.';
+      }
+      set({ error: message, isLoading: false });
+      throw new Error(message);
+    }
+  },
+
+  loginWithGoogle: async (idToken: string) => {
+    set({ isLoading: true, error: null });
+    try {
+      const res: AuthResponse = await authApi.loginWithGoogle(idToken);
+      await AsyncStorage.setItem('accessToken', res.accessToken);
+      await AsyncStorage.setItem('refreshToken', res.refreshToken);
+      const user = { name: res.name, email: res.email, picture: res.picture };
+      await AsyncStorage.setItem('user', JSON.stringify(user));
+
+      set({
+        user,
+        accessToken: res.accessToken,
+        refreshToken: res.refreshToken,
+        isAuthenticated: true,
+        isLoading: false,
+      });
+    } catch (err: any) {
+      let message =
+        err.response?.data?.message || err.message || 'Google sign-in failed. Please try again.';
       if (err.message === 'Network Error' || !err.response) {
         message = 'Cannot reach backend server. Ensure backend is running and phone is on the same network.';
       }

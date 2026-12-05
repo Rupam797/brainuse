@@ -4,4 +4,5 @@
     <color name="pill_border">#FFB45F</color>
     <color name="pill_text">#FFFFFF</color>
     <color name="pill_accent">#FFB45F</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

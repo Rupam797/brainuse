@@ -93,12 +93,8 @@ class ReelAccessibilityService : AccessibilityService() {
                     if (isReel) {
                         isCurrentlyInReelScreen = true
                         lastReelDetectedTimestamp = now
-                        notifyForegroundAppChanged(foregroundPkg)
                     } else if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-                        // Reset state if a major new window state opened that is clearly not a reel
-                        if (now - lastReelDetectedTimestamp > REEL_GRACE_PERIOD_MS) {
-                            isCurrentlyInReelScreen = false
-                        }
+                        isCurrentlyInReelScreen = false
                     }
                     root?.recycle()
                     source?.recycle()
@@ -108,36 +104,39 @@ class ReelAccessibilityService : AccessibilityService() {
             }
 
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
-                // Ensure scroll event actually came from the target package, not background or launcher
+                // Ensure scroll event actually came from the target package
                 val eventPkg = event.packageName?.toString() ?: foregroundPkg
                 if (!isTargetApp(eventPkg)) return
 
-                // Process scroll event if inside a verified reel interface
+                val appKey = ReelDetectionRules.getAppKey(eventPkg)
+                val source = event.source
+
+                // 1. HARD DISQUALIFICATION: If the scrolling node is a known non-reel feed
+                // (Home feed, search results, comments, stories, profile), immediately discard!
+                if (ReelDetectionRules.isNonReelScrollSource(source, appKey)) {
+                    isCurrentlyInReelScreen = false
+                    source?.recycle()
+                    return
+                }
+
+                // 2. Strict verification: Is this actually a Reel / Shorts swipe?
+                val root = try { rootInActiveWindow } catch (_: Exception) { null }
+                val isReelSwipe = ReelDetectionRules.isVerifiedReelSwipe(eventPkg, root, source)
+                root?.recycle()
+                source?.recycle()
+
+                if (!isReelSwipe) {
+                    return
+                }
+
+                // 3. Debounce window to ensure one swipe gesture equals strictly one count
                 if (now - lastScrollTimestamp >= ReelDetectionRules.SWIPE_DEBOUNCE_MS) {
-                    var isReel = isCurrentlyInReelScreen || (now - lastReelDetectedTimestamp <= REEL_GRACE_PERIOD_MS)
-
-                    // Secondary check: examine the scrolling view or active window directly
-                    if (!isReel) {
-                        try {
-                            val source = event.source
-                            val root = rootInActiveWindow
-                            isReel = ReelDetectionRules.isAppReelScreen(eventPkg, root, source)
-                            source?.recycle()
-                            root?.recycle()
-                        } catch (e: Exception) {
-                            Log.w("ReelAccessibility", "Error checking scroll root", e)
-                        }
-                    }
-
-                    if (isReel) {
-                        // Check if it's purely horizontal scrolling (e.g. story swiping)
-                        val isPureHorizontal = event.scrollDeltaX != 0 && event.scrollDeltaY == 0
-                        if (!isPureHorizontal) {
-                            lastScrollTimestamp = now
-                            lastReelDetectedTimestamp = now
-                            isCurrentlyInReelScreen = true
-                            handleReelSwipe(eventPkg)
-                        }
+                    val isPureHorizontal = event.scrollDeltaX != 0 && event.scrollDeltaY == 0
+                    if (!isPureHorizontal) {
+                        lastScrollTimestamp = now
+                        lastReelDetectedTimestamp = now
+                        isCurrentlyInReelScreen = true
+                        handleReelSwipe(eventPkg)
                     }
                 }
             }
