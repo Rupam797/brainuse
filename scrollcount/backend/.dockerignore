@@ -1,6 +1,8 @@
 # Brainuse Backend - Railway/Docker ignore
 .git
 .gitignore
+.env
+.env.*
 *.md
 .idea
 .vscode
