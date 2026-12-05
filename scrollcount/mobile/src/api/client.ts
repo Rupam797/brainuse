@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // ─── Production vs Development API URL ────────────────────────────
 // Change PRODUCTION_URL to your Railway/Render deployment URL after deploying.
 // The app will use PRODUCTION_URL in release builds and DEV_URL in debug builds.
-const PRODUCTION_URL = 'https://YOUR-BACKEND.up.railway.app/api'; // ← UPDATE THIS
+const PRODUCTION_URL = 'https://brainuse.onrender.com/api';
 const DEV_URL = 'http://192.168.0.5:8080/api';
 
 const BASE_URL = __DEV__ ? DEV_URL : PRODUCTION_URL;
