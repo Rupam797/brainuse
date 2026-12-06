@@ -251,27 +251,24 @@ export const DashboardScreen: React.FC = () => {
             </View>
           </View>
 
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#C0503B" />
-            }
-          >
-            {/* ── GREETING ROW (Auto-dismisses after 3s on redirect/login) ── */}
+          <View style={styles.bodyWrapper}>
+            {/* ── FLOATING GREETING TOAST (Auto-dismisses after 3s without shifting layout) ── */}
             {greetingVisible && (
               <Animated.View
-                style={{
-                  opacity: greetingAnim,
-                  transform: [
-                    {
-                      translateY: greetingAnim.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [-16, 0],
-                      }),
-                    },
-                  ],
-                }}
+                style={[
+                  styles.floatingGreetingWrap,
+                  {
+                    opacity: greetingAnim,
+                    transform: [
+                      {
+                        translateY: greetingAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [-16, 0],
+                        }),
+                      },
+                    ],
+                  },
+                ]}
               >
                 <TouchableOpacity
                   style={[
@@ -319,7 +316,14 @@ export const DashboardScreen: React.FC = () => {
               </Animated.View>
             )}
 
-            {/* ── HERO SECTION ──────────────────────────────── */}
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
+              showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#C0503B" />
+              }
+            >
+              {/* ── HERO SECTION ──────────────────────────────── */}
             <View style={styles.heroCenter}>
               {/* Animated Brain Mascot */}
               <Pressable onPress={handleMascotTap} style={styles.mascotPressable}>
@@ -462,6 +466,7 @@ export const DashboardScreen: React.FC = () => {
               </View>
             </TouchableOpacity>
           </ScrollView>
+          </View>
         </View>
 
         {/* ═══════════════════════════════════════════════════════════ */}
@@ -847,11 +852,23 @@ const styles = StyleSheet.create({
   screenContainer: { flex: 1 },
   safeArea: { flex: 1 },
   mainContainer: { flex: 1 },
+  bodyWrapper: {
+    flex: 1,
+    position: 'relative',
+  },
+  floatingGreetingWrap: {
+    position: 'absolute',
+    top: 4,
+    left: 16,
+    right: 16,
+    zIndex: 20,
+  },
   scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 24,
-    gap: 14,
+    paddingTop: 68,
+    paddingBottom: 18,
   },
 
   // ── Top Bar ───────────────────────────────────────────────────
@@ -976,9 +993,10 @@ const styles = StyleSheet.create({
 
   // ── Hero Center ───────────────────────────────────────────────
   heroCenter: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 20,
+    paddingVertical: 12,
   },
   mascotPressable: {
     alignItems: 'center',
