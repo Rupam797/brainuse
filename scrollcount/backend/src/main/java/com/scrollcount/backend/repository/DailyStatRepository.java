@@ -22,5 +22,13 @@ public interface DailyStatRepository extends JpaRepository<DailyStat, Long> {
            "GROUP BY d.statDate HAVING SUM(d.reelsCount) > 0 ORDER BY d.statDate ASC")
     List<LocalDate> findActiveDatesByUserId(@Param("userId") Long userId);
 
+    @Query("SELECT d.user.id, COALESCE(SUM(d.reelsCount), 0), COALESCE(SUM(d.secondsSpent), 0) " +
+           "FROM DailyStat d WHERE d.user.id IN :userIds AND d.statDate BETWEEN :from AND :to " +
+           "GROUP BY d.user.id")
+    List<Object[]> sumStatsByUserIdsAndDateBetween(
+            @Param("userIds") List<Long> userIds,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to);
+
     void deleteAllByUserId(Long userId);
 }

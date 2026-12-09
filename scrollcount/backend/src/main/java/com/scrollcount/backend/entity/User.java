@@ -24,6 +24,9 @@ public class User {
     @Column(length = 500)
     private String picture;
 
+    @Column(name = "invite_code", unique = true, length = 16)
+    private String inviteCode;
+
     @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 

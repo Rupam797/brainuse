@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,9 @@ import {
   Platform,
   StatusBar,
   Share,
+  RefreshControl,
+  Image,
+  ActivityIndicator,
 } from 'react-native';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useStatsStore } from '../store/useStatsStore';
@@ -21,6 +24,7 @@ import {
   useLeaderboardStore,
   type LeaderboardFriend,
 } from '../store/useLeaderboardStore';
+import type { BattleRange } from '../api/battle';
 import { useTheme } from '../theme/theme';
 import { Icon } from '../components/Icon';
 
@@ -148,21 +152,41 @@ const ChartBarIconSvg: React.FC<{ size?: number; color?: string }> = ({
   </Svg>
 );
 
+const RANGE_LABELS: Record<BattleRange, string> = {
+  day: 'Today',
+  week: 'This Week',
+  all: 'All Time',
+};
+const RANGE_ORDER: BattleRange[] = ['day', 'week', 'all'];
+
 export const ShareScreen: React.FC = () => {
   const { isDark, colors } = useTheme();
-  const { todayStats } = useStatsStore();
-  const { user } = useAuthStore();
+  const { todayStats, syncWithBackend } = useStatsStore();
+  const { user, isAuthenticated } = useAuthStore();
   const {
     friends,
     inviteCode,
+    range,
+    isLoading,
+    lastInviteFeedback,
     loadLeaderboard,
+    setRange,
     addFriend,
+    joinWithInviteCode,
+    removeFriend,
     updateMyStats,
     shareViaWhatsApp,
+    generateInviteLink,
+    clearInviteFeedback,
   } = useLeaderboardStore();
 
   const [showAddModal, setShowAddModal] = useState(false);
+  const [modalTab, setModalTab] = useState<'code' | 'manual'>('code');
+  const [inviteCodeInput, setInviteCodeInput] = useState('');
   const [newFriendName, setNewFriendName] = useState('');
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [isJoining, setIsJoining] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const bgColor = colors.bgSolid;
   const textColor = colors.textPrimary;
@@ -183,56 +207,140 @@ export const ShareScreen: React.FC = () => {
     updateMyStats(todayStats.total.reels, todayStats.total.seconds, 0);
   }, [todayStats.total.reels, todayStats.total.seconds, updateMyStats]);
 
-  const handleCopyCode = useCallback(async () => {
+  // Show alert when deep-link invite resolves
+  useEffect(() => {
+    if (lastInviteFeedback) {
+      Alert.alert(
+        lastInviteFeedback.type === 'success' ? 'Battle Invite' : 'Invite Failed',
+        lastInviteFeedback.message,
+      );
+      clearInviteFeedback();
+    }
+  }, [lastInviteFeedback, clearInviteFeedback]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await syncWithBackend();
+      await loadLeaderboard();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [syncWithBackend, loadLeaderboard]);
+
+  const handleShareInviteLink = useCallback(async () => {
+    const link = generateInviteLink();
     try {
       await Share.share({
-        message: `Join my Battle leaderboard on Brainuse with code: ${inviteCode}`,
+        message:
+          `Join my Reels Battle on Brainuse!\n` +
+          `Tap link: ${link}\n` +
+          `Or enter code: ${inviteCode}`,
       });
     } catch {
-      Alert.alert('Invite Code', `Your invite code is: ${inviteCode}`);
+      Alert.alert('Invite Code', `Share this code with friends: ${inviteCode}`);
     }
-  }, [inviteCode]);
+  }, [inviteCode, generateInviteLink]);
 
-  const handleAddFriend = useCallback(() => {
-    const trimmed = newFriendName.trim();
+  const handleCycleRange = useCallback(() => {
+    const idx = RANGE_ORDER.indexOf(range);
+    const nextRange = RANGE_ORDER[(idx + 1) % RANGE_ORDER.length];
+    setRange(nextRange);
+  }, [range, setRange]);
+
+  const handleJoinByCode = useCallback(async () => {
+    const trimmed = inviteCodeInput.trim();
     if (!trimmed) {
-      Alert.alert('Enter Name', "Please enter your friend's name.");
+      setModalError('Please enter your friend\'s invite code.');
       return;
     }
-    addFriend(trimmed);
+    setModalError(null);
+    setIsJoining(true);
+    try {
+      const result = await joinWithInviteCode(trimmed);
+      if (result.success) {
+        setInviteCodeInput('');
+        setShowAddModal(false);
+        Alert.alert('Friend Added', result.message);
+      } else {
+        setModalError(result.message);
+      }
+    } finally {
+      setIsJoining(false);
+    }
+  }, [inviteCodeInput, joinWithInviteCode]);
+
+  const handleAddFriend = useCallback(async () => {
+    const trimmed = newFriendName.trim();
+    if (!trimmed) {
+      setModalError("Please enter your friend's name.");
+      return;
+    }
+    setModalError(null);
+    await addFriend(trimmed);
     setNewFriendName('');
     setShowAddModal(false);
   }, [newFriendName, addFriend]);
 
-  // Ensure default mock / active leaderboard items matching the reference
+  // Sort participants dynamically highest → lowest reels
   const myTotal = todayStats.total.reels;
+  const sortedFriends = useMemo(() => {
+    const list = friends.map((f) => {
+      if (f.isYou) {
+        const displayReels = range === 'day' ? myTotal : Math.max(f.totalReels, myTotal);
+        return {
+          ...f,
+          name: 'You',
+          avatarInitial: user?.name ? user.name.charAt(0).toUpperCase() : 'Y',
+          picture: user?.picture ?? f.picture,
+          totalReels: displayReels,
+        };
+      }
+      return f;
+    });
+    return list.sort((a, b) => b.totalReels - a.totalReels);
+  }, [friends, myTotal, range, user?.name, user?.picture]);
 
-  const displayFriends = [
-    {
-      id: '1',
-      name: 'Rohan Sharma',
-      initial: 'R',
-      rank: 1,
-      reels: 84,
-      isYou: false,
-    },
-    {
-      id: '2',
-      name: 'Priya Patel',
-      initial: 'P',
-      rank: 2,
-      reels: 42,
-      isYou: false,
-    },
-    {
-      id: '3',
-      name: user?.name || 'You',
-      initial: user?.name ? user.name.charAt(0).toUpperCase() : 'Y',
-      rank: 3,
-      reels: myTotal,
-      isYou: true,
-    },
-  ];
+  const first = sortedFriends[0] ?? null;
+  const second = sortedFriends[1] ?? null;
+  const third = sortedFriends[2] ?? null;
+  const restFriends = sortedFriends.slice(3);
+
+  const renderPodiumAvatar = (
+    entry: LeaderboardFriend | null,
+    circleStyle: any,
+    isThird = false,
+  ) => {
+    if (!entry) {
+      return (
+        <View style={[styles.avatarCircle, circleStyle, { backgroundColor: avatarBg }]}>
+          <Text style={[styles.avatarLetter, { color: subTextColor }]}>?</Text>
+        </View>
+      );
+    }
+    if (entry.picture) {
+      return (
+        <Image
+          source={{ uri: entry.picture }}
+          style={[styles.avatarCircle, circleStyle, { overflow: 'hidden' }]}
+          resizeMode="cover"
+        />
+      );
+    }
+    return (
+      <View
+        style={[
+          styles.avatarCircle,
+          circleStyle,
+          !isThird && { backgroundColor: avatarBg },
+        ]}
+      >
+        <Text style={[styles.avatarLetter, { color: isThird ? '#FFFFFF' : textColor }]}>
+          {entry.avatarInitial}
+        </Text>
+      </View>
+    );
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: bgColor }]}>
@@ -242,7 +350,17 @@ export const ShareScreen: React.FC = () => {
         translucent={Platform.OS === 'android'}
       />
       <SafeAreaView style={[styles.safeArea, { backgroundColor: bgColor }]}>
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#FA8572"
+            />
+          }
+        >
 
           {/* ── Top Header ────────────────────────────────────── */}
           <View style={styles.header}>
@@ -256,33 +374,37 @@ export const ShareScreen: React.FC = () => {
 
               <TouchableOpacity
                 style={[styles.addBtn, { backgroundColor: pillBg, borderColor: pillBorder }]}
-                onPress={() => setShowAddModal(true)}
+                onPress={() => {
+                  setModalError(null);
+                  setModalTab('code');
+                  setShowAddModal(true);
+                }}
                 activeOpacity={0.8}
               >
                 <UserPlusSvg size={14} color={textColor} />
-                <Text style={[styles.addBtnText, { color: textColor }]}>Add</Text>
+                <Text style={[styles.addBtnText, { color: textColor }]}>Join / Add</Text>
               </TouchableOpacity>
             </View>
 
             <Text style={[styles.headerSubtitle, { color: subTextColor }]}>
-              See who's the biggest reel addict
+              {isAuthenticated
+                ? 'Challenge friends & compare daily reels'
+                : 'Sign in to battle real friends across devices'}
             </Text>
           </View>
 
-          {/* ── WhatsApp Invite Card (Clean Green, NO GLOW) ───── */}
-          <View
+          {/* ── WhatsApp Invite Card (Whole card tappable) ────── */}
+          <TouchableOpacity
             style={[
               styles.inviteCard,
               !isDark && { backgroundColor: '#ECFDF5', borderColor: '#86EFAC' },
             ]}
+            onPress={shareViaWhatsApp}
+            activeOpacity={0.85}
           >
-            <TouchableOpacity
-              style={styles.whatsAppIconBox}
-              onPress={shareViaWhatsApp}
-              activeOpacity={0.8}
-            >
+            <View style={styles.whatsAppIconBox}>
               <WhatsAppSvg size={22} color="#FFFFFF" />
-            </TouchableOpacity>
+            </View>
 
             <View style={styles.inviteTextBox}>
               <Text style={[styles.inviteHeading, !isDark && { color: '#065F46' }]}>
@@ -290,11 +412,11 @@ export const ShareScreen: React.FC = () => {
               </Text>
               <View style={styles.inviteCodeRow}>
                 <Text style={[styles.inviteCodeLabel, !isDark && { color: '#047857' }]}>
-                  Share your code:{' '}
+                  Your code:{' '}
                 </Text>
                 <View style={[styles.codeBadge, !isDark && { backgroundColor: '#D1FAE5' }]}>
                   <Text style={[styles.codeBadgeText, !isDark && { color: '#047857' }]}>
-                    {inviteCode}
+                    {inviteCode || '------'}
                   </Text>
                 </View>
               </View>
@@ -305,43 +427,50 @@ export const ShareScreen: React.FC = () => {
                 styles.copyBtn,
                 !isDark && { backgroundColor: 'rgba(4, 120, 87, 0.12)' },
               ]}
-              onPress={handleCopyCode}
+              onPress={handleShareInviteLink}
               activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <CopySvg size={16} color={isDark ? '#FFFFFF' : '#065F46'} />
             </TouchableOpacity>
-          </View>
+          </TouchableOpacity>
 
           {/* ── Leaderboard Section Header ────────────────────── */}
           <View style={styles.leaderboardHeader}>
             <View style={styles.leaderboardTitleGroup}>
               <TrophySvg size={18} color="#FA8572" />
               <Text style={[styles.leaderboardTitle, { color: textColor }]}>Leaderboard</Text>
+              {isLoading && <ActivityIndicator size="small" color="#FA8572" />}
             </View>
 
             <TouchableOpacity
               style={[styles.timeDropdown, { backgroundColor: pillBg, borderColor: pillBorder }]}
+              onPress={handleCycleRange}
               activeOpacity={0.8}
             >
-              <Text style={[styles.timeDropdownText, { color: subTextColor }]}>This Week</Text>
+              <Text style={[styles.timeDropdownText, { color: subTextColor }]}>
+                {RANGE_LABELS[range]}
+              </Text>
               <ChevronDownSvg size={11} color={subTextColor} />
             </TouchableOpacity>
           </View>
 
-          {/* ── Podium Top 3 Visual (No Glowing Effects) ───────── */}
+          {/* ── Podium Top 3 Visual (Dynamic, No Glowing Effects) ─ */}
           <View style={styles.podiumContainer}>
-            {/* 2nd Place (Priya Patel) */}
+            {/* 2nd Place */}
             <View style={[styles.podiumColumn, styles.podiumCol2]}>
               <View style={styles.avatarWrap}>
-                <View style={[styles.avatarCircle, styles.avatarCircle2, { backgroundColor: avatarBg }]}>
-                  <Text style={[styles.avatarLetter, { color: textColor }]}>P</Text>
-                </View>
+                {renderPodiumAvatar(second, styles.avatarCircle2)}
                 <View style={[styles.rankBadge, styles.rankBadge2]}>
                   <Text style={styles.rankBadgeText}>2</Text>
                 </View>
               </View>
-              <Text style={[styles.podiumName, { color: textColor }]} numberOfLines={1}>Priya Patel</Text>
-              <Text style={[styles.podiumScore, { color: textColor }]}>42</Text>
+              <Text style={[styles.podiumName, { color: textColor }]} numberOfLines={1}>
+                {second ? second.name : 'Invite Friend'}
+              </Text>
+              <Text style={[styles.podiumScore, { color: textColor }]}>
+                {second ? second.totalReels : '-'}
+              </Text>
               <Text style={[styles.podiumScoreUnit, { color: subTextColor }]}>reels</Text>
 
               {/* Pedestal Block 2 */}
@@ -356,19 +485,21 @@ export const ShareScreen: React.FC = () => {
               </View>
             </View>
 
-            {/* 1st Place (Rohan Sharma) */}
+            {/* 1st Place */}
             <View style={[styles.podiumColumn, styles.podiumCol1]}>
               <CrownCrownSvg size={24} color="#F59E0B" />
               <View style={styles.avatarWrap}>
-                <View style={[styles.avatarCircle, styles.avatarCircle1, { backgroundColor: avatarBg }]}>
-                  <Text style={[styles.avatarLetter, { color: textColor }]}>R</Text>
-                </View>
+                {renderPodiumAvatar(first, styles.avatarCircle1)}
                 <View style={[styles.rankBadge, styles.rankBadge1]}>
                   <Text style={styles.rankBadgeText}>1</Text>
                 </View>
               </View>
-              <Text style={[styles.podiumName, { color: textColor }]} numberOfLines={1}>Rohan Sharma</Text>
-              <Text style={[styles.podiumScore, { color: '#F59E0B' }]}>84</Text>
+              <Text style={[styles.podiumName, { color: textColor }]} numberOfLines={1}>
+                {first ? first.name : 'You'}
+              </Text>
+              <Text style={[styles.podiumScore, { color: '#F59E0B' }]}>
+                {first ? first.totalReels : myTotal}
+              </Text>
               <Text style={[styles.podiumScoreUnit, { color: subTextColor }]}>reels</Text>
 
               {/* Pedestal Block 1 */}
@@ -383,18 +514,20 @@ export const ShareScreen: React.FC = () => {
               </View>
             </View>
 
-            {/* 3rd Place (You) */}
+            {/* 3rd Place */}
             <View style={[styles.podiumColumn, styles.podiumCol3]}>
               <View style={styles.avatarWrap}>
-                <View style={[styles.avatarCircle, styles.avatarCircle3]}>
-                  <Text style={[styles.avatarLetter, { color: '#FFFFFF' }]}>Y</Text>
-                </View>
+                {renderPodiumAvatar(third, styles.avatarCircle3, true)}
                 <View style={[styles.rankBadge, styles.rankBadge3]}>
                   <Text style={styles.rankBadgeText}>3</Text>
                 </View>
               </View>
-              <Text style={[styles.podiumName, { color: textColor }]} numberOfLines={1}>You</Text>
-              <Text style={[styles.podiumScore, { color: textColor }]}>{myTotal}</Text>
+              <Text style={[styles.podiumName, { color: textColor }]} numberOfLines={1}>
+                {third ? third.name : 'Invite Friend'}
+              </Text>
+              <Text style={[styles.podiumScore, { color: textColor }]}>
+                {third ? third.totalReels : '-'}
+              </Text>
               <Text style={[styles.podiumScoreUnit, { color: subTextColor }]}>reels</Text>
 
               {/* Pedestal Block 3 */}
@@ -410,6 +543,45 @@ export const ShareScreen: React.FC = () => {
             </View>
           </View>
 
+          {/* ── Full Rankings List (4th place & beyond) ──────── */}
+          {restFriends.length > 0 && (
+            <View style={[styles.howCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+              <Text style={[styles.howTitle, { color: textColor }]}>All Competitors</Text>
+              {restFriends.map((friend, index) => (
+                <View key={friend.id} style={[styles.rankListRow, { borderColor: cardBorder }]}>
+                  <Text style={[styles.rankListPos, { color: subTextColor }]}>#{index + 4}</Text>
+                  <View style={[styles.rankListAvatar, { backgroundColor: isDark ? '#1D1D1D' : '#F3F4F6' }]}>
+                    <Text style={[styles.rankListAvatarText, { color: textColor }]}>
+                      {friend.avatarInitial}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.rankListName, { color: textColor }]} numberOfLines={1}>
+                      {friend.name}
+                    </Text>
+                  </View>
+                  <Text style={[styles.rankListScore, { color: textColor }]}>
+                    {friend.totalReels} <Text style={{ color: subTextColor, fontSize: 11, fontWeight: '400' }}>reels</Text>
+                  </Text>
+                  {!friend.isYou && (
+                    <TouchableOpacity
+                      onPress={() =>
+                        Alert.alert('Remove Friend', `Remove ${friend.name} from your leaderboard?`, [
+                          { text: 'Cancel', style: 'cancel' },
+                          { text: 'Remove', style: 'destructive', onPress: () => removeFriend(friend.id) },
+                        ])
+                      }
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      style={{ marginLeft: 10 }}
+                    >
+                      <Icon name="close" size={14} color={subTextColor} />
+                    </TouchableOpacity>
+                  )}
+                </View>
+              ))}
+            </View>
+          )}
+
           {/* ── How Battle Works Card ─────────────────────────── */}
           <View style={[styles.howCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
             <Text style={[styles.howTitle, { color: textColor }]}>How Battle Works</Text>
@@ -420,7 +592,7 @@ export const ShareScreen: React.FC = () => {
                 <LinkIconSvg size={16} color="#FA8572" />
               </View>
               <Text style={[styles.howStepText, { color: isDark ? '#D1D5DB' : '#4B5563' }]}>
-                Invite friends via WhatsApp using your unique link
+                Tap the WhatsApp card to send your invite link & code
               </Text>
             </View>
 
@@ -430,24 +602,24 @@ export const ShareScreen: React.FC = () => {
                 <UsersIconSvg size={16} color="#FA8572" />
               </View>
               <Text style={[styles.howStepText, { color: isDark ? '#D1D5DB' : '#4B5563' }]}>
-                Friends join with your invite code automatically
+                Tap Join / Add and enter a friend's invite code to connect
               </Text>
             </View>
 
             {/* Step 3 */}
-            <View style={styles.howStepRow}>
+            <View style={[styles.howStepRow, { marginBottom: 0 }]}>
               <View style={[styles.howIconBox, { backgroundColor: stepIconBg, borderColor: stepIconBorder }]}>
                 <ChartBarIconSvg size={16} color="#FA8572" />
               </View>
               <Text style={[styles.howStepText, { color: isDark ? '#D1D5DB' : '#4B5563' }]}>
-                Everyone's reel count syncs to the leaderboard
+                Pull down to sync & compare everyone's real reel counts
               </Text>
             </View>
           </View>
         </ScrollView>
       </SafeAreaView>
 
-      {/* ── Add Friend Modal ─────────────────────────────────── */}
+      {/* ── Join / Add Friend Modal ──────────────────────────── */}
       <Modal
         visible={showAddModal}
         transparent
@@ -456,33 +628,95 @@ export const ShareScreen: React.FC = () => {
       >
         <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
           <View style={[styles.modalCard, { backgroundColor: pillBg, borderColor: pillBorder }]}>
-            <Text style={[styles.modalTitle, { color: textColor }]}>Add Friend</Text>
-            <Text style={[styles.modalSubtitle, { color: subTextColor }]}>
-              Enter friend's name to add them to the leaderboard
-            </Text>
+            <Text style={[styles.modalTitle, { color: textColor }]}>Battle Friends</Text>
 
-            <TextInput
-              style={[
-                styles.modalInput,
-                {
-                  backgroundColor: isDark ? '#101010' : '#FAF8F5',
-                  borderColor: pillBorder,
-                  color: textColor,
-                },
-              ]}
-              placeholder="Friend's name..."
-              placeholderTextColor={isDark ? '#666666' : '#9CA3AF'}
-              value={newFriendName}
-              onChangeText={setNewFriendName}
-              autoFocus
-              onSubmitEditing={handleAddFriend}
-            />
+            {/* Mode Switcher: Join with Code vs Add Local Rival */}
+            <View style={[styles.modalTabRow, { backgroundColor: isDark ? '#101010' : '#F3F1EC', borderColor: pillBorder }]}>
+              <TouchableOpacity
+                style={[styles.modalTabBtn, modalTab === 'code' && styles.modalTabBtnActive]}
+                onPress={() => {
+                  setModalTab('code');
+                  setModalError(null);
+                }}
+              >
+                <Text style={[styles.modalTabText, { color: modalTab === 'code' ? '#000000' : subTextColor }]}>
+                  Invite Code
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalTabBtn, modalTab === 'manual' && styles.modalTabBtnActive]}
+                onPress={() => {
+                  setModalTab('manual');
+                  setModalError(null);
+                }}
+              >
+                <Text style={[styles.modalTabText, { color: modalTab === 'manual' ? '#000000' : subTextColor }]}>
+                  Add Local
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {modalTab === 'code' ? (
+              <>
+                <Text style={[styles.modalSubtitle, { color: subTextColor }]}>
+                  Enter your friend's 6-character Brainuse invite code
+                </Text>
+                <TextInput
+                  style={[
+                    styles.modalInput,
+                    styles.codeTextInput,
+                    {
+                      backgroundColor: isDark ? '#101010' : '#FAF8F5',
+                      borderColor: pillBorder,
+                      color: textColor,
+                    },
+                  ]}
+                  placeholder="e.g. 7XBV7N"
+                  placeholderTextColor={isDark ? '#666666' : '#9CA3AF'}
+                  value={inviteCodeInput}
+                  onChangeText={(txt) => setInviteCodeInput(txt.toUpperCase())}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={12}
+                  autoFocus
+                  onSubmitEditing={handleJoinByCode}
+                />
+              </>
+            ) : (
+              <>
+                <Text style={[styles.modalSubtitle, { color: subTextColor }]}>
+                  Add a friend locally to track alongside you
+                </Text>
+                <TextInput
+                  style={[
+                    styles.modalInput,
+                    {
+                      backgroundColor: isDark ? '#101010' : '#FAF8F5',
+                      borderColor: pillBorder,
+                      color: textColor,
+                    },
+                  ]}
+                  placeholder="Friend's name..."
+                  placeholderTextColor={isDark ? '#666666' : '#9CA3AF'}
+                  value={newFriendName}
+                  onChangeText={setNewFriendName}
+                  autoFocus
+                  onSubmitEditing={handleAddFriend}
+                />
+              </>
+            )}
+
+            {modalError && (
+              <Text style={styles.modalErrorText}>{modalError}</Text>
+            )}
 
             <View style={styles.modalActions}>
               <TouchableOpacity
                 style={[styles.modalCancelBtn, { backgroundColor: isDark ? '#202020' : '#F3F4F6' }]}
                 onPress={() => {
+                  setInviteCodeInput('');
                   setNewFriendName('');
+                  setModalError(null);
                   setShowAddModal(false);
                 }}
               >
@@ -490,9 +724,16 @@ export const ShareScreen: React.FC = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.modalAddBtn}
-                onPress={handleAddFriend}
+                onPress={modalTab === 'code' ? handleJoinByCode : handleAddFriend}
+                disabled={isJoining}
               >
-                <Text style={styles.modalAddText}>Add</Text>
+                {isJoining ? (
+                  <ActivityIndicator size="small" color="#000000" />
+                ) : (
+                  <Text style={styles.modalAddText}>
+                    {modalTab === 'code' ? 'Join' : 'Add'}
+                  </Text>
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -898,6 +1139,74 @@ const styles = StyleSheet.create({
   modalAddText: {
     color: '#000000',
     fontSize: 14,
+    fontWeight: '800',
+  },
+  modalTabRow: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 4,
+    marginTop: 10,
+    marginBottom: 12,
+    gap: 4,
+  },
+  modalTabBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 9,
+    alignItems: 'center',
+  },
+  modalTabBtnActive: {
+    backgroundColor: '#FA8572',
+  },
+  modalTabText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  codeTextInput: {
+    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: 3,
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  modalErrorText: {
+    color: '#EF4444',
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: -8,
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  rankListRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    gap: 10,
+  },
+  rankListPos: {
+    width: 26,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  rankListAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  rankListAvatarText: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  rankListName: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  rankListScore: {
+    fontSize: 15,
     fontWeight: '800',
   },
 });
