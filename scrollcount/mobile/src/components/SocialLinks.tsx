@@ -8,11 +8,11 @@ import {
   StyleProp,
   ViewStyle,
   TextStyle,
-  Alert,
 } from 'react-native';
 import { Icon, type IconName } from './Icon';
 import { SOCIAL_BRAND_COLORS } from '../lib/iconRegistry';
 import { useTheme } from '../theme/theme';
+import { showDialog } from './AppDialog';
 
 export interface SocialLinkItem {
   name: IconName;
@@ -51,10 +51,20 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
       if (supported) {
         await Linking.openURL(item.href);
       } else {
-        Alert.alert('Unable to open URL', `Cannot open this link: ${item.href}`);
+        showDialog({
+          title: 'Unable to open URL',
+          message: `Cannot open this link: ${item.href}`,
+          icon: 'warning',
+          tone: 'warning',
+        });
       }
     } catch {
-      Alert.alert('Error', 'An error occurred while opening the link.');
+      showDialog({
+        title: 'Error',
+        message: 'An error occurred while opening the link.',
+        icon: 'warning',
+        tone: 'destructive',
+      });
     }
   };
 

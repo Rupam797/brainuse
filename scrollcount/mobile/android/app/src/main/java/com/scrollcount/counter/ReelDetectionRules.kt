@@ -2,6 +2,7 @@ package com.scrollcount.counter
 
 import android.content.res.Resources
 import android.graphics.Rect
+import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 
 /**
@@ -151,7 +152,11 @@ object ReelDetectionRules {
             "com.facebook.katana:id/fb_shorts_viewer_view_pager",
             "com.facebook.katana:id/reel_video_view",
             "com.facebook.katana:id/reels_viewer",
-            "com.facebook.katana:id/reels_container"
+            "com.facebook.katana:id/reels_container",
+            "com.facebook.katana:id/fb_reels_container",
+            "com.facebook.katana:id/reels_player_view",
+            "com.facebook.lite:id/reels_viewer",
+            "com.facebook.lite:id/fb_shorts_container"
         )
 
         val NON_REEL_FEED_IDS = listOf(
@@ -163,11 +168,13 @@ object ReelDetectionRules {
             "com.facebook.katana:id/comments_list"
         )
 
-        private val COMMENT_SHEET_KEYWORDS = listOf(
-            "write a comment",
-            "add a comment",
+        private val COMMENT_SHEET_STRICT_KEYWORDS = listOf(
             "most relevant",
-            "all comments"
+            "all comments",
+            "top comments",
+            "no comments yet",
+            "be the first to comment",
+            "view more comments"
         )
 
         private val HOME_FEED_KEYWORDS = listOf(
@@ -182,46 +189,78 @@ object ReelDetectionRules {
             "create a reel",
             "save reel",
             "original audio",
-            "double tap to like"
+            "double tap to like",
+            "scroll for next reel"
         )
 
-        private fun isVisibleOnScreen(node: AccessibilityNodeInfo): Boolean {
-            if (!node.isVisibleToUser) return false
+        private val LIKE_BUTTON_REGEX = Regex("""\b(likes?|unlike|react)\b""")
+        private val COMMENT_SHARE_BUTTON_REGEX = Regex("""\b(comments?|shares?|send|remix)\b""")
+
+        private fun isBoundsOnScreen(node: AccessibilityNodeInfo): Boolean {
             val rect = Rect()
             node.getBoundsInScreen(rect)
             val dm = Resources.getSystem().displayMetrics
-            return rect.width() > 4 &&
-                rect.height() > 4 &&
+            return rect.width() > 2 &&
+                rect.height() > 2 &&
                 rect.right > 0 &&
                 rect.bottom > 0 &&
                 rect.left < dm.widthPixels &&
                 rect.top < dm.heightPixels
         }
 
+        private fun isVisibleOnScreen(node: AccessibilityNodeInfo): Boolean {
+            return node.isVisibleToUser && isBoundsOnScreen(node)
+        }
+
         private fun isFullScreenPagerNode(node: AccessibilityNodeInfo): Boolean {
             val rect = Rect()
             node.getBoundsInScreen(rect)
             val dm = Resources.getSystem().displayMetrics
-            return rect.width() >= (dm.widthPixels * 0.85f) &&
-                rect.height() >= (dm.heightPixels * 0.68f)
+            return rect.width() >= (dm.widthPixels * 0.80f) &&
+                rect.height() >= (dm.heightPixels * 0.55f) &&
+                rect.top <= (dm.heightPixels * 0.22f)
         }
 
         private fun isVerticalPagerClass(className: String): Boolean {
             return className.contains("ViewPager2")
         }
 
+        fun isHorizontalOnlyScrollNode(node: AccessibilityNodeInfo?): Boolean {
+            if (node == null) return false
+            val className = node.className?.toString() ?: ""
+            if (className.contains("HorizontalScrollView")) return true
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                var hasHoriz = false
+                var hasVert = false
+                for (action in node.actionList) {
+                    when (action.id) {
+                        AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.id,
+                        AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.id -> hasHoriz = true
+                        AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
+                        AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id -> hasVert = true
+                    }
+                }
+                if (hasHoriz && !hasVert) return true
+            }
+            return false
+        }
+
         /**
          * Returns true if the scrolling source node itself is a Facebook Reels viewer
-         * or a full-screen ViewPager2 (or its internal RecyclerViewImpl child).
+         * or a full-screen vertical ViewPager2 (or its internal RecyclerViewImpl child).
          */
         fun isReelPagerOrChild(node: AccessibilityNodeInfo?): Boolean {
             if (node == null) return false
+            if (isHorizontalOnlyScrollNode(node)) return false
+
             val sClass = node.className?.toString() ?: ""
             val sId = node.viewIdResourceName?.lowercase() ?: ""
 
             if (sId.contains("warion") || sId.contains("fb_shorts") ||
                 sId.contains("reel_video_view") || sId.contains("reels_viewer") ||
-                sId.contains("reels_container")
+                sId.contains("reels_container") || sId.contains("fb_reels") ||
+                sId.contains("reels_player")
             ) {
                 return true
             }
@@ -233,12 +272,13 @@ object ReelDetectionRules {
             try {
                 var parent = node.parent
                 var depth = 0
-                while (parent != null && depth < 3) {
+                while (parent != null && depth < 4) {
                     val pClass = parent.className?.toString() ?: ""
                     val pId = parent.viewIdResourceName?.lowercase() ?: ""
                     if (pId.contains("warion") || pId.contains("fb_shorts") ||
                         pId.contains("reels_viewer") || pId.contains("reels_container") ||
-                        (isVerticalPagerClass(pClass) && isFullScreenPagerNode(parent))
+                        pId.contains("fb_reels") || pId.contains("reels_player") ||
+                        (!isHorizontalOnlyScrollNode(parent) && isVerticalPagerClass(pClass) && isFullScreenPagerNode(parent))
                     ) {
                         parent.recycle()
                         return true
@@ -256,6 +296,7 @@ object ReelDetectionRules {
 
         /**
          * Returns true if a Comments drawer/sheet is visibly open over Facebook Reels.
+         * Avoids false-triggering on Reels' standalone "Add a comment..." bottom pill.
          */
         fun isCommentsOpen(rootNode: AccessibilityNodeInfo?): Boolean {
             if (rootNode == null) return false
@@ -272,21 +313,41 @@ object ReelDetectionRules {
                 }
             } catch (_: Exception) {}
 
+            val dm = Resources.getSystem().displayMetrics
             val queue = ArrayDeque<AccessibilityNodeInfo>()
             queue.add(rootNode)
             var visited = 0
-            val maxNodes = 90
+            val maxNodes = 220
             try {
                 while (queue.isNotEmpty() && visited < maxNodes) {
                     val current = queue.removeFirst()
                     visited++
                     val shouldRecycle = current !== rootNode
 
-                    if (isVisibleOnScreen(current)) {
-                        val txt = current.text?.toString()?.lowercase() ?: ""
-                        val desc = current.contentDescription?.toString()?.lowercase() ?: ""
-                        for (kw in COMMENT_SHEET_KEYWORDS) {
+                    if (!isBoundsOnScreen(current)) {
+                        if (shouldRecycle) current.recycle()
+                        continue
+                    }
+
+                    if (current.isVisibleToUser) {
+                        val txt = current.text?.toString()?.lowercase()?.trim() ?: ""
+                        val desc = current.contentDescription?.toString()?.lowercase()?.trim() ?: ""
+
+                        for (kw in COMMENT_SHEET_STRICT_KEYWORDS) {
                             if (txt.contains(kw) || desc.contains(kw)) {
+                                if (shouldRecycle) current.recycle()
+                                return true
+                            }
+                        }
+
+                        // Sheet header "Comments" located in center/left (never the right-rail button)
+                        if (txt == "comments" || desc == "comments") {
+                            val rect = Rect()
+                            current.getBoundsInScreen(rect)
+                            if (rect.centerX() < dm.widthPixels * 0.68f &&
+                                rect.top > dm.heightPixels * 0.10f &&
+                                rect.bottom < dm.heightPixels * 0.75f
+                            ) {
                                 if (shouldRecycle) current.recycle()
                                 return true
                             }
@@ -331,14 +392,19 @@ object ReelDetectionRules {
             val queue = ArrayDeque<AccessibilityNodeInfo>()
             queue.add(rootNode)
             var visited = 0
-            val maxNodes = 80
+            val maxNodes = 160
             try {
                 while (queue.isNotEmpty() && visited < maxNodes) {
                     val current = queue.removeFirst()
                     visited++
                     val shouldRecycle = current !== rootNode
 
-                    if (isVisibleOnScreen(current)) {
+                    if (!isBoundsOnScreen(current)) {
+                        if (shouldRecycle) current.recycle()
+                        continue
+                    }
+
+                    if (current.isVisibleToUser) {
                         val txt = current.text?.toString()?.lowercase() ?: ""
                         val desc = current.contentDescription?.toString()?.lowercase() ?: ""
                         for (kw in HOME_FEED_KEYWORDS) {
@@ -365,22 +431,27 @@ object ReelDetectionRules {
         }
 
         /**
-         * Scans up to 140 visible nodes in Facebook's Litho hierarchy for strict Reels
-         * indicators: Reels View IDs, Reels-only labels, or right-edge vertically
-         * stacked Like/Comment/Share buttons.
+         * Scans visible on-screen nodes in Facebook's Litho hierarchy for strict Reels
+         * indicators: Reels View IDs, Reels-only labels, right-edge vertically stacked
+         * Like/Comment/Share buttons, or bottom SeekBar paired with right-rail controls.
          */
         private fun scanVisibleReelsSignals(rootNode: AccessibilityNodeInfo): Boolean {
             val dm = Resources.getSystem().displayMetrics
-            val rightEdgeThreshold = (dm.widthPixels * 0.65f).toInt()
+            val rightRailMinCenterX = (dm.widthPixels * 0.68f).toInt()
             var hasRightLike = false
             var hasRightCommentOrShare = false
+            var likeX = -1
             var likeY = -1
+            var otherX = -1
             var otherY = -1
+
+            var hasBottomSeekBar = false
+            val rightRailClickableYs = ArrayList<Int>(6)
 
             val queue = ArrayDeque<AccessibilityNodeInfo>()
             queue.add(rootNode)
             var visited = 0
-            val maxNodes = 140
+            val maxNodes = 320
 
             try {
                 while (queue.isNotEmpty() && visited < maxNodes) {
@@ -388,21 +459,29 @@ object ReelDetectionRules {
                     visited++
                     val shouldRecycle = current !== rootNode
 
+                    // Prune off-screen tabs/containers (e.g. background Home/Friends/Watch pages)
+                    if (!isBoundsOnScreen(current)) {
+                        if (shouldRecycle) current.recycle()
+                        continue
+                    }
+
                     val viewId = current.viewIdResourceName?.lowercase() ?: ""
 
-                    if (viewId.contains("warion_reel_viewer") ||
+                    if (viewId.contains("warion") ||
                         viewId.contains("fb_shorts") ||
                         viewId.contains("reel_video_view") ||
                         viewId.contains("reels_viewer") ||
-                        viewId.contains("reels_container")
+                        viewId.contains("reels_container") ||
+                        viewId.contains("fb_reels") ||
+                        viewId.contains("reels_player")
                     ) {
                         if (shouldRecycle) current.recycle()
                         return true
                     }
 
-                    if (isVisibleOnScreen(current)) {
-                        val desc = current.contentDescription?.toString()?.lowercase() ?: ""
-                        val txt = current.text?.toString()?.lowercase() ?: ""
+                    if (current.isVisibleToUser) {
+                        val desc = current.contentDescription?.toString()?.lowercase()?.trim() ?: ""
+                        val txt = current.text?.toString()?.lowercase()?.trim() ?: ""
                         for (kw in REEL_ONLY_KEYWORDS) {
                             if (desc.contains(kw) || txt.contains(kw)) {
                                 if (shouldRecycle) current.recycle()
@@ -410,23 +489,60 @@ object ReelDetectionRules {
                             }
                         }
 
-                        // Detect vertically stacked action buttons along the right edge
                         val rect = Rect()
                         current.getBoundsInScreen(rect)
-                        if (rect.left >= rightEdgeThreshold && rect.width() < dm.widthPixels * 0.35f) {
-                            if (desc == "like" || txt == "like" || desc.startsWith("like ")) {
+                        val className = current.className?.toString() ?: ""
+
+                        if ((className.contains("SeekBar") || className.contains("ProgressBar")) &&
+                            rect.width() >= dm.widthPixels * 0.70f &&
+                            rect.bottom >= dm.heightPixels * 0.85f &&
+                            rect.height() <= dm.heightPixels * 0.08f
+                        ) {
+                            hasBottomSeekBar = true
+                        }
+
+                        // Detect vertically stacked action buttons along the right edge
+                        if (rect.centerX() >= rightRailMinCenterX &&
+                            rect.width() < dm.widthPixels * 0.42f &&
+                            rect.height() < dm.heightPixels * 0.25f
+                        ) {
+                            val matchesLike = (desc.length <= 50 && LIKE_BUTTON_REGEX.containsMatchIn(desc)) ||
+                                (txt.length <= 50 && LIKE_BUTTON_REGEX.containsMatchIn(txt))
+                            val matchesCommentOrShare = (desc.length <= 50 && COMMENT_SHARE_BUTTON_REGEX.containsMatchIn(desc)) ||
+                                (txt.length <= 50 && COMMENT_SHARE_BUTTON_REGEX.containsMatchIn(txt))
+
+                            if (matchesLike && !matchesCommentOrShare) {
                                 hasRightLike = true
+                                likeX = rect.centerX()
                                 likeY = rect.centerY()
-                            } else if (desc == "comment" || txt == "comment" || desc.startsWith("comment") ||
-                                desc == "share" || txt == "share" || desc.startsWith("share")
-                            ) {
+                            } else if (matchesCommentOrShare) {
                                 hasRightCommentOrShare = true
+                                otherX = rect.centerX()
                                 otherY = rect.centerY()
                             }
-                            if (hasRightLike && hasRightCommentOrShare && kotlin.math.abs(likeY - otherY) > 40) {
+
+                            if (hasRightLike && hasRightCommentOrShare &&
+                                kotlin.math.abs(likeY - otherY) > 30 &&
+                                kotlin.math.abs(likeX - otherX) < dm.widthPixels * 0.20f
+                            ) {
                                 if (shouldRecycle) current.recycle()
                                 return true
                             }
+
+                            if (current.isClickable &&
+                                rect.centerY() > dm.heightPixels * 0.35f &&
+                                rect.centerY() < dm.heightPixels * 0.90f
+                            ) {
+                                val cy = rect.centerY()
+                                if (rightRailClickableYs.none { kotlin.math.abs(it - cy) < 35 }) {
+                                    rightRailClickableYs.add(cy)
+                                }
+                            }
+                        }
+
+                        if (hasBottomSeekBar && rightRailClickableYs.size >= 3) {
+                            if (shouldRecycle) current.recycle()
+                            return true
                         }
                     }
 
@@ -697,8 +813,14 @@ object ReelDetectionRules {
                     }
                 }
                 "facebook" -> {
+                    if (Facebook.isHorizontalOnlyScrollNode(sourceNode)) {
+                        return false
+                    }
                     if (Facebook.isReelPagerOrChild(sourceNode)) {
-                        if (rootNode == null || !Facebook.isCommentsOpen(rootNode)) {
+                        if (rootNode == null || (!Facebook.isCommentsOpen(rootNode) && !Facebook.isNonReelScreen(rootNode))) {
+                            return true
+                        }
+                        if (rootNode != null && !Facebook.isCommentsOpen(rootNode) && Facebook.isReelScreen(rootNode, null)) {
                             return true
                         }
                         return false

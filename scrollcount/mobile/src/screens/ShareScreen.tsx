@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   SafeAreaView,
-  Alert,
   TextInput,
   Modal,
   Dimensions,
@@ -27,6 +26,7 @@ import {
 import type { BattleRange } from '../api/battle';
 import { useTheme } from '../theme/theme';
 import { Icon } from '../components/Icon';
+import { showDialog } from '../components/AppDialog';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -207,13 +207,15 @@ export const ShareScreen: React.FC = () => {
     updateMyStats(todayStats.total.reels, todayStats.total.seconds, 0);
   }, [todayStats.total.reels, todayStats.total.seconds, updateMyStats]);
 
-  // Show alert when deep-link invite resolves
+  // Show dialog when deep-link invite resolves
   useEffect(() => {
     if (lastInviteFeedback) {
-      Alert.alert(
-        lastInviteFeedback.type === 'success' ? 'Battle Invite' : 'Invite Failed',
-        lastInviteFeedback.message,
-      );
+      showDialog({
+        title: lastInviteFeedback.type === 'success' ? 'Battle Invite' : 'Invite Failed',
+        message: lastInviteFeedback.message,
+        icon: lastInviteFeedback.type === 'success' ? 'swords' : 'warning',
+        tone: lastInviteFeedback.type === 'success' ? 'success' : 'warning',
+      });
       clearInviteFeedback();
     }
   }, [lastInviteFeedback, clearInviteFeedback]);
@@ -238,7 +240,11 @@ export const ShareScreen: React.FC = () => {
           `Or enter code: ${inviteCode}`,
       });
     } catch {
-      Alert.alert('Invite Code', `Share this code with friends: ${inviteCode}`);
+      showDialog({
+        title: 'Invite Code',
+        message: `Share this code with friends: ${inviteCode}`,
+        icon: 'swords',
+      });
     }
   }, [inviteCode, generateInviteLink]);
 
@@ -261,7 +267,14 @@ export const ShareScreen: React.FC = () => {
       if (result.success) {
         setInviteCodeInput('');
         setShowAddModal(false);
-        Alert.alert('Friend Added', result.message);
+        setTimeout(() => {
+          showDialog({
+            title: 'Friend Added',
+            message: result.message,
+            icon: 'swords',
+            tone: 'success',
+          });
+        }, 60);
       } else {
         setModalError(result.message);
       }
@@ -566,10 +579,20 @@ export const ShareScreen: React.FC = () => {
                   {!friend.isYou && (
                     <TouchableOpacity
                       onPress={() =>
-                        Alert.alert('Remove Friend', `Remove ${friend.name} from your leaderboard?`, [
-                          { text: 'Cancel', style: 'cancel' },
-                          { text: 'Remove', style: 'destructive', onPress: () => removeFriend(friend.id) },
-                        ])
+                        showDialog({
+                          title: 'Remove Friend',
+                          message: `Remove ${friend.name} from your leaderboard?`,
+                          icon: 'trash',
+                          tone: 'destructive',
+                          buttons: [
+                            { text: 'Cancel', style: 'cancel' },
+                            {
+                              text: 'Remove',
+                              style: 'destructive',
+                              onPress: () => removeFriend(friend.id),
+                            },
+                          ],
+                        })
                       }
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       style={{ marginLeft: 10 }}

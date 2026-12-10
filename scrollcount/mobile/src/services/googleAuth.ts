@@ -20,6 +20,17 @@ export const configureGoogleSignIn = (webClientId?: string) => {
   }
 };
 
+export const signOutGoogle = async (): Promise<void> => {
+  try {
+    configureGoogleSignIn();
+    if (GoogleSignin.hasPreviousSignIn()) {
+      await GoogleSignin.signOut();
+    }
+  } catch (err) {
+    console.warn('[GoogleAuth] signOut warning:', err);
+  }
+};
+
 export const promptGoogleSignIn = async (): Promise<string> => {
   // Reset config to ensure fresh configuration
   isConfigured = false;
@@ -27,8 +38,19 @@ export const promptGoogleSignIn = async (): Promise<string> => {
   try {
     console.log('[GoogleAuth] Checking Play Services...');
     await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+
+    // Clear any cached Google session so Android always shows the account chooser
+    try {
+      await GoogleSignin.signOut();
+    } catch {
+      // Ignore if not previously signed in
+    }
+
     console.log('[GoogleAuth] Play Services OK. Starting signIn...');
     const response = await GoogleSignin.signIn();
+    if (response.type === 'cancelled') {
+      throw new Error('Google sign-in was cancelled.');
+    }
     console.log('[GoogleAuth] signIn response type:', response?.type);
     console.log('[GoogleAuth] signIn response data keys:', response?.data ? Object.keys(response.data) : 'no data');
     const idToken = response.data?.idToken;

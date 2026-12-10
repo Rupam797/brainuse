@@ -7,7 +7,6 @@ import {
   SafeAreaView,
   Dimensions,
   Image,
-  Alert,
   StatusBar,
   Platform,
   ScrollView,
@@ -21,6 +20,7 @@ import ScrollCounterModule from '../native/ScrollCounterModule';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Icon } from '../components/Icon';
 import { useTheme } from '../theme/theme';
+import { showDialog } from '../components/AppDialog';
 
 const { width } = Dimensions.get('window');
 
@@ -119,11 +119,13 @@ export const WidgetPromptScreen: React.FC = () => {
       setIsAdding(true);
       const res = await ScrollCounterModule.requestPinWidget();
       if (!res.supported) {
-        Alert.alert(
-          'Add to Home Screen',
-          'To add the BRAINUSE widget:\n\n1. Go to your phone Home Screen\n2. Touch & hold any empty space\n3. Tap "Widgets"\n4. Drag "BRAINUSE" to your screen!',
-          [{ text: 'Got It', onPress: handleNext }]
-        );
+        showDialog({
+          title: 'Add to Home Screen',
+          message:
+            'To add the BRAINUSE widget:\n\n1. Go to your phone Home Screen\n2. Touch & hold any empty space\n3. Tap "Widgets"\n4. Drag "BRAINUSE" to your screen!',
+          icon: 'info',
+          buttons: [{ text: 'Got It', onPress: handleNext }],
+        });
       } else {
         setTimeout(() => {
           handleNext();

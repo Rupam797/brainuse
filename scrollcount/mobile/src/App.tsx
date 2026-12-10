@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StatusBar, View, ActivityIndicator } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppNavigator } from './navigation/AppNavigator';
+import { AppDialogHost } from './components/AppDialog';
 import { useAuthStore } from './store/useAuthStore';
 import { useSettingsStore } from './store/useSettingsStore';
 import { useLeaderboardStore } from './store/useLeaderboardStore';
@@ -69,6 +70,7 @@ export default function App() {
         translucent
       />
       <AppNavigator initialRouteName={initialRoute} />
+      <AppDialogHost />
     </SafeAreaProvider>
   );
 }

@@ -13,7 +13,6 @@ import {
   StatusBar,
   Image,
   Modal,
-  Alert,
 } from 'react-native';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useForm, Controller } from 'react-hook-form';
@@ -25,6 +24,7 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import { Icon } from '../components/Icon';
 import { promptGoogleSignIn } from '../services/googleAuth';
 import { useTheme } from '../theme/theme';
+import { showDialog } from '../components/AppDialog';
 
 // ──────────────────────────────────────────────
 // SVG Icons
@@ -486,7 +486,13 @@ export const LoginScreen: React.FC = () => {
                 <TouchableOpacity
                   style={[styles.socialBtn, { backgroundColor: cardBg, borderColor: cardBorder }]}
                   activeOpacity={0.75}
-                  onPress={() => Alert.alert('Coming Soon', 'Facebook sign-in will be available soon.')}
+                  onPress={() =>
+                    showDialog({
+                      title: 'Coming Soon',
+                      message: 'Facebook sign-in will be available soon.',
+                      icon: 'facebook',
+                    })
+                  }
                 >
                   <FacebookIcon
                     size={25}

@@ -14,7 +14,6 @@ import {
   StatusBar,
   Pressable,
   Switch,
-  Alert,
   Platform,
   TextInput,
 } from 'react-native';
@@ -30,6 +29,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
 import { BrainLogoIcon } from '../components/BrandHeader';
+import { showDialog } from '../components/AppDialog';
 
 // ── Inline SVG icons ─────────────────────────────────────────────────
 const LifebuoyHelpIcon: React.FC<{ size?: number; color?: string }> = ({
@@ -695,10 +695,25 @@ export const DashboardScreen: React.FC = () => {
                     style={[styles.profileSignOutBtn, { borderColor: 'rgba(239,68,68,0.4)' }]}
                     onPress={() => {
                       setProfileModalVisible(false);
-                      Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
-                        { text: 'Cancel', style: 'cancel' },
-                        { text: 'Sign Out', style: 'destructive', onPress: async () => { await logout(); (navigation as any).replace('Auth'); } },
-                      ]);
+                      setTimeout(() => {
+                        showDialog({
+                          title: 'Sign Out',
+                          message: 'Are you sure you want to sign out?',
+                          icon: 'logout',
+                          tone: 'destructive',
+                          buttons: [
+                            { text: 'Cancel', style: 'cancel' },
+                            {
+                              text: 'Sign Out',
+                              style: 'destructive',
+                              onPress: async () => {
+                                await logout();
+                                (navigation as any).replace('Auth');
+                              },
+                            },
+                          ],
+                        });
+                      }, 60);
                     }}
                     activeOpacity={0.8}
                   >
@@ -828,12 +843,24 @@ export const DashboardScreen: React.FC = () => {
                 onPress={() => {
                   const parsed = parseInt(goalInput, 10);
                   if (isNaN(parsed) || parsed < 1) {
-                    Alert.alert('Invalid Limit', 'Please enter a valid number of reels (at least 1).');
+                    showDialog({
+                      title: 'Invalid Limit',
+                      message: 'Please enter a valid number of reels (at least 1).',
+                      icon: 'warning',
+                      tone: 'warning',
+                    });
                     return;
                   }
                   setDailyLimit(parsed);
                   setGoalModalVisible(false);
-                  Alert.alert('Saved', `Daily limit set to ${parsed} reels.`);
+                  setTimeout(() => {
+                    showDialog({
+                      title: 'Saved',
+                      message: `Daily limit set to ${parsed} reels.`,
+                      icon: 'check',
+                      tone: 'success',
+                    });
+                  }, 60);
                 }}
                 activeOpacity={0.8}
               >

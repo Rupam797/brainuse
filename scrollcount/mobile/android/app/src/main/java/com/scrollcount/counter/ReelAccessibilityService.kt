@@ -93,7 +93,10 @@ class ReelAccessibilityService : AccessibilityService() {
                     if (isReel) {
                         isCurrentlyInReelScreen = true
                         lastReelDetectedTimestamp = now
-                    } else if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+                    } else if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+                        (ReelDetectionRules.getAppKey(foregroundPkg) == "facebook" &&
+                            ReelDetectionRules.Facebook.isCommentsOpen(root))
+                    ) {
                         isCurrentlyInReelScreen = false
                     }
                     root?.recycle()
@@ -112,8 +115,10 @@ class ReelAccessibilityService : AccessibilityService() {
                 val source = event.source
 
                 // 1. HARD DISQUALIFICATION: If the scrolling node is a known non-reel feed
-                // (Home feed, search results, comments, stories, profile), immediately discard!
-                if (ReelDetectionRules.isNonReelScrollSource(source, appKey)) {
+                // (Home feed, search results, comments, stories, profile) or horizontal-only scroller
+                if (ReelDetectionRules.isNonReelScrollSource(source, appKey) ||
+                    (appKey == "facebook" && ReelDetectionRules.Facebook.isHorizontalOnlyScrollNode(source))
+                ) {
                     isCurrentlyInReelScreen = false
                     source?.recycle()
                     return
@@ -121,7 +126,26 @@ class ReelAccessibilityService : AccessibilityService() {
 
                 // 2. Strict verification: Is this actually a Reel / Shorts swipe?
                 val root = try { rootInActiveWindow } catch (_: Exception) { null }
-                val isReelSwipe = ReelDetectionRules.isVerifiedReelSwipe(eventPkg, root, source)
+                var isReelSwipe = ReelDetectionRules.isVerifiedReelSwipe(eventPkg, root, source)
+
+                // Mid-fling grace fallback for Facebook when active Reels state was just verified
+                if (!isReelSwipe &&
+                    appKey == "facebook" &&
+                    isCurrentlyInReelScreen &&
+                    (now - lastReelDetectedTimestamp <= REEL_GRACE_PERIOD_MS) &&
+                    !ReelDetectionRules.Facebook.isCommentsOpen(root) &&
+                    (root == null || !ReelDetectionRules.Facebook.isNonReelScreen(root))
+                ) {
+                    isReelSwipe = true
+                }
+
+                if (!isReelSwipe && appKey == "facebook") {
+                    Log.d(
+                        "ReelAccessibility",
+                        "FB scroll ignored: srcClass=${source?.className}, srcId=${source?.viewIdResourceName}, dx=${event.scrollDeltaX}, dy=${event.scrollDeltaY}"
+                    )
+                }
+
                 root?.recycle()
                 source?.recycle()
 

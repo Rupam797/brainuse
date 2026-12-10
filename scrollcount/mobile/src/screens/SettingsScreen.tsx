@@ -8,7 +8,6 @@ import {
   Switch,
   TextInput,
   SafeAreaView,
-  Alert,
   Image,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -23,6 +22,7 @@ import { useTheme, spacing, borderRadius, fontSize, fontWeight } from '../theme/
 import type { ThemePreference } from '../types';
 import { Icon } from '../components/Icon';
 import { SocialLinks } from '../components/SocialLinks';
+import { showDialog } from '../components/AppDialog';
 
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -41,32 +41,51 @@ export const SettingsScreen: React.FC = () => {
   const handleSaveGoal = () => {
     const parsed = parseInt(goalInput, 10);
     if (isNaN(parsed) || parsed < 1) {
-      Alert.alert('Invalid Goal', 'Please enter a valid number of reels (at least 1).');
+      showDialog({
+        title: 'Invalid Goal',
+        message: 'Please enter a valid number of reels (at least 1).',
+        icon: 'warning',
+        tone: 'warning',
+      });
       return;
     }
     setDailyLimit(parsed);
-    Alert.alert('Saved', `Daily limit set to ${parsed} reels.`);
+    showDialog({
+      title: 'Saved',
+      message: `Daily limit set to ${parsed} reels.`,
+      icon: 'check',
+      tone: 'success',
+    });
   };
 
   const handleLogout = async () => {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign Out',
-        style: 'destructive',
-        onPress: async () => {
-          await logout();
-          navigation.replace('Auth');
+    showDialog({
+      title: 'Sign Out',
+      message: 'Are you sure you want to sign out?',
+      icon: 'logout',
+      tone: 'destructive',
+      buttons: [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sign Out',
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+            navigation.replace('Auth');
+          },
         },
-      },
-    ]);
+      ],
+    });
   };
 
   const handleDeleteAccount = () => {
-    Alert.alert(
-      'Delete Account & Data',
-      'This will permanently delete your account and all synced stats from the server. Local data will remain on this device until you uninstall the app. This action CANNOT be undone.',
-      [
+    showDialog({
+      title: 'Delete Account & Data',
+      message:
+        'This will permanently delete your account and all synced stats from the server. Local data will remain on this device until you uninstall the app. This action CANNOT be undone.',
+      icon: 'trash',
+      tone: 'destructive',
+      buttons: [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete Permanently',
@@ -75,15 +94,25 @@ export const SettingsScreen: React.FC = () => {
             try {
               await statsApi.deleteAccount();
               await logout();
-              Alert.alert('Account Deleted', 'All your data has been permanently erased.');
-              navigation.replace('Auth');
+              showDialog({
+                title: 'Account Deleted',
+                message: 'All your data has been permanently erased.',
+                icon: 'check',
+                tone: 'success',
+                buttons: [{ text: 'OK', onPress: () => navigation.replace('Auth') }],
+              });
             } catch (err: any) {
-              Alert.alert('Error', err.message || 'Failed to delete account.');
+              showDialog({
+                title: 'Error',
+                message: err.message || 'Failed to delete account.',
+                icon: 'warning',
+                tone: 'destructive',
+              });
             }
           },
         },
       ],
-    );
+    });
   };
 
   return (
@@ -342,7 +371,12 @@ export const SettingsScreen: React.FC = () => {
                     onPress={() => {
                       setGoalInput(val.toString());
                       setDailyLimit(val);
-                      Alert.alert('Saved', `Daily limit set to ${val} reels.`);
+                      showDialog({
+                        title: 'Saved',
+                        message: `Daily limit set to ${val} reels.`,
+                        icon: 'check',
+                        tone: 'success',
+                      });
                     }}
                     activeOpacity={0.7}
                   >
