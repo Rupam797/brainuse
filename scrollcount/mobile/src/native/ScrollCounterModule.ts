@@ -47,6 +47,20 @@ const ScrollCounterModule = {
   setDailyLimitGoal: (limit: number): void =>
     NativeModule.setDailyLimitGoal(limit),
 
+  /** Sync Pro subscription status to native AccessibilityService */
+  setSubscriptionActive: (isPro: boolean): void => {
+    if (Platform.OS === 'android' && NativeModule.setSubscriptionActive) {
+      NativeModule.setSubscriptionActive(isPro);
+    }
+  },
+
+  /** Sync Pro auto-block toggle to native AccessibilityService */
+  setAutoBlockEnabled: (enabled: boolean): void => {
+    if (Platform.OS === 'android' && NativeModule.setAutoBlockEnabled) {
+      NativeModule.setAutoBlockEnabled(enabled);
+    }
+  },
+
   /** Sync theme preference to native overlay ('system' | 'light' | 'dark') */
   setThemePreference: (theme: string): void => {
     if (Platform.OS === 'android' && NativeModule.setThemePreference) {

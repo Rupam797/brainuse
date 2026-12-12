@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Switch,
   TextInput,
   SafeAreaView,
   Image,
@@ -15,6 +14,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useAuthStore } from '../store/useAuthStore';
+import { useSubscriptionStore } from '../store/useSubscriptionStore';
 import { statsApi } from '../api/stats';
 import { AppBackground } from '../components/AppBackground';
 import ScrollCounterModule from '../native/ScrollCounterModule';
@@ -23,12 +23,14 @@ import type { ThemePreference } from '../types';
 import { Icon } from '../components/Icon';
 import { SocialLinks } from '../components/SocialLinks';
 import { showDialog } from '../components/AppDialog';
+import { ToggleSwitch } from '../components/ToggleSwitch';
 
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors, isDark, themePreference, setThemePreference } = useTheme();
-  const { settings, toggleAppTracking, toggleOverlay, setDailyLimit } = useSettingsStore();
+  const { settings, toggleAppTracking, toggleOverlay, toggleAutoBlock, setDailyLimit } = useSettingsStore();
   const { user, isAuthenticated, logout } = useAuthStore();
+  const { subscription } = useSubscriptionStore();
   const [goalInput, setGoalInput] = useState(settings.dailyLimitGoal.toString());
 
   const cardStyle = [styles.card, { backgroundColor: colors.card, borderColor: colors.borderCard }];
@@ -179,6 +181,57 @@ export const SettingsScreen: React.FC = () => {
             </View>
           )}
 
+          {/* Section: Subscription */}
+          <Text style={sectionHeaderStyle}>SUBSCRIPTION</Text>
+          <View style={cardStyle}>
+            <TouchableOpacity
+              style={styles.row}
+              onPress={() => navigation.navigate('Subscription')}
+              activeOpacity={0.8}
+            >
+              <View style={styles.rowLabelGroup}>
+                <View
+                  style={[
+                    styles.rowIconBox,
+                    { backgroundColor: isDark ? 'rgba(250,133,114,0.16)' : '#FDECE8' },
+                  ]}
+                >
+                  <Icon name="crown" size={18} color="#FA8572" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={titleStyle}>
+                    {subscription.pro ? 'Brainuse Pro Active' : 'Upgrade to Brainuse Pro'}
+                  </Text>
+                  <Text style={subtitleStyle}>
+                    {subscription.pro
+                      ? subscription.planCode === 'pro_trial'
+                        ? '7-Day Free Trial • Auto-Lock included'
+                        : 'Auto-Lock IG, FB & YT on limit active'
+                      : 'Auto-close Facebook, IG & YT when limit hits'}
+                  </Text>
+                </View>
+              </View>
+              <View
+                style={{
+                  backgroundColor: subscription.pro ? 'rgba(74,222,128,0.14)' : 'rgba(250,133,114,0.16)',
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 99,
+                }}
+              >
+                <Text
+                  style={{
+                    color: subscription.pro ? '#4ADE80' : '#FA8572',
+                    fontSize: 11,
+                    fontWeight: '800',
+                  }}
+                >
+                  {subscription.pro ? 'MANAGE' : '70% OFF'}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+
           {/* Section: Appearance (System / Light / Dark) */}
           <Text style={sectionHeaderStyle}>APPEARANCE</Text>
           <View style={cardStyle}>
@@ -275,11 +328,9 @@ export const SettingsScreen: React.FC = () => {
                   <Text style={subtitleStyle}>com.instagram.android</Text>
                 </View>
               </View>
-              <Switch
+              <ToggleSwitch
                 value={settings.trackedApps.instagram}
                 onValueChange={() => toggleAppTracking('instagram')}
-                trackColor={{ false: isDark ? 'rgba(255,255,255,0.18)' : '#D1D5DB', true: colors.c1 }}
-                thumbColor={colors.white}
               />
             </View>
 
@@ -295,11 +346,9 @@ export const SettingsScreen: React.FC = () => {
                   <Text style={subtitleStyle}>com.facebook.katana</Text>
                 </View>
               </View>
-              <Switch
+              <ToggleSwitch
                 value={settings.trackedApps.facebook}
                 onValueChange={() => toggleAppTracking('facebook')}
-                trackColor={{ false: isDark ? 'rgba(255,255,255,0.18)' : '#D1D5DB', true: colors.c1 }}
-                thumbColor={colors.white}
               />
             </View>
 
@@ -315,11 +364,9 @@ export const SettingsScreen: React.FC = () => {
                   <Text style={subtitleStyle}>com.google.android.youtube</Text>
                 </View>
               </View>
-              <Switch
+              <ToggleSwitch
                 value={settings.trackedApps.youtube}
                 onValueChange={() => toggleAppTracking('youtube')}
-                trackColor={{ false: isDark ? 'rgba(255,255,255,0.18)' : '#D1D5DB', true: colors.c1 }}
-                thumbColor={colors.white}
               />
             </View>
           </View>
@@ -393,6 +440,52 @@ export const SettingsScreen: React.FC = () => {
                 );
               })}
             </View>
+
+            {/* Pro Auto-Lock Toggle */}
+            <View style={{ height: 1, backgroundColor: colors.divider, marginTop: 14, marginBottom: 10 }} />
+            <View style={styles.row}>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={titleStyle}>Auto-Lock Apps on Limit</Text>
+                  <View
+                    style={{
+                      backgroundColor: 'rgba(250, 133, 114, 0.16)',
+                      paddingHorizontal: 7,
+                      paddingVertical: 2,
+                      borderRadius: 99,
+                    }}
+                  >
+                    <Text style={{ color: '#FA8572', fontSize: 10, fontWeight: '800' }}>PRO</Text>
+                  </View>
+                </View>
+                <Text style={subtitleStyle}>
+                  Close Instagram, Facebook & YouTube after crossing daily limit
+                </Text>
+              </View>
+              <ToggleSwitch
+                value={subscription.pro && settings.autoBlockOnLimit}
+                onValueChange={() => {
+                  if (!subscription.pro) {
+                    showDialog({
+                      title: 'Brainuse Pro Feature',
+                      message:
+                        'Subscribe or start your 7-day free trial to automatically close Instagram, Facebook & YouTube once your daily limit is crossed.',
+                      icon: 'crown',
+                      tone: 'default',
+                      buttons: [
+                        { text: 'Not Now', style: 'cancel' },
+                        {
+                          text: 'View Pro Plans',
+                          onPress: () => navigation.navigate('Subscription'),
+                        },
+                      ],
+                    });
+                    return;
+                  }
+                  toggleAutoBlock();
+                }}
+              />
+            </View>
           </View>
 
           {/* Section: Overlay Display */}
@@ -405,11 +498,9 @@ export const SettingsScreen: React.FC = () => {
                   Real-time counter pill with dynamic brain status
                 </Text>
               </View>
-              <Switch
+              <ToggleSwitch
                 value={settings.overlayEnabled}
                 onValueChange={toggleOverlay}
-                trackColor={{ false: isDark ? 'rgba(255,255,255,0.18)' : '#D1D5DB', true: colors.c1 }}
-                thumbColor={colors.white}
               />
             </View>
           </View>

@@ -15,6 +15,7 @@ import { ShareScreen } from '../screens/ShareScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { PrivacyPolicyScreen } from '../screens/PrivacyPolicyScreen';
 import { WidgetPromptScreen } from '../screens/WidgetPromptScreen';
+import { SubscriptionScreen } from '../screens/SubscriptionScreen';
 import { Icon, type IconName } from '../components/Icon';
 
 import { colors, fontSize, useTheme } from '../theme/theme';
@@ -225,6 +226,11 @@ export const AppNavigator: React.FC<AppNavigatorProps> = ({ initialRouteName }) 
         <Stack.Screen
           name="PrivacyPolicy"
           component={PrivacyPolicyScreen}
+          options={{ presentation: 'modal' }}
+        />
+        <Stack.Screen
+          name="Subscription"
+          component={SubscriptionScreen}
           options={{ presentation: 'modal' }}
         />
       </Stack.Navigator>

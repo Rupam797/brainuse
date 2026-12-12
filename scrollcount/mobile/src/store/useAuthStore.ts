@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authApi } from '../api/auth';
 import { signOutGoogle } from '../services/googleAuth';
+import { useSubscriptionStore } from './useSubscriptionStore';
 import type { LoginForm, RegisterForm, AuthResponse } from '../types';
 
 interface AuthState {
@@ -133,6 +134,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: async () => {
     await signOutGoogle();
+    await useSubscriptionStore.getState().resetSubscriptionLocal();
     await AsyncStorage.multiRemove([
       'accessToken',
       'refreshToken',

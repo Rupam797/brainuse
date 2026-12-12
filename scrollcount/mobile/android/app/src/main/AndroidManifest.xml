@@ -60,6 +60,14 @@
             </intent-filter>
         </activity>
 
+        <!-- Auto-Lock Screen displayed when Pro daily limit is reached -->
+        <activity
+            android:name=".counter.LimitBlockedActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/AppTheme" />
+
         <!-- Accessibility Service for Reel Swipe Detection -->
         <service
             android:name=".counter.ReelAccessibilityService"

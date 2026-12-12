@@ -72,6 +72,21 @@ export interface PermissionStatus {
   usageAccess: boolean;
 }
 
+// ─── Subscription Types ──────────────────────────────────────────────
+
+export type SubscriptionPlanCode = 'free' | 'pro_trial' | 'pro_monthly' | 'pro_yearly';
+export type SubscriptionStatus = 'inactive' | 'trialing' | 'active' | 'canceled' | 'expired';
+
+export interface SubscriptionInfo {
+  planCode: SubscriptionPlanCode;
+  status: SubscriptionStatus;
+  pro: boolean;
+  provider: string | null;
+  startedAt: string | null;
+  expiresAt: string | null;
+  trialUsed: boolean;
+}
+
 // ─── Settings Types ──────────────────────────────────────────────────
 
 export type ThemePreference = 'system' | 'light' | 'dark';
@@ -83,6 +98,7 @@ export interface AppSettings {
     youtube: boolean;
   };
   dailyLimitGoal: number; // in reels
+  autoBlockOnLimit: boolean; // Pro: close IG/FB/YT when daily limit is crossed
   overlayEnabled: boolean;
   darkMode: boolean;         // legacy — kept for backward compat (derived from themePreference)
   themePreference: ThemePreference; // 'system' | 'light' | 'dark'
@@ -99,6 +115,7 @@ export type RootStackParamList = {
   Register: undefined;
   MainTabs: undefined;
   PrivacyPolicy: undefined;
+  Subscription: undefined;
 };
 
 export type TabParamList = {

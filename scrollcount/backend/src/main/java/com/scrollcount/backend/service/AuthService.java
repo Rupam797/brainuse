@@ -4,6 +4,7 @@ import com.scrollcount.backend.dto.*;
 import com.scrollcount.backend.entity.User;
 import com.scrollcount.backend.exception.AppException;
 import com.scrollcount.backend.repository.DailyStatRepository;
+import com.scrollcount.backend.repository.SubscriptionRepository;
 import com.scrollcount.backend.repository.UserRepository;
 import com.scrollcount.backend.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
@@ -21,16 +22,19 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final DailyStatRepository dailyStatRepository;
+    private final SubscriptionRepository subscriptionRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
 
     public AuthService(
             UserRepository userRepository,
             DailyStatRepository dailyStatRepository,
+            SubscriptionRepository subscriptionRepository,
             PasswordEncoder passwordEncoder,
             JwtTokenProvider tokenProvider) {
         this.userRepository = userRepository;
         this.dailyStatRepository = dailyStatRepository;
+        this.subscriptionRepository = subscriptionRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenProvider = tokenProvider;
     }
@@ -121,6 +125,7 @@ public class AuthService {
 
     @Transactional
     public void deleteAccount(Long userId) {
+        subscriptionRepository.deleteAllByUserId(userId);
         dailyStatRepository.deleteAllByUserId(userId);
         userRepository.deleteById(userId);
     }

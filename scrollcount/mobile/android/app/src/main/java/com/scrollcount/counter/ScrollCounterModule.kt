@@ -124,6 +124,21 @@ class ScrollCounterModule(private val reactContext: ReactApplicationContext) :
     fun setDailyLimitGoal(limit: Int) {
         val prefs = reactContext.getSharedPreferences("scrollcount_prefs", Context.MODE_PRIVATE)
         prefs.edit().putInt("daily_limit_goal", limit).apply()
+        ReelAccessibilityService.refreshCachedLimitState(reactContext)
+    }
+
+    @ReactMethod
+    fun setSubscriptionActive(isPro: Boolean) {
+        val prefs = reactContext.getSharedPreferences("scrollcount_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("is_pro_subscribed", isPro).apply()
+        ReelAccessibilityService.refreshCachedLimitState(reactContext)
+    }
+
+    @ReactMethod
+    fun setAutoBlockEnabled(enabled: Boolean) {
+        val prefs = reactContext.getSharedPreferences("scrollcount_prefs", Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("auto_block_enabled", enabled).apply()
+        ReelAccessibilityService.refreshCachedLimitState(reactContext)
     }
 
     @ReactMethod

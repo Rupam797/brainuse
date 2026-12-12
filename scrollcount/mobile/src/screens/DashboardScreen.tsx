@@ -13,7 +13,6 @@ import {
   Animated,
   StatusBar,
   Pressable,
-  Switch,
   Platform,
   TextInput,
 } from 'react-native';
@@ -22,6 +21,7 @@ import { AppBackground } from '../components/AppBackground';
 import { useStatsStore } from '../store/useStatsStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useAuthStore } from '../store/useAuthStore';
+import { useSubscriptionStore } from '../store/useSubscriptionStore';
 import ScrollCounterModule from '../native/ScrollCounterModule';
 import { colors as staticColors, spacing, borderRadius, fontSize, fontWeight, useTheme } from '../theme/theme';
 import { Icon } from '../components/Icon';
@@ -30,6 +30,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
 import { BrainLogoIcon } from '../components/BrandHeader';
 import { showDialog } from '../components/AppDialog';
+import { ToggleSwitch } from '../components/ToggleSwitch';
 
 // ── Inline SVG icons ─────────────────────────────────────────────────
 const LifebuoyHelpIcon: React.FC<{ size?: number; color?: string }> = ({
@@ -68,6 +69,7 @@ export const DashboardScreen: React.FC = () => {
     useStatsStore();
   const { settings, checkPermissions, permissions, setDailyLimit } = useSettingsStore();
   const { user, isAuthenticated, logout } = useAuthStore();
+  const { subscription } = useSubscriptionStore();
 
   const [refreshing, setRefreshing] = useState(false);
   const [helpModalVisible, setHelpModalVisible] = useState(false);
@@ -441,7 +443,11 @@ export const DashboardScreen: React.FC = () => {
 
             {/* ── PRO BANNER ────────────────────────────────── */}
             <TouchableOpacity
-              onPress={() => setProModalVisible(true)}
+              onPress={() =>
+                subscription.pro
+                  ? navigation.navigate('Subscription')
+                  : setProModalVisible(true)
+              }
               activeOpacity={0.88}
               style={styles.proBannerCard}
             >
@@ -451,16 +457,20 @@ export const DashboardScreen: React.FC = () => {
 
               <View style={styles.proTextGroup}>
                 <Text style={[styles.proOfferText, { color: textPrimary }]}>
-                  Claim 70% Off
+                  {subscription.pro ? 'Brainuse Pro Active' : 'Claim 70% Off'}
                 </Text>
                 <Text style={[styles.proSubOfferText, { color: textSecondary }]}>
-                  Unlock all premium features
+                  {subscription.pro
+                    ? settings.autoBlockOnLimit
+                      ? `Auto-Lock armed (${dailyLimit} reels)`
+                      : 'Auto-Lock paused in Settings'
+                    : 'Auto-close apps on limit & Pro'}
                 </Text>
               </View>
 
               <View style={styles.timerBox}>
                 <Text style={styles.timerText}>
-                  {formatTimer(timeLeft)}
+                  {subscription.pro ? 'PRO' : formatTimer(timeLeft)}
                 </Text>
                 <Icon name="chevronRight" size={13} color="#FA8572" strokeWidth={2.5} />
               </View>
@@ -537,9 +547,9 @@ export const DashboardScreen: React.FC = () => {
 
               <View style={styles.proFeatureList}>
                 {[
+                  'Auto-Close IG, FB & YT on Daily Limit',
                   'Custom Daily Reel Limits & Alarms',
                   'Unlimited Streak Shield & Recovery',
-                  'Exclusive Animated Brain Avatars',
                   'Advanced Weekly & Monthly Analytics',
                 ].map((feat) => (
                   <View key={feat} style={styles.proFeatureRow}>
@@ -551,7 +561,10 @@ export const DashboardScreen: React.FC = () => {
 
               <TouchableOpacity
                 style={[styles.claimOfferBtn, { backgroundColor: '#C0503B' }]}
-                onPress={() => setProModalVisible(false)}
+                onPress={() => {
+                  setProModalVisible(false);
+                  navigation.navigate('Subscription');
+                }}
                 activeOpacity={0.88}
               >
                 <Text style={styles.claimOfferBtnText}>Claim 70% Off Now</Text>
@@ -681,11 +694,9 @@ export const DashboardScreen: React.FC = () => {
                       <Text style={[styles.profileActionSubtitle, { color: textSecondary }]}>Tap switch to change appearance</Text>
                     </View>
                   </View>
-                  <Switch
+                  <ToggleSwitch
                     value={isDark}
                     onValueChange={toggleTheme}
-                    trackColor={{ false: '#E8E5DF', true: '#C0503B' }}
-                    thumbColor="#FFFFFF"
                   />
                 </View>
 

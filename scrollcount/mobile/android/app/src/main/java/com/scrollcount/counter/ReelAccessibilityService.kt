@@ -1,6 +1,7 @@
 package com.scrollcount.counter
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Handler
@@ -29,6 +30,15 @@ class ReelAccessibilityService : AccessibilityService() {
     private var lastReelDetectedTimestamp = 0L
     private var isHideScheduled = false
 
+    @Volatile
+    private var cachedDateStr: String = ""
+
+    @Volatile
+    private var cachedTotalTodayReels: Int = 0
+
+    @Volatile
+    private var lastLockActionTimestamp: Long = 0L
+
     // Debounced hide mechanism: runs when exiting target apps (Instagram, YouTube, Facebook)
     private val hideOverlayRunnable = Runnable {
         isHideScheduled = false
@@ -42,6 +52,7 @@ class ReelAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        refreshTodayTotalCache()
         Log.i("ReelAccessibility", "ReelAccessibilityService connected and ready")
     }
 
@@ -72,6 +83,18 @@ class ReelAccessibilityService : AccessibilityService() {
         if (isHideScheduled) {
             mainHandler.removeCallbacks(hideOverlayRunnable)
             isHideScheduled = false
+        }
+
+        // Refresh daily cache on midnight rollover
+        val currentDateStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        if (cachedDateStr != currentDateStr) {
+            refreshTodayTotalCache()
+        }
+
+        // Pro Auto-Lock: Close & block Instagram, Facebook, or YouTube if daily limit is crossed
+        if (isAutoLockArmedAndExceeded(currentDateStr)) {
+            enforceAppBlock(foregroundPkg)
+            return
         }
 
         // Show overlay if newly entering target app or if it was hidden
@@ -227,17 +250,89 @@ class ReelAccessibilityService : AccessibilityService() {
                     updatedCount = 1
                 }
 
-                Log.d("ReelAccessibility", "Reel swipe counted: $appKey -> $updatedCount")
+                val todayStats = dao.getStatsForDate(todayStr)
+                val totalTodayReels = todayStats.sumOf { it.reelsCount }
+                cachedDateStr = todayStr
+                cachedTotalTodayReels = totalTodayReels
+
+                Log.d("ReelAccessibility", "Reel swipe counted: $appKey -> $updatedCount (today total=$totalTodayReels)")
 
                 // Update floating overlay service
                 FloatingCounterService.updateCount(applicationContext, updatedCount, appKey)
 
                 // Notify React Native bridge event emitter
                 ScrollCounterModule.notifyReelCountChanged(updatedCount, appKey)
+
+                // Pro Auto-Lock: Immediately close the app if user just crossed daily limit
+                if (isAutoLockArmedAndExceeded(todayStr)) {
+                    mainHandler.post {
+                        enforceAppBlock(packageName)
+                    }
+                }
             } catch (e: Exception) {
                 Log.e("ReelAccessibility", "Error handling reel swipe", e)
             }
         }
+    }
+
+    private fun refreshTodayTotalCache() {
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        serviceScope.launch {
+            try {
+                val db = AppDatabase.getDatabase(applicationContext)
+                val stats = db.dailyStatsDao().getStatsForDate(todayStr)
+                cachedDateStr = todayStr
+                cachedTotalTodayReels = stats.sumOf { it.reelsCount }
+            } catch (e: Exception) {
+                Log.w("ReelAccessibility", "Error refreshing today total cache", e)
+            }
+        }
+    }
+
+    private fun isAutoLockArmedAndExceeded(todayStr: String): Boolean {
+        val prefs = applicationContext.getSharedPreferences("scrollcount_prefs", Context.MODE_PRIVATE)
+        val isPro = prefs.getBoolean("is_pro_subscribed", false)
+        val autoBlockEnabled = prefs.getBoolean("auto_block_enabled", true)
+        val dailyLimit = prefs.getInt("daily_limit_goal", 100)
+        if (!isPro || !autoBlockEnabled || dailyLimit <= 0) return false
+        return cachedDateStr == todayStr && cachedTotalTodayReels >= dailyLimit
+    }
+
+    private fun enforceAppBlock(packageName: String) {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastLockActionTimestamp < LOCK_THROTTLE_MS) return
+        lastLockActionTimestamp = now
+
+        val prefs = applicationContext.getSharedPreferences("scrollcount_prefs", Context.MODE_PRIVATE)
+        val dailyLimit = prefs.getInt("daily_limit_goal", 100)
+        val totalReels = cachedTotalTodayReels
+        val appKey = ReelDetectionRules.getAppKey(packageName)
+
+        Log.i("ReelAccessibility", "Daily limit exceeded ($totalReels/$dailyLimit) -> blocking $appKey")
+
+        if (activePackageName != null) {
+            activePackageName = null
+            isCurrentlyInReelScreen = false
+            notifyForegroundAppChanged(null)
+        }
+
+        performGlobalAction(GLOBAL_ACTION_HOME)
+
+        mainHandler.postDelayed({
+            try {
+                val lockIntent = Intent(applicationContext, LimitBlockedActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    putExtra(LimitBlockedActivity.EXTRA_BLOCKED_APP, appKey)
+                    putExtra(LimitBlockedActivity.EXTRA_TOTAL_REELS, totalReels)
+                    putExtra(LimitBlockedActivity.EXTRA_DAILY_LIMIT, dailyLimit)
+                }
+                applicationContext.startActivity(lockIntent)
+            } catch (e: Exception) {
+                Log.e("ReelAccessibility", "Error launching LimitBlockedActivity", e)
+            }
+        }, 140L)
     }
 
     private fun notifyForegroundAppChanged(packageName: String?) {
@@ -264,10 +359,15 @@ class ReelAccessibilityService : AccessibilityService() {
     companion object {
         private const val HIDE_DEBOUNCE_MS = 200L
         private const val REEL_GRACE_PERIOD_MS = 3000L
+        private const val LOCK_THROTTLE_MS = 1200L
 
         var instance: ReelAccessibilityService? = null
             private set
 
         fun isRunning(): Boolean = instance != null
+
+        fun refreshCachedLimitState(context: Context) {
+            instance?.refreshTodayTotalCache()
+        }
     }
 }

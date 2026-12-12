@@ -6,12 +6,14 @@ import { AppDialogHost } from './components/AppDialog';
 import { useAuthStore } from './store/useAuthStore';
 import { useSettingsStore } from './store/useSettingsStore';
 import { useLeaderboardStore } from './store/useLeaderboardStore';
+import { useSubscriptionStore } from './store/useSubscriptionStore';
 import { useTheme } from './theme/theme';
 import type { RootStackParamList } from './types';
 
 export default function App() {
   const { initAuth, isAuthenticated, isLoading: authLoading } = useAuthStore();
   const { loadSettings, checkPermissions } = useSettingsStore();
+  const { initSubscription } = useSubscriptionStore();
   const { isDark, colors } = useTheme();
   const initDeepLinking = useLeaderboardStore((s) => s.initDeepLinking);
   const [initialRoute, setInitialRoute] = useState<keyof RootStackParamList | null>(null);
@@ -25,7 +27,7 @@ export default function App() {
 
   useEffect(() => {
     const initialize = async () => {
-      await Promise.all([initAuth(), loadSettings()]);
+      await Promise.all([initAuth(), loadSettings(), initSubscription(isAuthenticated)]);
       const perms = await checkPermissions();
 
       if (!isAuthenticated) {

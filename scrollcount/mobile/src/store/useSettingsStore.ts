@@ -12,6 +12,7 @@ interface SettingsState {
   updateSettings: (newSettings: Partial<AppSettings>) => Promise<void>;
   checkPermissions: () => Promise<PermissionStatus>;
   setDailyLimit: (limit: number) => Promise<void>;
+  toggleAutoBlock: () => Promise<void>;
   toggleAppTracking: (app: 'instagram' | 'facebook' | 'youtube') => Promise<void>;
   toggleOverlay: () => Promise<void>;
   toggleDarkMode: () => Promise<void>;
@@ -26,6 +27,7 @@ const defaultSettings: AppSettings = {
     youtube: true,
   },
   dailyLimitGoal: 100,
+  autoBlockOnLimit: true,
   overlayEnabled: true,
   darkMode: false,
   themePreference: 'system', // Follow the device theme by default
@@ -53,6 +55,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         if (parsed.dailyLimitGoal) {
           ScrollCounterModule.setDailyLimitGoal(parsed.dailyLimitGoal);
         }
+        ScrollCounterModule.setAutoBlockEnabled(
+          parsed.autoBlockOnLimit !== undefined ? parsed.autoBlockOnLimit : true,
+        );
         if (parsed.themePreference) {
           ScrollCounterModule.setThemePreference(parsed.themePreference);
         }
@@ -92,6 +97,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   setDailyLimit: async (dailyLimitGoal: number) => {
     await get().updateSettings({ dailyLimitGoal });
+  },
+
+  toggleAutoBlock: async () => {
+    const next = !get().settings.autoBlockOnLimit;
+    await get().updateSettings({ autoBlockOnLimit: next });
+    ScrollCounterModule.setAutoBlockEnabled(next);
   },
 
   toggleAppTracking: async (app: 'instagram' | 'facebook' | 'youtube') => {
