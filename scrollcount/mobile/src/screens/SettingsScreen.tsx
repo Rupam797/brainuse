@@ -8,19 +8,19 @@ import {
   TextInput,
   SafeAreaView,
   Image,
+  StatusBar,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { RootStackParamList } from '../types';
+import type { RootStackParamList, ThemePreference } from '../types';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useSubscriptionStore } from '../store/useSubscriptionStore';
 import { statsApi } from '../api/stats';
-import { AppBackground } from '../components/AppBackground';
 import ScrollCounterModule from '../native/ScrollCounterModule';
-import { useTheme, spacing, borderRadius, fontSize, fontWeight } from '../theme/theme';
-import type { ThemePreference } from '../types';
-import { Icon } from '../components/Icon';
+import { useTheme, borderRadius } from '../theme/theme';
+import { Icon, type IconName } from '../components/Icon';
 import { SocialLinks } from '../components/SocialLinks';
 import { showDialog } from '../components/AppDialog';
 import { ToggleSwitch } from '../components/ToggleSwitch';
@@ -28,17 +28,33 @@ import { ToggleSwitch } from '../components/ToggleSwitch';
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors, isDark, themePreference, setThemePreference } = useTheme();
-  const { settings, toggleAppTracking, toggleOverlay, toggleAutoBlock, setDailyLimit } = useSettingsStore();
+  const { settings, toggleAppTracking, toggleOverlay, toggleAutoBlock, setDailyLimit } =
+    useSettingsStore();
   const { user, isAuthenticated, logout } = useAuthStore();
   const { subscription } = useSubscriptionStore();
   const [goalInput, setGoalInput] = useState(settings.dailyLimitGoal.toString());
 
-  const cardStyle = [styles.card, { backgroundColor: colors.card, borderColor: colors.borderCard }];
-  const sectionHeaderStyle = [styles.sectionHeader, { color: colors.textSecondary }];
-  const titleStyle = [styles.rowTitle, { color: colors.textPrimary }];
-  const subtitleStyle = [styles.rowSubtitle, { color: colors.textSecondary }];
-  const dividerStyle = [styles.divider, { backgroundColor: colors.divider }];
-  const permRowTitleStyle = [styles.permRowTitle, { color: colors.textPrimary }];
+  // ── Brainuse Unified Palette (Pure Black Dark / Warm Ivory Light) ──
+  const bgColor = isDark ? '#000000' : '#FAF8F5';
+  const cardBg = isDark ? '#121212' : '#FFFFFF';
+  const cardBorder = isDark ? 'rgba(255, 255, 255, 0.09)' : '#ECE6DC';
+  const textPrimary = isDark ? '#FFFFFF' : '#1E2022';
+  const textSecondary = isDark ? '#9E9E9E' : '#6B7280';
+  const dividerColor = isDark ? 'rgba(255, 255, 255, 0.07)' : '#F2EDE5';
+  const coralIconBg = isDark ? 'rgba(250, 133, 114, 0.14)' : '#FDEBE7';
+  const segmentBg = isDark ? '#141414' : '#F2EDE5';
+  const segmentBorder = isDark ? 'rgba(255, 255, 255, 0.07)' : '#E7E0D5';
+  const inputBg = isDark ? '#181818' : '#FAF8F5';
+  const inputBorder = isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2DBD0';
+
+  const cardStyle = [
+    styles.card,
+    { backgroundColor: cardBg, borderColor: cardBorder },
+  ];
+  const sectionHeaderStyle = [styles.sectionHeader, { color: textSecondary }];
+  const titleStyle = [styles.rowTitle, { color: textPrimary }];
+  const subtitleStyle = [styles.rowSubtitle, { color: textSecondary }];
+  const dividerStyle = [styles.divider, { backgroundColor: dividerColor }];
 
   const handleSaveGoal = () => {
     const parsed = parseInt(goalInput, 10);
@@ -117,52 +133,98 @@ export const SettingsScreen: React.FC = () => {
     });
   };
 
+  const permissionItems: Array<{
+    title: string;
+    subtitle?: string;
+    icon: IconName;
+    onPress: () => void;
+  }> = [
+    {
+      title: 'Accessibility Settings',
+      subtitle: 'Required to detect Reels & auto-lock apps',
+      icon: 'settings',
+      onPress: () => ScrollCounterModule.openAccessibilitySettings(),
+    },
+    {
+      title: 'Overlay Display',
+      subtitle: 'Display floating counter over other apps',
+      icon: 'eye',
+      onPress: () => ScrollCounterModule.openOverlaySettings(),
+    },
+    {
+      title: 'Usage Access',
+      subtitle: 'Accurate screen time tracking',
+      icon: 'insightsChart',
+      onPress: () => ScrollCounterModule.openUsageAccessSettings(),
+    },
+    {
+      title: 'Battery Saver Exemption',
+      subtitle: 'Prevent Android from stopping background tracking',
+      icon: 'bolt',
+      onPress: () => ScrollCounterModule.openBatteryOptimizationSettings(),
+    },
+  ];
+
   return (
-    <AppBackground>
-      <SafeAreaView style={styles.safeArea}>
-        <ScrollView contentContainerStyle={styles.container}>
-          {/* Header */}
+    <View style={[styles.root, { backgroundColor: bgColor }]}>
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={bgColor}
+        translucent={Platform.OS === 'android'}
+      />
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: bgColor }]}>
+        <ScrollView
+          contentContainerStyle={styles.container}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* ── Header (Matches Battle & Insights) ──────────────── */}
           <View style={styles.header}>
             <View style={styles.headerTopRow}>
+              <View style={styles.headerLeft}>
+                <View style={[styles.headerIconSquare, { backgroundColor: coralIconBg }]}>
+                  <Icon name="settingsGear" size={18} color="#FA8572" strokeWidth={2} />
+                </View>
+                <Text style={[styles.title, { color: textPrimary }]}>Settings</Text>
+              </View>
+
               <TouchableOpacity
                 style={[
-                  styles.backBtn,
+                  styles.headerProPill,
                   {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.08)',
+                    backgroundColor: subscription.pro
+                      ? 'rgba(74, 222, 128, 0.14)'
+                      : coralIconBg,
+                    borderColor: subscription.pro
+                      ? 'rgba(74, 222, 128, 0.35)'
+                      : 'rgba(250, 133, 114, 0.35)',
                   },
                 ]}
-                onPress={() => {
-                  if (navigation.canGoBack()) {
-                    navigation.goBack();
-                  } else {
-                    (navigation as any).navigate('Dashboard');
-                  }
-                }}
-                activeOpacity={0.7}
+                onPress={() => navigation.navigate('Subscription')}
+                activeOpacity={0.8}
               >
-                <Icon name="chevronLeft" size={20} color={colors.textPrimary} strokeWidth={2.4} />
+                <Icon
+                  name="crown"
+                  size={13}
+                  color={subscription.pro ? '#4ADE80' : '#FA8572'}
+                />
+                <Text
+                  style={[
+                    styles.headerProPillText,
+                    { color: subscription.pro ? '#4ADE80' : '#FA8572' },
+                  ]}
+                >
+                  {subscription.pro ? 'PRO' : 'GO PRO'}
+                </Text>
               </TouchableOpacity>
-              <Text
-                style={[
-                  styles.title,
-                  {
-                    color: colors.textPrimary,
-                    textShadowColor: isDark ? 'rgba(0, 0, 0, 0.25)' : 'transparent',
-                  },
-                ]}
-              >
-                Settings
-              </Text>
             </View>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Customize your tracking preferences & goals
+            <Text style={[styles.subtitle, { color: textSecondary }]}>
+              Customize preferences, limits & focus protection
             </Text>
           </View>
 
-          {/* User Card */}
+          {/* ── User Card ────────────────────────────────────────── */}
           {isAuthenticated && user && (
-            <View style={[styles.userCard, { backgroundColor: colors.card, borderColor: colors.borderCard }]}>
+            <View style={[styles.userCard, { backgroundColor: cardBg, borderColor: cardBorder }]}>
               {user.picture ? (
                 <Image
                   source={{ uri: user.picture }}
@@ -175,135 +237,131 @@ export const SettingsScreen: React.FC = () => {
                 </View>
               )}
               <View style={styles.userInfo}>
-                <Text style={[styles.userName, { color: colors.textPrimary }]}>{user.name}</Text>
-                <Text style={[styles.userEmail, { color: colors.textSecondary }]}>{user.email}</Text>
+                <Text style={[styles.userName, { color: textPrimary }]} numberOfLines={1}>
+                  {user.name}
+                </Text>
+                <Text style={[styles.userEmail, { color: textSecondary }]} numberOfLines={1}>
+                  {user.email}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.syncPill,
+                  { backgroundColor: 'rgba(74, 222, 128, 0.14)' },
+                ]}
+              >
+                <View style={styles.syncDot} />
+                <Text style={styles.syncText}>Synced</Text>
               </View>
             </View>
           )}
 
-          {/* Section: Subscription */}
+          {/* ── Subscription Banner Card ─────────────────────────── */}
           <Text style={sectionHeaderStyle}>SUBSCRIPTION</Text>
-          <View style={cardStyle}>
-            <TouchableOpacity
-              style={styles.row}
-              onPress={() => navigation.navigate('Subscription')}
-              activeOpacity={0.8}
+          <TouchableOpacity
+            style={[
+              styles.proCard,
+              {
+                backgroundColor: isDark ? '#181110' : '#FFF4F1',
+                borderColor: isDark ? 'rgba(250, 133, 114, 0.30)' : 'rgba(250, 133, 114, 0.35)',
+              },
+            ]}
+            onPress={() => navigation.navigate('Subscription')}
+            activeOpacity={0.85}
+          >
+            <View style={[styles.proCrownBox, { backgroundColor: coralIconBg }]}>
+              <Icon name="crown" size={20} color="#FA8572" />
+            </View>
+            <View style={{ flex: 1, marginRight: 10 }}>
+              <Text style={[styles.rowTitle, { color: textPrimary, fontWeight: '700' }]}>
+                {subscription.pro ? 'Brainuse Pro Active' : 'Upgrade to Brainuse Pro'}
+              </Text>
+              <Text style={subtitleStyle}>
+                {subscription.pro
+                  ? subscription.planCode === 'pro_trial'
+                    ? '7-Day Free Trial • Auto-Lock included'
+                    : 'Auto-Lock IG, FB & YT on limit active'
+                  : 'Auto-close Facebook, IG & YT when limit hits'}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.proActionPill,
+                {
+                  backgroundColor: subscription.pro
+                    ? 'rgba(74, 222, 128, 0.16)'
+                    : '#FA8572',
+                },
+              ]}
             >
-              <View style={styles.rowLabelGroup}>
-                <View
-                  style={[
-                    styles.rowIconBox,
-                    { backgroundColor: isDark ? 'rgba(250,133,114,0.16)' : '#FDECE8' },
-                  ]}
-                >
-                  <Icon name="crown" size={18} color="#FA8572" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={titleStyle}>
-                    {subscription.pro ? 'Brainuse Pro Active' : 'Upgrade to Brainuse Pro'}
-                  </Text>
-                  <Text style={subtitleStyle}>
-                    {subscription.pro
-                      ? subscription.planCode === 'pro_trial'
-                        ? '7-Day Free Trial • Auto-Lock included'
-                        : 'Auto-Lock IG, FB & YT on limit active'
-                      : 'Auto-close Facebook, IG & YT when limit hits'}
-                  </Text>
-                </View>
-              </View>
-              <View
-                style={{
-                  backgroundColor: subscription.pro ? 'rgba(74,222,128,0.14)' : 'rgba(250,133,114,0.16)',
-                  paddingHorizontal: 10,
-                  paddingVertical: 5,
-                  borderRadius: 99,
-                }}
+              <Text
+                style={[
+                  styles.proActionPillText,
+                  { color: subscription.pro ? '#4ADE80' : '#FFFFFF' },
+                ]}
               >
-                <Text
-                  style={{
-                    color: subscription.pro ? '#4ADE80' : '#FA8572',
-                    fontSize: 11,
-                    fontWeight: '800',
-                  }}
-                >
-                  {subscription.pro ? 'MANAGE' : '70% OFF'}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          </View>
+                {subscription.pro ? 'MANAGE' : '70% OFF'}
+              </Text>
+            </View>
+          </TouchableOpacity>
 
-          {/* Section: Appearance (System / Light / Dark) */}
+          {/* ── Appearance (System / Light / Dark) ───────────────── */}
           <Text style={sectionHeaderStyle}>APPEARANCE</Text>
           <View style={cardStyle}>
-            {/* Descriptive row */}
             <View style={styles.row}>
               <View style={styles.rowLabelGroup}>
-                <View
-                  style={[
-                    styles.rowIconBox,
-                    { backgroundColor: (isDark ? colors.accent : colors.c1) + '22' },
-                  ]}
-                >
-                  <Icon
-                    name={isDark ? 'moon' : 'sun'}
-                    size={17}
-                    color={isDark ? colors.accent : colors.c1}
-                    strokeWidth={2}
-                  />
+                <View style={[styles.rowIconBox, { backgroundColor: coralIconBg }]}>
+                  <Icon name={isDark ? 'moon' : 'sun'} size={17} color="#FA8572" strokeWidth={2} />
                 </View>
-                <View>
+                <View style={{ flex: 1 }}>
                   <Text style={titleStyle}>App Theme</Text>
                   <Text style={subtitleStyle}>
                     {themePreference === 'system'
                       ? 'Following your device theme'
                       : themePreference === 'dark'
-                      ? 'Pure black active'
+                      ? 'Pure AMOLED black active'
                       : 'Warm ivory daylight active'}
                   </Text>
                 </View>
               </View>
             </View>
 
-            {/* 3-option segmented control */}
-            <View style={[
-              styles.themeSegment,
-              { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : '#F5F3EF', borderColor: isDark ? 'rgba(255,255,255,0.1)' : '#E8E5DF' }
-            ]}>
+            <View
+              style={[
+                styles.themeSegment,
+                { backgroundColor: segmentBg, borderColor: segmentBorder },
+              ]}
+            >
               {(
                 [
                   { pref: 'system' as ThemePreference, label: 'System', icon: 'settings' as const },
-                  { pref: 'light'  as ThemePreference, label: 'Light',  icon: 'sun' as const },
-                  { pref: 'dark'   as ThemePreference, label: 'Dark',   icon: 'moon' as const },
+                  { pref: 'light' as ThemePreference, label: 'Light', icon: 'sun' as const },
+                  { pref: 'dark' as ThemePreference, label: 'Dark', icon: 'moon' as const },
                 ]
               ).map(({ pref, label, icon }) => {
                 const active = themePreference === pref;
-                const iconColor = active ? colors.c1 : colors.textSecondary;
                 return (
                   <TouchableOpacity
                     key={pref}
                     style={[
                       styles.themeSegmentBtn,
-                      active && {
-                        backgroundColor: isDark ? '#121212' : '#FFFFFF',
-                        borderColor: active ? colors.c1 : 'transparent',
-                        borderWidth: 1.5,
-                        shadowColor: '#000',
-                        shadowOffset: { width: 0, height: 1 },
-                        shadowOpacity: 0.1,
-                        shadowRadius: 3,
-                        elevation: 2,
-                      },
+                      active && { backgroundColor: '#FA8572' },
                     ]}
                     onPress={() => setThemePreference(pref)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.8}
                   >
-                    <Icon name={icon} size={12} color={iconColor} style={{ marginRight: 5 }} />
+                    <Icon
+                      name={icon}
+                      size={13}
+                      color={active ? '#FFFFFF' : textSecondary}
+                      style={{ marginRight: 5 }}
+                    />
                     <Text
                       style={[
                         styles.themeSegmentText,
                         {
-                          color: active ? colors.c1 : colors.textSecondary,
-                          fontWeight: active ? '800' : '500',
+                          color: active ? '#FFFFFF' : textSecondary,
+                          fontWeight: active ? '700' : '600',
                         },
                       ]}
                     >
@@ -315,15 +373,20 @@ export const SettingsScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Section: Tracked Apps */}
+          {/* ── Tracked Apps ─────────────────────────────────────── */}
           <Text style={sectionHeaderStyle}>TRACKED APPS</Text>
           <View style={cardStyle}>
             <View style={styles.row}>
               <View style={styles.rowLabelGroup}>
-                <View style={[styles.rowIconBox, { backgroundColor: colors.igPink + '1A' }]}>
-                  <Icon name="instagram" size={17} color={colors.igPink} strokeWidth={2} />
+                <View
+                  style={[
+                    styles.rowIconBox,
+                    { backgroundColor: isDark ? 'rgba(225, 48, 108, 0.14)' : '#FDECF2' },
+                  ]}
+                >
+                  <Icon name="instagramFavicon" size={18} />
                 </View>
-                <View>
+                <View style={{ flex: 1 }}>
                   <Text style={titleStyle}>Instagram Reels</Text>
                   <Text style={subtitleStyle}>com.instagram.android</Text>
                 </View>
@@ -338,11 +401,16 @@ export const SettingsScreen: React.FC = () => {
 
             <View style={styles.row}>
               <View style={styles.rowLabelGroup}>
-                <View style={[styles.rowIconBox, { backgroundColor: colors.fbBlue + '1A' }]}>
-                  <Icon name="facebook" size={17} color={colors.fbBlue} strokeWidth={2} />
+                <View
+                  style={[
+                    styles.rowIconBox,
+                    { backgroundColor: isDark ? 'rgba(24, 119, 242, 0.14)' : '#EAF2FE' },
+                  ]}
+                >
+                  <Icon name="facebookFavicon" size={18} />
                 </View>
-                <View>
-                  <Text style={titleStyle}>Facebook Videos</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={titleStyle}>Facebook Reels</Text>
                   <Text style={subtitleStyle}>com.facebook.katana</Text>
                 </View>
               </View>
@@ -356,10 +424,15 @@ export const SettingsScreen: React.FC = () => {
 
             <View style={styles.row}>
               <View style={styles.rowLabelGroup}>
-                <View style={[styles.rowIconBox, { backgroundColor: colors.ytRed + '1A' }]}>
-                  <Icon name="youtube" size={17} color={colors.ytRed} strokeWidth={2} />
+                <View
+                  style={[
+                    styles.rowIconBox,
+                    { backgroundColor: isDark ? 'rgba(255, 0, 0, 0.14)' : '#FEECEC' },
+                  ]}
+                >
+                  <Icon name="youtubeFavicon" size={18} />
                 </View>
-                <View>
+                <View style={{ flex: 1 }}>
                   <Text style={titleStyle}>YouTube Shorts</Text>
                   <Text style={subtitleStyle}>com.google.android.youtube</Text>
                 </View>
@@ -371,22 +444,27 @@ export const SettingsScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Section: Goal & Limits */}
+          {/* ── Goals & Limits ───────────────────────────────────── */}
           <Text style={sectionHeaderStyle}>GOALS & LIMITS</Text>
           <View style={cardStyle}>
             <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <Text style={titleStyle}>Daily Reel Limit</Text>
-                <Text style={subtitleStyle}>Alert triggers when you exceed this goal</Text>
+              <View style={styles.rowLabelGroup}>
+                <View style={[styles.rowIconBox, { backgroundColor: coralIconBg }]}>
+                  <Icon name="goalsTarget" size={17} color="#FA8572" strokeWidth={2} />
+                </View>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={titleStyle}>Daily Reel Limit</Text>
+                  <Text style={subtitleStyle}>Combined goal across all apps</Text>
+                </View>
               </View>
               <View style={styles.goalInputRow}>
                 <TextInput
                   style={[
                     styles.goalInput,
                     {
-                      backgroundColor: colors.inputBg,
-                      borderColor: colors.inputBorder,
-                      color: colors.textPrimary,
+                      backgroundColor: inputBg,
+                      borderColor: inputBorder,
+                      color: textPrimary,
                     },
                   ]}
                   value={goalInput}
@@ -394,27 +472,30 @@ export const SettingsScreen: React.FC = () => {
                   keyboardType="numeric"
                   maxLength={4}
                 />
-                <TouchableOpacity style={styles.saveGoalBtn} onPress={handleSaveGoal} activeOpacity={0.8}>
+                <TouchableOpacity
+                  style={styles.saveGoalBtn}
+                  onPress={handleSaveGoal}
+                  activeOpacity={0.85}
+                >
                   <Text style={styles.saveGoalBtnText}>Set</Text>
                 </TouchableOpacity>
               </View>
             </View>
 
             {/* Quick Presets */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider }}>
+            <View style={[styles.presetsRow, { borderTopColor: dividerColor }]}>
               {[25, 50, 75, 100, 150, 200, 300].map((val) => {
                 const isSelected = settings.dailyLimitGoal === val;
                 return (
                   <TouchableOpacity
                     key={val}
-                    style={{
-                      paddingHorizontal: 12,
-                      paddingVertical: 6,
-                      borderRadius: 14,
-                      backgroundColor: isSelected ? colors.c1 : colors.inputBg,
-                      borderWidth: 1,
-                      borderColor: isSelected ? colors.c1 : colors.inputBorder,
-                    }}
+                    style={[
+                      styles.presetChip,
+                      {
+                        backgroundColor: isSelected ? '#FA8572' : inputBg,
+                        borderColor: isSelected ? '#FA8572' : inputBorder,
+                      },
+                    ]}
                     onPress={() => {
                       setGoalInput(val.toString());
                       setDailyLimit(val);
@@ -425,13 +506,13 @@ export const SettingsScreen: React.FC = () => {
                         tone: 'success',
                       });
                     }}
-                    activeOpacity={0.7}
+                    activeOpacity={0.75}
                   >
                     <Text
                       style={{
-                        color: isSelected ? '#FFFFFF' : colors.textPrimary,
+                        color: isSelected ? '#FFFFFF' : textPrimary,
                         fontSize: 12,
-                        fontWeight: isSelected ? '700' : '500',
+                        fontWeight: isSelected ? '700' : '600',
                       }}
                     >
                       {val}
@@ -441,26 +522,25 @@ export const SettingsScreen: React.FC = () => {
               })}
             </View>
 
+            <View style={dividerStyle} />
+
             {/* Pro Auto-Lock Toggle */}
-            <View style={{ height: 1, backgroundColor: colors.divider, marginTop: 14, marginBottom: 10 }} />
             <View style={styles.row}>
-              <View style={{ flex: 1, paddingRight: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={titleStyle}>Auto-Lock Apps on Limit</Text>
-                  <View
-                    style={{
-                      backgroundColor: 'rgba(250, 133, 114, 0.16)',
-                      paddingHorizontal: 7,
-                      paddingVertical: 2,
-                      borderRadius: 99,
-                    }}
-                  >
-                    <Text style={{ color: '#FA8572', fontSize: 10, fontWeight: '800' }}>PRO</Text>
-                  </View>
+              <View style={styles.rowLabelGroup}>
+                <View style={[styles.rowIconBox, { backgroundColor: coralIconBg }]}>
+                  <Icon name="lock" size={16} color="#FA8572" />
                 </View>
-                <Text style={subtitleStyle}>
-                  Close Instagram, Facebook & YouTube after crossing daily limit
-                </Text>
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={titleStyle}>Auto-Lock on Limit</Text>
+                    <View style={styles.proTagPill}>
+                      <Text style={styles.proTagText}>PRO</Text>
+                    </View>
+                  </View>
+                  <Text style={subtitleStyle}>
+                    Close IG, Facebook & YouTube after crossing limit
+                  </Text>
+                </View>
               </View>
               <ToggleSwitch
                 value={subscription.pro && settings.autoBlockOnLimit}
@@ -488,15 +568,20 @@ export const SettingsScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Section: Overlay Display */}
+          {/* ── Floating Counter ─────────────────────────────────── */}
           <Text style={sectionHeaderStyle}>FLOATING COUNTER</Text>
           <View style={cardStyle}>
             <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <Text style={titleStyle}>Show Live Pill Overlay</Text>
-                <Text style={subtitleStyle}>
-                  Real-time counter pill with dynamic brain status
-                </Text>
+              <View style={styles.rowLabelGroup}>
+                <View style={[styles.rowIconBox, { backgroundColor: coralIconBg }]}>
+                  <Icon name="bolt" size={17} color="#FA8572" />
+                </View>
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text style={titleStyle}>Show Live Pill Overlay</Text>
+                  <Text style={subtitleStyle}>
+                    Real-time counter pill with brain mascot status
+                  </Text>
+                </View>
               </View>
               <ToggleSwitch
                 value={settings.overlayEnabled}
@@ -505,82 +590,78 @@ export const SettingsScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Section: Android Permissions Management */}
+          {/* ── Permissions ──────────────────────────────────────── */}
           <Text style={sectionHeaderStyle}>PERMISSIONS</Text>
           <View style={cardStyle}>
-            <TouchableOpacity
-              style={styles.permRow}
-              onPress={() => ScrollCounterModule.openAccessibilitySettings()}
-            >
-              <Text style={permRowTitleStyle}>Accessibility Settings</Text>
-              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
-            </TouchableOpacity>
-
-            <View style={dividerStyle} />
-
-            <TouchableOpacity
-              style={styles.permRow}
-              onPress={() => ScrollCounterModule.openOverlaySettings()}
-            >
-              <Text style={permRowTitleStyle}>Overlay (Display over other apps)</Text>
-              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
-            </TouchableOpacity>
-
-            <View style={dividerStyle} />
-
-            <TouchableOpacity
-              style={styles.permRow}
-              onPress={() => ScrollCounterModule.openUsageAccessSettings()}
-            >
-              <Text style={permRowTitleStyle}>Usage Access Settings</Text>
-              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
-            </TouchableOpacity>
-
-            <View style={dividerStyle} />
-
-            <TouchableOpacity
-              style={styles.permRow}
-              onPress={() => ScrollCounterModule.openBatteryOptimizationSettings()}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={permRowTitleStyle}>Battery Saver Exemption</Text>
-                <Text style={subtitleStyle}>Prevent Android from freezing counter overlay</Text>
-              </View>
-              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
-            </TouchableOpacity>
+            {permissionItems.map((item, idx) => (
+              <React.Fragment key={item.title}>
+                <TouchableOpacity
+                  style={styles.navRow}
+                  onPress={item.onPress}
+                  activeOpacity={0.75}
+                >
+                  <View style={styles.rowLabelGroup}>
+                    <View style={[styles.rowIconBox, { backgroundColor: coralIconBg }]}>
+                      <Icon name={item.icon} size={16} color="#FA8572" />
+                    </View>
+                    <View style={{ flex: 1, paddingRight: 8 }}>
+                      <Text style={titleStyle}>{item.title}</Text>
+                      {item.subtitle ? (
+                        <Text style={subtitleStyle}>{item.subtitle}</Text>
+                      ) : null}
+                    </View>
+                  </View>
+                  <Icon name="chevronRight" size={15} color={textSecondary} strokeWidth={2.2} />
+                </TouchableOpacity>
+                {idx < permissionItems.length - 1 && <View style={dividerStyle} />}
+              </React.Fragment>
+            ))}
           </View>
 
-          {/* Section: Home Screen Widget */}
-          <Text style={sectionHeaderStyle}>HOME SCREEN WIDGET</Text>
+          {/* ── Widget & Privacy ─────────────────────────────────── */}
+          <Text style={sectionHeaderStyle}>WIDGET & PRIVACY</Text>
           <View style={cardStyle}>
             <TouchableOpacity
-              style={styles.permRow}
+              style={styles.navRow}
               onPress={() => navigation.navigate('WidgetPrompt')}
+              activeOpacity={0.75}
             >
-              <View style={{ flex: 1 }}>
-                <Text style={permRowTitleStyle}>Add Home Screen Widget</Text>
-                <Text style={subtitleStyle}>View live reels & streak directly on your phone</Text>
+              <View style={styles.rowLabelGroup}>
+                <View style={[styles.rowIconBox, { backgroundColor: coralIconBg }]}>
+                  <Icon name="sparkles" size={16} color="#FA8572" />
+                </View>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={titleStyle}>Home Screen Widget</Text>
+                  <Text style={subtitleStyle}>Pin live reels & streak widget</Text>
+                </View>
               </View>
-              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
+              <Icon name="chevronRight" size={15} color={textSecondary} strokeWidth={2.2} />
             </TouchableOpacity>
-          </View>
 
-          {/* Section: Privacy & Compliance */}
-          <Text style={sectionHeaderStyle}>PRIVACY & COMPLIANCE</Text>
-          <View style={cardStyle}>
+            <View style={dividerStyle} />
+
             <TouchableOpacity
-              style={styles.permRow}
+              style={styles.navRow}
               onPress={() => navigation.navigate('PrivacyPolicy')}
+              activeOpacity={0.75}
             >
-              <Text style={permRowTitleStyle}>Privacy Policy</Text>
-              <Icon name="chevronRight" size={15} color={colors.textSecondary} strokeWidth={2.2} />
+              <View style={styles.rowLabelGroup}>
+                <View style={[styles.rowIconBox, { backgroundColor: coralIconBg }]}>
+                  <Icon name="info" size={16} color="#FA8572" />
+                </View>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={titleStyle}>Privacy Policy</Text>
+                  <Text style={subtitleStyle}>Accessibility & local data commitments</Text>
+                </View>
+              </View>
+              <Icon name="chevronRight" size={15} color={textSecondary} strokeWidth={2.2} />
             </TouchableOpacity>
           </View>
 
-          {/* Section: Community & Social Links */}
+          {/* ── Community & Connect ──────────────────────────────── */}
           <Text style={sectionHeaderStyle}>COMMUNITY & CONNECT</Text>
           <View style={cardStyle}>
-            <Text style={[subtitleStyle, { marginBottom: 12 }]}>
+            <Text style={[subtitleStyle, { marginTop: 0, marginBottom: 12 }]}>
               Join the Brainuse community and follow our latest updates
             </Text>
             <SocialLinks
@@ -596,150 +677,212 @@ export const SettingsScreen: React.FC = () => {
             />
           </View>
 
-          {/* Account Actions */}
+          {/* ── Account Actions ──────────────────────────────────── */}
           <View style={styles.accountSection}>
             {isAuthenticated ? (
               <>
                 <TouchableOpacity
                   style={[
                     styles.logoutBtn,
-                    {
-                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#FFFFFF',
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.22)' : '#E8E5DF',
-                    },
+                    { backgroundColor: cardBg, borderColor: cardBorder },
                   ]}
                   onPress={handleLogout}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.logoutBtnText, { color: colors.textPrimary }]}>Sign Out</Text>
+                  <Icon name="logout" size={15} color={textPrimary} style={{ marginRight: 8 }} />
+                  <Text style={[styles.logoutBtnText, { color: textPrimary }]}>Sign Out</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteAccount} activeOpacity={0.8}>
+                <TouchableOpacity
+                  style={styles.deleteBtn}
+                  onPress={handleDeleteAccount}
+                  activeOpacity={0.8}
+                >
+                  <Icon name="trash" size={15} color="#EF4444" style={{ marginRight: 8 }} />
                   <Text style={styles.deleteBtnText}>Delete Account & Data</Text>
                 </TouchableOpacity>
               </>
             ) : (
               <TouchableOpacity
-                style={[styles.loginBtn, { backgroundColor: isDark ? '#FFFFFF' : colors.c1 }]}
+                style={styles.loginBtn}
                 onPress={() => navigation.replace('Auth')}
-                activeOpacity={0.8}
+                activeOpacity={0.85}
               >
-                <Text style={[styles.loginBtnText, { color: isDark ? '#F43F6F' : '#FFFFFF' }]}>
-                  Sign In / Register
-                </Text>
+                <Text style={styles.loginBtnText}>Sign In / Register</Text>
               </TouchableOpacity>
             )}
           </View>
         </ScrollView>
       </SafeAreaView>
-    </AppBackground>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   safeArea: {
     flex: 1,
   },
   container: {
-    padding: spacing.md,
-    paddingBottom: spacing.xxl,
+    paddingHorizontal: 18,
+    paddingTop: Platform.OS === 'android' ? 40 : 12,
+    paddingBottom: 40,
   },
   header: {
-    marginVertical: spacing.sm,
+    marginBottom: 18,
   },
   headerTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    justifyContent: 'space-between',
   },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerIconSquare: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
   },
   title: {
-    color: '#FFFFFF',
-    fontSize: fontSize.xxl,
-    fontWeight: fontWeight.bold,
-    textShadowColor: 'rgba(0, 0, 0, 0.25)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: -0.4,
   },
   subtitle: {
-    color: 'rgba(255, 255, 255, 0.88)',
-    fontSize: fontSize.sm,
-    marginTop: 2,
-    fontWeight: fontWeight.medium,
+    fontSize: 13.5,
+    marginTop: 5,
+    fontWeight: '400',
+  },
+  headerProPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: borderRadius.full,
+    borderWidth: 1,
+  },
+  headerProPillText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    letterSpacing: 0.4,
   },
   userCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: borderRadius.lg,
-    padding: spacing.md,
-    marginVertical: spacing.md,
+    borderRadius: 20,
+    padding: 15,
+    marginBottom: 8,
     borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
   },
   userAvatar: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#F43F6F',
+    backgroundColor: '#FA8572',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: spacing.md,
+    marginRight: 12,
   },
   userAvatarImage: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    marginRight: spacing.md,
+    marginRight: 12,
     backgroundColor: '#1E1E1E',
   },
   avatarText: {
     color: '#FFFFFF',
-    fontSize: fontSize.lg,
-    fontWeight: fontWeight.bold,
+    fontSize: 18,
+    fontWeight: '800',
   },
   userInfo: {
     flex: 1,
+    marginRight: 8,
   },
   userName: {
-    fontSize: fontSize.md,
-    fontWeight: fontWeight.semibold,
+    fontSize: 15,
+    fontWeight: '700',
   },
   userEmail: {
-    fontSize: fontSize.xs,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  syncPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: borderRadius.full,
+  },
+  syncDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#4ADE80',
+  },
+  syncText: {
+    color: '#4ADE80',
+    fontSize: 11,
+    fontWeight: '700',
   },
   sectionHeader: {
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.bold,
-    letterSpacing: 1,
-    marginTop: spacing.lg,
-    marginBottom: spacing.xs,
+    fontSize: 11.5,
+    fontWeight: '700',
+    letterSpacing: 0.9,
+    marginTop: 18,
+    marginBottom: 8,
+    marginLeft: 4,
   },
   card: {
-    borderRadius: borderRadius.lg,
-    padding: spacing.md,
+    borderRadius: 20,
+    padding: 16,
     borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
+  },
+  proCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 20,
+    padding: 15,
+    borderWidth: 1,
+  },
+  proCrownBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  proActionPill: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: borderRadius.full,
+  },
+  proActionPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.3,
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: spacing.xs,
+    paddingVertical: 2,
+  },
+  navRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
   },
   rowLabelGroup: {
     flexDirection: 'row',
@@ -747,109 +890,83 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   rowIconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
+    width: 36,
+    height: 36,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.sm + 4,
+    marginRight: 12,
   },
   rowTitle: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
+    fontSize: 14.5,
+    fontWeight: '600',
   },
   rowSubtitle: {
-    fontSize: fontSize.xs,
+    fontSize: 12,
     marginTop: 2,
   },
   divider: {
     height: 1,
-    marginVertical: spacing.sm,
+    marginVertical: 12,
   },
   goalInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 8,
   },
   goalInput: {
-    borderRadius: borderRadius.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    width: 60,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    height: 38,
+    width: 64,
     textAlign: 'center',
     borderWidth: 1,
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.bold,
+    fontSize: 14,
+    fontWeight: '700',
   },
   saveGoalBtn: {
-    backgroundColor: '#F43F6F',
-    borderRadius: borderRadius.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs + 2,
+    backgroundColor: '#FA8572',
+    borderRadius: 12,
+    paddingHorizontal: 15,
+    height: 38,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   saveGoalBtnText: {
     color: '#FFFFFF',
-    fontSize: fontSize.xs,
-    fontWeight: fontWeight.bold,
+    fontSize: 13,
+    fontWeight: '700',
   },
-  permRow: {
+  presetsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
   },
-  permRowTitle: {
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
-  },
-  accountSection: {
-    marginTop: spacing.xl,
-    gap: spacing.sm,
-  },
-  logoutBtn: {
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+  presetChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: borderRadius.full,
-    paddingVertical: 14,
-    alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
   },
-  logoutBtnText: {
-    color: '#FFFFFF',
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
-  },
-  deleteBtn: {
-    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+  proTagPill: {
+    backgroundColor: 'rgba(250, 133, 114, 0.16)',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
     borderRadius: borderRadius.full,
-    paddingVertical: 14,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.35)',
   },
-  deleteBtnText: {
-    color: '#EF4444',
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
+  proTagText: {
+    color: '#FA8572',
+    fontSize: 10,
+    fontWeight: '800',
   },
-  loginBtn: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: borderRadius.full,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  loginBtnText: {
-    color: '#F43F6F',
-    fontSize: fontSize.sm,
-    fontWeight: fontWeight.bold,
-  },
-
-  // ── Theme Segmented Control ─────────────────────────────────────
   themeSegment: {
     flexDirection: 'row',
-    borderRadius: borderRadius.md,
+    borderRadius: 14,
     padding: 4,
-    marginTop: 10,
+    marginTop: 12,
     gap: 4,
     borderWidth: 1,
   },
@@ -857,12 +974,54 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     paddingVertical: 9,
-    borderRadius: borderRadius.sm,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   themeSegmentText: {
-    fontSize: fontSize.xs,
+    fontSize: 12.5,
     letterSpacing: 0.2,
+  },
+  accountSection: {
+    marginTop: 22,
+    gap: 10,
+  },
+  logoutBtn: {
+    flexDirection: 'row',
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+  },
+  logoutBtnText: {
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(239, 68, 68, 0.10)',
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.28)',
+  },
+  deleteBtnText: {
+    color: '#EF4444',
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  loginBtn: {
+    backgroundColor: '#FA8572',
+    borderRadius: 16,
+    paddingVertical: 15,
+    alignItems: 'center',
+  },
+  loginBtnText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
   },
 });

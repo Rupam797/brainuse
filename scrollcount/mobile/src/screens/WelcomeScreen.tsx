@@ -12,7 +12,7 @@ import {
   StatusBar,
   Platform,
 } from 'react-native';
-import Svg, { Path, Circle, Rect } from 'react-native-svg';
+import Svg, { Path, Circle, Rect, Defs, RadialGradient, Stop, Ellipse } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
@@ -52,54 +52,6 @@ const ChevronDownIcon: React.FC<{ size?: number; color?: string }> = ({
       d="M6 9l6 6 6-6"
       stroke={color}
       strokeWidth={2.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-/** Reel Action: Outline Heart */
-const HeartOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
-  size = 22,
-  color = '#FFFFFF',
-}) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
-      stroke={color}
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-/** Reel Action: Outline Comment Speech Bubble */
-const CommentOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
-  size = 20,
-  color = '#FFFFFF',
-}) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
-      stroke={color}
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </Svg>
-);
-
-/** Reel Action: Bookmark/Save Icon */
-const BookmarkOutlineIcon: React.FC<{ size?: number; color?: string }> = ({
-  size = 20,
-  color = '#FFFFFF',
-}) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-    <Path
-      d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
-      stroke={color}
-      strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
     />
@@ -185,9 +137,11 @@ export const WelcomeScreen: React.FC = () => {
     navigation.navigate('Register');
   };
 
-  // Dimensions scaled dynamically for phone mockup
-  const phoneWidth = Math.min(width * 0.72, 275);
-  const phoneHeight = Math.round(phoneWidth * 1.54);
+  // Dimensions scaled dynamically for flagship Pixel-style phone mockup
+  const phoneHeight = Math.min(Math.round(height * 0.49), 460);
+  const phoneWidth = Math.round(phoneHeight * 0.50);
+  const bezelColor = isDark ? '#27272A' : '#111113';
+  const hardwareBtnColor = isDark ? '#3A3A3F' : '#1E1E22';
 
   return (
     <View style={[styles.root, { backgroundColor: bgColor }]}>
@@ -220,51 +174,105 @@ export const WelcomeScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          {/* ── Center Phone Mockup ── */}
+          {/* ── Center Pixel-Style Phone Mockup ── */}
           <View style={styles.mockupContainer}>
             <View
               style={[
-                styles.phoneFrame,
-                {
-                  width: phoneWidth,
-                  height: phoneHeight,
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.42)' : '#1E2022',
-                },
+                styles.phoneAssembly,
+                { width: phoneWidth + 6, height: phoneHeight },
               ]}
             >
-              {/* Clean Reel Video Frame */}
-              <Image
-                source={require('../assets/reel_clean_video.png')}
-                style={styles.reelImage}
-                resizeMode="cover"
+              {/* Side Hardware Buttons (Right Edge) */}
+              <View
+                style={[
+                  styles.sideButton,
+                  {
+                    top: Math.round(phoneHeight * 0.19),
+                    height: 22,
+                    backgroundColor: hardwareBtnColor,
+                  },
+                ]}
+              />
+              <View
+                style={[
+                  styles.sideButton,
+                  {
+                    top: Math.round(phoneHeight * 0.255),
+                    height: 22,
+                    backgroundColor: hardwareBtnColor,
+                  },
+                ]}
+              />
+              <View
+                style={[
+                  styles.sideButton,
+                  {
+                    top: Math.round(phoneHeight * 0.40),
+                    height: 26,
+                    backgroundColor: hardwareBtnColor,
+                  },
+                ]}
               />
 
-              {/* Top Floating Pill: Reels: 185 */}
-              <View style={styles.phoneFloatingPill}>
+              {/* Outer Phone Bezel */}
+              <View
+                style={[
+                  styles.phoneFrame,
+                  {
+                    width: phoneWidth,
+                    height: phoneHeight,
+                    borderColor: bezelColor,
+                  },
+                ]}
+              >
+                {/* Clean Reel Screenshot Inside Phone Screen */}
                 <Image
-                  source={require('../brain_health/brain_1.png')}
-                  style={styles.phonePillMascot}
-                  resizeMode="contain"
+                  source={require('../assets/reel_welcome_preview.png')}
+                  style={styles.reelImage}
+                  resizeMode="cover"
                 />
-                <Text style={styles.phonePillLabel}>Reels: </Text>
-                <Text style={styles.phonePillCount}>185</Text>
-              </View>
 
-              {/* Right Side Reel Actions (Hearts, Comments, Bookmark) */}
-              <View style={styles.reelActions}>
-                <View style={styles.actionItem}>
-                  <HeartOutlineIcon size={22} color="#FFFFFF" />
-                  <Text style={styles.actionText}>15k</Text>
-                </View>
-                <View style={styles.actionItem}>
-                  <CommentOutlineIcon size={20} color="#FFFFFF" />
-                  <Text style={styles.actionText}>945</Text>
-                </View>
-                <View style={styles.actionItem}>
-                  <BookmarkOutlineIcon size={20} color="#FFFFFF" />
-                </View>
+                {/* Top-Center Punch-Hole Camera */}
+                <View style={styles.punchHoleCamera} />
+
+                {/* Bottom Gesture Navigation Bar */}
+                <View style={styles.gestureBar} />
               </View>
             </View>
+
+            {/* Soft Oval Shadow Underneath */}
+            <Svg
+              width={Math.round(phoneWidth * 0.9)}
+              height={16}
+              style={styles.groundShadowSvg}
+            >
+              <Defs>
+                <RadialGradient id="phoneShadow" cx="50%" cy="50%" rx="50%" ry="50%">
+                  <Stop
+                    offset="0%"
+                    stopColor={isDark ? '#FFFFFF' : '#000000'}
+                    stopOpacity={isDark ? '0.16' : '0.26'}
+                  />
+                  <Stop
+                    offset="65%"
+                    stopColor={isDark ? '#FFFFFF' : '#000000'}
+                    stopOpacity={isDark ? '0.07' : '0.11'}
+                  />
+                  <Stop
+                    offset="100%"
+                    stopColor={isDark ? '#FFFFFF' : '#000000'}
+                    stopOpacity="0"
+                  />
+                </RadialGradient>
+              </Defs>
+              <Ellipse
+                cx={Math.round((phoneWidth * 0.9) / 2)}
+                cy={8}
+                rx={Math.round((phoneWidth * 0.9) / 2)}
+                ry={6.5}
+                fill="url(#phoneShadow)"
+              />
+            </Svg>
           </View>
 
           {/* ── Typography Section ── */}
@@ -425,72 +433,54 @@ const styles = StyleSheet.create({
   mockupContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 4,
+    marginVertical: 2,
+  },
+  phoneAssembly: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sideButton: {
+    position: 'absolute',
+    right: 0,
+    width: 3.5,
+    borderTopRightRadius: 2,
+    borderBottomRightRadius: 2,
   },
   phoneFrame: {
-    borderRadius: 36,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.42)',
+    borderRadius: 32,
+    borderWidth: 5.5,
+    borderColor: '#111113',
     backgroundColor: '#000000',
     overflow: 'hidden',
     position: 'relative',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.6,
-    shadowRadius: 16,
-    elevation: 8,
   },
   reelImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 34,
   },
-  phoneFloatingPill: {
+  punchHoleCamera: {
     position: 'absolute',
-    top: 18,
+    top: 7,
     alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 14,
-    paddingVertical: 5.5,
-    borderRadius: 20,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    elevation: 6,
+    width: 7.5,
+    height: 7.5,
+    borderRadius: 4,
+    backgroundColor: '#0A0A0C',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
   },
-  phonePillMascot: {
-    width: 20,
-    height: 20,
-    marginRight: 6,
-  },
-  phonePillLabel: {
-    color: '#F48270',
-    fontSize: 13.5,
-    fontWeight: '700',
-  },
-  phonePillCount: {
-    color: '#000000',
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  reelActions: {
+  gestureBar: {
     position: 'absolute',
-    bottom: 34,
-    right: 12,
-    alignItems: 'center',
-    gap: 14,
+    bottom: 5,
+    alignSelf: 'center',
+    width: '34%',
+    height: 2.5,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
   },
-  actionItem: {
-    alignItems: 'center',
-  },
-  actionText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '600',
-    marginTop: 2,
+  groundShadowSvg: {
+    marginTop: 7,
   },
 
   // ── Typography Section ────────────────────────────────────────
@@ -501,21 +491,21 @@ const styles = StyleSheet.create({
   },
   headingWhite: {
     color: '#FFFFFF',
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: '800',
     letterSpacing: -0.5,
     textAlign: 'center',
-    lineHeight: 38,
+    lineHeight: 35,
   },
   headingAccent: {
     color: '#F48E7C',
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: '800',
     letterSpacing: -0.5,
     textAlign: 'center',
-    lineHeight: 38,
+    lineHeight: 35,
     marginTop: -2,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   subtitle: {
     color: '#A0A0A0',

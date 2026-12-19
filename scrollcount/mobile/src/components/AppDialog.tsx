@@ -93,7 +93,9 @@ export const AppDialogHost: React.FC = () => {
   const handlePress = (btn: DialogButton) => {
     hide();
     if (btn.onPress) {
-      btn.onPress();
+      setTimeout(() => {
+        btn.onPress?.();
+      }, 50);
     }
   };
 

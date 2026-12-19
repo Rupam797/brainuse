@@ -122,10 +122,30 @@ class ReelAccessibilityService : AccessibilityService() {
                     ) {
                         isCurrentlyInReelScreen = false
                     }
+                    if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+                        ReelDetectionRules.getAppKey(foregroundPkg) == "facebook"
+                    ) {
+                        Log.i(
+                            "ReelAccessibility",
+                            "FB window state: isReel=$isReel, cls=${event.className}, srcId=${source?.viewIdResourceName}"
+                        )
+                    }
                     root?.recycle()
                     source?.recycle()
                 } catch (e: Exception) {
                     Log.w("ReelAccessibility", "Error checking window content", e)
+                }
+            }
+
+            AccessibilityEvent.TYPE_VIEW_SELECTED -> {
+                val eventPkg = event.packageName?.toString() ?: foregroundPkg
+                if (ReelDetectionRules.getAppKey(eventPkg) == "facebook") {
+                    val src = event.source
+                    Log.i(
+                        "ReelAccessibility",
+                        "FB selected: inReel=$isCurrentlyInReelScreen, srcClass=${src?.className}, srcId=${src?.viewIdResourceName}, from=${event.fromIndex}, to=${event.toIndex}"
+                    )
+                    src?.recycle()
                 }
             }
 
@@ -139,9 +159,15 @@ class ReelAccessibilityService : AccessibilityService() {
 
                 // 1. HARD DISQUALIFICATION: If the scrolling node is a known non-reel feed
                 // (Home feed, search results, comments, stories, profile) or horizontal-only scroller
-                if (ReelDetectionRules.isNonReelScrollSource(source, appKey) ||
-                    (appKey == "facebook" && ReelDetectionRules.Facebook.isHorizontalOnlyScrollNode(source))
-                ) {
+                val isDisqualifiedFeed = ReelDetectionRules.isNonReelScrollSource(source, appKey)
+                val isHorizOnly = appKey == "facebook" && ReelDetectionRules.Facebook.isHorizontalOnlyScrollNode(source)
+                if (isDisqualifiedFeed || isHorizOnly) {
+                    if (appKey == "facebook") {
+                        Log.i(
+                            "ReelAccessibility",
+                            "FB scroll disqualified: feed=$isDisqualifiedFeed, horiz=$isHorizOnly, srcClass=${source?.className}, srcId=${source?.viewIdResourceName}"
+                        )
+                    }
                     isCurrentlyInReelScreen = false
                     source?.recycle()
                     return
@@ -156,16 +182,15 @@ class ReelAccessibilityService : AccessibilityService() {
                     appKey == "facebook" &&
                     isCurrentlyInReelScreen &&
                     (now - lastReelDetectedTimestamp <= REEL_GRACE_PERIOD_MS) &&
-                    !ReelDetectionRules.Facebook.isCommentsOpen(root) &&
-                    (root == null || !ReelDetectionRules.Facebook.isNonReelScreen(root))
+                    !ReelDetectionRules.Facebook.isCommentsOpen(root)
                 ) {
                     isReelSwipe = true
                 }
 
-                if (!isReelSwipe && appKey == "facebook") {
-                    Log.d(
+                if (appKey == "facebook") {
+                    Log.i(
                         "ReelAccessibility",
-                        "FB scroll ignored: srcClass=${source?.className}, srcId=${source?.viewIdResourceName}, dx=${event.scrollDeltaX}, dy=${event.scrollDeltaY}"
+                        "FB scroll eval: verified=$isReelSwipe, inReel=$isCurrentlyInReelScreen, srcClass=${source?.className}, srcId=${source?.viewIdResourceName}, dx=${event.scrollDeltaX}, dy=${event.scrollDeltaY}, from=${event.fromIndex}, to=${event.toIndex}"
                     )
                 }
 
@@ -184,6 +209,8 @@ class ReelAccessibilityService : AccessibilityService() {
                         lastReelDetectedTimestamp = now
                         isCurrentlyInReelScreen = true
                         handleReelSwipe(eventPkg)
+                    } else if (appKey == "facebook") {
+                        Log.i("ReelAccessibility", "FB scroll skipped: pureHorizontal dx=${event.scrollDeltaX}")
                     }
                 }
             }

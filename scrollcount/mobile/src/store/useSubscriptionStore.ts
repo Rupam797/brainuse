@@ -22,6 +22,13 @@ const isLocallyValidPro = (info: SubscriptionInfo): boolean => {
   return new Date(info.expiresAt).getTime() > Date.now();
 };
 
+const isServerUnavailableError = (err: any): boolean => {
+  const status = err?.response?.status;
+  // Network error / timeout OR older backend deploy missing /api/subscription/* (403/404/405/5xx)
+  if (!err?.response) return true;
+  return status === 403 || status === 404 || status === 405 || status >= 500;
+};
+
 const persistAndSyncNative = async (info: SubscriptionInfo): Promise<SubscriptionInfo> => {
   const proActive = isLocallyValidPro(info);
   const normalized: SubscriptionInfo = proActive
@@ -82,21 +89,35 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
     if (!isAuthenticated) return;
     try {
       const serverSub = await subscriptionApi.getStatus();
+      const currentLocal = get().subscription;
+      // Preserve locally active preview/trial if server has no active plan yet
+      if (!serverSub.pro && currentLocal.pro) {
+        return;
+      }
       const normalized = await persistAndSyncNative(serverSub);
       set({ subscription: normalized });
     } catch {
-      // Offline / cold start fallback: keep locally persisted entitlement
+      // Offline / undeployed endpoint fallback: keep locally persisted entitlement
     }
   },
 
   startFreeTrial: async (isAuthenticated: boolean) => {
     set({ isUpdating: true });
     try {
-      let updated: SubscriptionInfo;
+      const current = get().subscription;
+      let updated: SubscriptionInfo | null = null;
+
       if (isAuthenticated) {
-        updated = await subscriptionApi.activateTrial();
-      } else {
-        const current = get().subscription;
+        try {
+          updated = await subscriptionApi.activateTrial();
+        } catch (apiErr: any) {
+          if (!isServerUnavailableError(apiErr)) {
+            throw apiErr;
+          }
+        }
+      }
+
+      if (!updated) {
         if (current.trialUsed) {
           throw new Error('Your 7-day free trial has already been used on this device.');
         }
@@ -112,6 +133,7 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
           trialUsed: true,
         };
       }
+
       const normalized = await persistAndSyncNative(updated);
       set({ subscription: normalized, isUpdating: false });
       return normalized;
@@ -125,11 +147,20 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
   activatePlan: async (planCode, isAuthenticated) => {
     set({ isUpdating: true });
     try {
-      let updated: SubscriptionInfo;
+      const current = get().subscription;
+      let updated: SubscriptionInfo | null = null;
+
       if (isAuthenticated) {
-        updated = await subscriptionApi.activatePlan(planCode, 'preview');
-      } else {
-        const current = get().subscription;
+        try {
+          updated = await subscriptionApi.activatePlan(planCode, 'preview');
+        } catch (apiErr: any) {
+          if (!isServerUnavailableError(apiErr)) {
+            throw apiErr;
+          }
+        }
+      }
+
+      if (!updated) {
         const now = new Date();
         const days = planCode === 'pro_yearly' ? 365 : 30;
         const expires = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
@@ -143,6 +174,7 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
           trialUsed: current.trialUsed,
         };
       }
+
       const normalized = await persistAndSyncNative(updated);
       set({ subscription: normalized, isUpdating: false });
       return normalized;
@@ -156,17 +188,27 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
   cancelSubscription: async (isAuthenticated) => {
     set({ isUpdating: true });
     try {
-      let updated: SubscriptionInfo;
+      const current = get().subscription;
+      let updated: SubscriptionInfo | null = null;
+
       if (isAuthenticated) {
-        updated = await subscriptionApi.cancelSubscription();
-      } else {
-        const current = get().subscription;
+        try {
+          updated = await subscriptionApi.cancelSubscription();
+        } catch (apiErr: any) {
+          if (!isServerUnavailableError(apiErr)) {
+            throw apiErr;
+          }
+        }
+      }
+
+      if (!updated) {
         updated = {
           ...current,
           status: 'canceled',
           pro: false,
         };
       }
+
       const normalized = await persistAndSyncNative(updated);
       set({ subscription: normalized, isUpdating: false });
       return normalized;
